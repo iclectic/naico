@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../../data/profile.dart';
 import '../games/game_catalog.dart';
 import '../games/games_screen.dart';
 import '../stories/tell_story_screen.dart';
 import '../info/info_pages.dart';
+import '../my_week/my_week_screen.dart';
 import '../session/session_plan.dart';
 import '../session/session_screen.dart';
 
@@ -50,6 +52,8 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 24),
             const SessionCard(),
             const SizedBox(height: 16),
+            if (scope.profile.preferences.goals.contains(PractiseGoal.habits))
+              const _MyWeekSummary(),
             Card(
               color: theme.colorScheme.tertiaryContainer,
               clipBehavior: Clip.antiAlias,
@@ -80,7 +84,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text('Today\'s exercises', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
-            for (final game in gameCatalog.where((g) => g.inExercises).take(3))
+            for (final game in suggestedGames(scope.profile.preferences.goals))
               GameCard(
                 game: game,
                 playedToday: progress.playedToday(game.taskId),
@@ -162,6 +166,67 @@ class _SessionCardState extends State<SessionCard> {
           ],
         ),
       ),
+    );
+  }
+}
+
+/// Today's three suggestions, led by what the person chose to practise
+/// during set-up. With no choice, the catalogue order: speed, then memory.
+List<GameInfo> suggestedGames(Set<PractiseGoal> goals) {
+  const byGoal = {
+    PractiseGoal.speed: ['speed', 'challenge_today'],
+    PractiseGoal.memory: ['recall_cards', 'memory_lane', 'story_recall'],
+  };
+  final listed = gameCatalog.where((g) => g.inExercises).toList();
+  final first = [
+    for (final goal in PractiseGoal.values)
+      if (goals.contains(goal)) ...?byGoal[goal],
+  ];
+  final ordered = [
+    for (final id in first) ?gameById(id),
+    for (final g in listed)
+      if (!first.contains(g.taskId)) g,
+  ];
+  return ordered.take(3).toList();
+}
+
+/// For people who chose everyday habits: this week's plan at a glance.
+class _MyWeekSummary extends StatelessWidget {
+  const _MyWeekSummary();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final habits = AppScope.of(context).habits;
+    return ListenableBuilder(
+      listenable: habits,
+      builder: (context, _) {
+        final week = habits.thisWeek();
+        final done = week.where((h) => h.done).length;
+        return Card(
+          margin: const EdgeInsets.only(bottom: 16),
+          clipBehavior: Clip.antiAlias,
+          child: ListTile(
+            minTileHeight: 72,
+            leading: const Icon(Icons.event_available_rounded, size: 32),
+            title: Text('My week', style: theme.textTheme.titleLarge),
+            subtitle: Text(
+              week.isEmpty
+                  ? 'Choose a few things to do this week.'
+                  : '$done of ${week.length} done this week.',
+            ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: const Text('My week')),
+                  body: const SafeArea(child: MyWeekScreen()),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
     );
   }
 }

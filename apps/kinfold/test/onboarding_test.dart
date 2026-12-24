@@ -7,6 +7,7 @@ import 'package:kinfold/app.dart';
 import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/story.dart';
+import 'package:kinfold/features/home/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_test.dart' show tapVisible;
@@ -152,5 +153,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Try a short practice'), findsOneWidget);
     expect(progress.sessions, isEmpty);
+  });
+
+  test('Today suggests what was chosen first', () {
+    List<String> ids(Set<PractiseGoal> goals) => [
+      for (final g in suggestedGames(goals)) g.taskId,
+    ];
+    expect(ids({}), hasLength(3));
+    expect(ids({PractiseGoal.memory}), [
+      'recall_cards',
+      'memory_lane',
+      'story_recall',
+    ]);
+    expect(ids({PractiseGoal.speed}).take(2), ['speed', 'challenge_today']);
+    expect(ids({PractiseGoal.speed, PractiseGoal.memory}), [
+      'speed',
+      'challenge_today',
+      'recall_cards',
+    ]);
+  });
+
+  testWidgets('choosing everyday habits shows My week on Today', (
+    tester,
+  ) async {
+    await pumpSetUp(
+      tester,
+      profile: Profile(
+        name: 'Ada',
+        preferences: const Preferences(goals: {PractiseGoal.habits}),
+      ),
+    );
+    expect(find.text('Choose a few things to do this week.'), findsOneWidget);
   });
 }
