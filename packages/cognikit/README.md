@@ -45,28 +45,50 @@ of eight places around a ring, and they say where it was.
 
 - **Adaptive**: a 3-down 1-up staircase (`SpeedStaircase`) shortens the
   display time after three right answers in a row and lengthens it after one
-  wrong answer, so about four answers in five are right.
+  wrong answer, so about four answers in five are right. The stage only
+  moves on after a right answer.
 - **Four stages**: picture only; picture and dot; look-alike pictures; and
   look-alike pictures with extra shapes around the ring. Rules and defaults
   are in `SpeedConfig`.
-- **Frame-accurate**: display time is counted in screen frames. If a frame
-  arrives late while the picture is showing, the trial is shown again and
-  not scored.
+- **Milliseconds, shown as whole frames**: difficulty is kept in
+  milliseconds, so a level means the same on 60 Hz and 120 Hz screens. While
+  the person looks at the focus cross, the time between frames is measured
+  (phones often run slower or faster than their reported refresh rate), and
+  each display time becomes the nearest whole number of those frames, at
+  least one.
+- **Frame-counted, with honest limits**: the picture is counted on and off
+  by frames. If a frame arrives late while it is showing, or the platform
+  reports that a picture frame finished drawing late (`FrameTiming`), the
+  trial is shown again and not scored. Frame timings arrive in batches, so
+  a late report that comes after the answer is not caught. Nothing in the
+  app can see when light actually leaves the screen, so treat display times
+  as close estimates, not exact values; check them on real devices.
+- **Ends early honestly**: if presentations keep being repeated and nothing
+  could be scored, `onEndedEarly` is called instead of `onComplete`, so an
+  empty session is never saved.
 - **Carries on**: save the `SpeedStaircaseState` from `onStaircaseChanged`
-  and pass `state.forNextSession()` as `initialState` next time.
-- **Calmer option**: `reduceMotion: true` uses softer colours and a plain grey
-  card instead of the patterned mask.
+  and pass `state.forNextSession()` as `initialState` next time. States
+  saved by older versions, in 60 Hz frames, still load.
+- **Calmer option, no flash**: with `reduceMotion: true` the field keeps one
+  calm colour throughout; the picture fades in over its first frames and
+  fades out under a plain card instead of the patterned mask, so nothing
+  changes the brightness of the whole field at once. The fades make the
+  display time a little less exact. The intro suggests this setting, or
+  skipping the exercise, to anyone bothered by flashing images.
 
 ```dart
 SpeedTask(
   initialState: saved?.forNextSession(),
   onStaircaseChanged: (state) => save(state.toJson()),
   onComplete: (TaskSession session) => store(session.toJson()),
+  onEndedEarly: showTryAgainLater,
 )
 ```
 
-Display times depend on the screen's refresh rate, so results from different
-devices are not directly comparable.
+Each trial records the intended display time (`displayMs`), the frames
+used, the measured frame interval and the measured duration. Screens,
+devices and lighting still differ, so results from different devices are
+not directly comparable.
 
 ## Design choices
 

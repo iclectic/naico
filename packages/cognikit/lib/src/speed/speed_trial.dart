@@ -75,19 +75,22 @@ class SpeedTrial {
     required List<SpeedPicture> options,
     required this.outerPosition,
     required this.distractors,
-    required this.displayFrames,
+    required this.displayMs,
+    this.displayFrames,
+    this.frameInterval,
     this.measuredFrames,
     this.measuredDuration,
     this.droppedFrames = false,
+    this.lateRaster = false,
     this.centreAnswer,
     this.positionAnswer,
   }) : options = List.unmodifiable(options);
 
-  /// Builds a new random trial for [stage] at [displayFrames].
+  /// Builds a new random trial for [stage] at [displayMs].
   factory SpeedTrial.generate({
     required int stage,
     required SpeedStage stageConfig,
-    required int displayFrames,
+    required double displayMs,
     required Random random,
   }) {
     final List<SpeedPicture> options;
@@ -105,7 +108,7 @@ class SpeedTrial {
       options: options,
       outerPosition: stageConfig.outerTarget ? random.nextInt(8) : null,
       distractors: stageConfig.outerTarget && stageConfig.distractors,
-      displayFrames: displayFrames,
+      displayMs: displayMs,
     );
   }
 
@@ -125,8 +128,15 @@ class SpeedTrial {
   /// Whether outline shapes were drawn around the ring as well.
   final bool distractors;
 
-  /// Frames the pictures were meant to be shown for.
-  final int displayFrames;
+  /// How long, in milliseconds, the pictures were meant to be shown for.
+  final double displayMs;
+
+  /// Whole frames the pictures were shown for: [displayMs] at the measured
+  /// [frameInterval], at least one. Set when the trial is presented.
+  int? displayFrames;
+
+  /// Time between frames, measured on the device just before the trial.
+  Duration? frameInterval;
 
   /// Frames they were actually shown for, estimated from frame timestamps.
   int? measuredFrames;
@@ -136,8 +146,13 @@ class SpeedTrial {
   Duration? measuredDuration;
 
   /// Whether any frame took noticeably longer than expected while the
-  /// pictures were showing. Such a trial is shown again and not scored.
+  /// pictures were showing, or one of their frames was drawn late (see
+  /// [lateRaster]). Such a trial is shown again and not scored.
   bool droppedFrames;
+
+  /// Whether the platform reported that a picture frame finished drawing
+  /// late, so it probably reached the screen late.
+  bool lateRaster;
 
   /// The picture the person chose.
   SpeedPicture? centreAnswer;
@@ -161,7 +176,7 @@ class SpeedTrial {
     options: options,
     outerPosition: outerPosition,
     distractors: distractors,
-    displayFrames: displayFrames,
+    displayMs: displayMs,
   );
 
   /// As a generic [Trial]: condition `stage_<n>`, no reaction time (the
@@ -175,38 +190,55 @@ class SpeedTrial {
     'options': [for (final o in options) o.id],
     'outerPosition': outerPosition,
     'distractors': distractors,
+    'displayMs': displayMs,
     'displayFrames': displayFrames,
+    'frameIntervalMs': _ms(frameInterval),
     'measuredFrames': measuredFrames,
-    'measuredMs': switch (measuredDuration) {
-      final d? => d.inMicroseconds / 1000,
-      null => null,
-    },
+    'measuredMs': _ms(measuredDuration),
     'droppedFrames': droppedFrames,
+    'lateRaster': lateRaster,
     'centreAnswer': centreAnswer?.id,
     'positionAnswer': positionAnswer,
     'correct': correct,
   };
 
+  static double? _ms(Duration? d) => switch (d) {
+    final d? => d.inMicroseconds / 1000,
+    null => null,
+  };
+
+  static Duration? _duration(Object? ms) => switch (ms) {
+    final num ms => Duration(microseconds: (ms * 1000).round()),
+    _ => null,
+  };
+
   /// Rebuilds a trial saved with [toJson]. Returns null if it names a
   /// picture this version does not know.
+  ///
+  /// Trials saved before display times were kept in milliseconds have only
+  /// `displayFrames`, counted at 60 Hz; their [displayMs] is worked out
+  /// from that.
   static SpeedTrial? fromJson(Map<String, Object?> json) {
     SpeedPicture? pic(Object? id) => SpeedPicture.byId[id];
     final centre = pic(json['centre']);
     final options = [for (final o in json['options']! as List<Object?>) pic(o)];
     if (centre == null || options.contains(null)) return null;
-    final ms = json['measuredMs'] as num?;
+    final frames = json['displayFrames'] as int?;
+    final displayMs =
+        (json['displayMs'] as num?)?.toDouble() ?? frames! * msPer60HzFrame;
     return SpeedTrial(
       stage: json['stage']! as int,
       centre: centre,
       options: options.cast<SpeedPicture>(),
       outerPosition: json['outerPosition'] as int?,
       distractors: json['distractors'] as bool? ?? false,
-      displayFrames: json['displayFrames']! as int,
+      displayMs: displayMs,
+      displayFrames: frames,
+      frameInterval: _duration(json['frameIntervalMs']),
       measuredFrames: json['measuredFrames'] as int?,
-      measuredDuration: ms == null
-          ? null
-          : Duration(microseconds: (ms * 1000).round()),
+      measuredDuration: _duration(json['measuredMs']),
       droppedFrames: json['droppedFrames'] as bool? ?? false,
+      lateRaster: json['lateRaster'] as bool? ?? false,
       centreAnswer: pic(json['centreAnswer']),
       positionAnswer: json['positionAnswer'] as int?,
     );

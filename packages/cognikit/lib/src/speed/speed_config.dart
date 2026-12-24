@@ -1,3 +1,10 @@
+import 'dart:math';
+
+/// One frame of a 60 Hz screen, in milliseconds. Difficulty saved before
+/// display times were kept in milliseconds was counted in frames, and is
+/// read back as frames of this length.
+const double msPer60HzFrame = 1000 / 60;
+
 /// What a person sees and answers at one stage of the speed exercise.
 ///
 /// Stages get harder in a fixed order. The picture question is asked at
@@ -24,9 +31,11 @@ class SpeedStage {
 
 /// Tuning for the speed exercise and its adaptive staircase.
 ///
-/// Display time is counted in display frames, not milliseconds: on a 60 Hz
-/// screen one frame is about 16.7 ms. Counting frames means the picture is
-/// always shown for whole frames, which a timer cannot promise.
+/// Display times are set in milliseconds, so a level means the same on a
+/// 60 Hz and a 120 Hz screen. Each trial turns its time into a whole number
+/// of the screen's frames, measured on the device (see [framesFor]), so the
+/// picture is always shown for whole frames, which a timer cannot promise.
+/// The defaults are whole numbers of 60 Hz frames.
 ///
 /// The staircase is "3-down 1-up": after [correctToStepDown] correct answers
 /// in a row the display time gets shorter; after one wrong answer it gets
@@ -37,42 +46,43 @@ class SpeedStage {
 /// Call [validate] (or [problems]) on any non-default configuration.
 class SpeedConfig {
   const SpeedConfig({
-    this.startFrames = 24,
-    this.minFrames = 1,
-    this.maxFrames = 30,
-    this.initialStepFrames = 3,
-    this.stepFrames = 1,
+    this.startMs = 24 * msPer60HzFrame,
+    this.minMs = msPer60HzFrame,
+    this.maxMs = 30 * msPer60HzFrame,
+    this.initialStepMs = 3 * msPer60HzFrame,
+    this.stepMs = msPer60HzFrame,
     this.largeStepReversals = 2,
     this.correctToStepDown = 3,
     this.thresholdReversals = 10,
-    this.resumeMarginFrames = 2,
-    this.advanceAtOrBelowFrames = 3,
+    this.resumeMarginMs = 2 * msPer60HzFrame,
+    this.advanceAtOrBelowMs = 3 * msPer60HzFrame,
     this.reversalsToAdvance = 2,
     this.errorsAtCeilingToStepBack = 3,
-    this.maskFrames = 30,
+    this.maskMs = 30 * msPer60HzFrame,
     this.droppedFrameFactor = 1.5,
+    this.lateRasterFactor = 2,
     this.stages = defaultStages,
   });
 
-  /// Display time, in frames, at the start of a stage with no history.
-  final int startFrames;
+  /// Display time, in milliseconds, at the start of a stage with no
+  /// history.
+  final double startMs;
 
   /// Shortest display time (the floor).
-  final int minFrames;
+  final double minMs;
 
   /// Longest display time (the ceiling).
-  final int maxFrames;
+  final double maxMs;
 
-  /// Step size, in frames, until [largeStepReversals] reversals have
+  /// Step size, in milliseconds, until [largeStepReversals] reversals have
   /// happened. Larger early steps get near the person's level quickly.
-  final int initialStepFrames;
+  final double initialStepMs;
 
-  /// Step size, in frames, after that. The same size is used for steps up
-  /// and down, which is what makes 3-down 1-up settle near 79% correct.
-  final int stepFrames;
+  /// Step size, in milliseconds, after that. The same size is used for steps
+  /// up and down, which is what makes 3-down 1-up settle near 79% correct.
+  final double stepMs;
 
-  /// Number of reversals after which [stepFrames] replaces
-  /// [initialStepFrames].
+  /// Number of reversals after which [stepMs] replaces [initialStepMs].
   final int largeStepReversals;
 
   /// Correct answers in a row needed before the display time gets shorter.
@@ -82,31 +92,37 @@ class SpeedConfig {
   /// reversals (or all of them, if there are fewer).
   final int thresholdReversals;
 
-  /// A new session starts this many frames above the last threshold
-  /// estimate, so the first few trials are a comfortable warm-up.
-  final int resumeMarginFrames;
+  /// A new session starts this much above the last threshold estimate, so
+  /// the first few trials are a comfortable warm-up.
+  final double resumeMarginMs;
 
   /// A reversal at or below this display time counts towards moving on to
   /// the next stage.
-  final int advanceAtOrBelowFrames;
+  final double advanceAtOrBelowMs;
 
-  /// Number of reversals at or below [advanceAtOrBelowFrames] after which
-  /// the person moves on to the next stage. The new stage starts again at
-  /// [startFrames].
+  /// Number of reversals at or below [advanceAtOrBelowMs] after which the
+  /// person moves on to the next stage. The new stage starts again at
+  /// [startMs].
   final int reversalsToAdvance;
 
-  /// Wrong answers in a row at [maxFrames] after which the person moves back
+  /// Wrong answers in a row at [maxMs] after which the person moves back
   /// one stage (never below the first). That stage starts again at
-  /// [startFrames].
+  /// [startMs].
   final int errorsAtCeilingToStepBack;
 
-  /// How long, in frames, the mask is shown after the pictures.
-  final int maskFrames;
+  /// How long, in milliseconds, the mask is shown after the pictures.
+  final double maskMs;
 
-  /// A frame interval longer than this many times the expected interval,
-  /// while the pictures are on screen, marks the trial as invalid. It is
-  /// shown again without changing the staircase.
+  /// A gap between frames longer than this many times the measured frame
+  /// interval, while the pictures are on screen, marks the trial as
+  /// invalid. It is shown again without changing the staircase.
   final double droppedFrameFactor;
+
+  /// A picture frame whose drawing finished more than this many frame
+  /// intervals after its vsync started probably reached the screen late,
+  /// so the trial is shown again. Only checked where the platform reports
+  /// frame timings.
+  final double lateRasterFactor;
 
   /// The stages, easiest first. Stage numbers start at 1.
   final List<SpeedStage> stages;
@@ -124,26 +140,34 @@ class SpeedConfig {
 
   int get stageCount => stages.length;
 
+  /// The nearest whole number of frames, at least one, for showing
+  /// something for [ms] milliseconds when frames come every [interval].
+  static int framesFor(double ms, Duration interval) {
+    final frameMs = interval.inMicroseconds / 1000;
+    if (!(frameMs > 0)) return max(1, (ms / msPer60HzFrame).round());
+    return max(1, (ms / frameMs).round());
+  }
+
   /// Every reason this configuration cannot work; empty when it is valid.
   List<String> problems() => [
-    if (minFrames < 1) 'minFrames must be at least 1',
-    if (maxFrames < minFrames) 'maxFrames must not be below minFrames',
-    if (startFrames < minFrames || startFrames > maxFrames)
-      'startFrames must be between minFrames and maxFrames',
-    if (initialStepFrames < 1) 'initialStepFrames must be at least 1',
-    if (stepFrames < 1) 'stepFrames must be at least 1',
+    if (!(minMs > 0)) 'minMs must be above 0',
+    if (!(maxMs >= minMs)) 'maxMs must not be below minMs',
+    if (!(startMs >= minMs && startMs <= maxMs))
+      'startMs must be between minMs and maxMs',
+    if (!(initialStepMs > 0)) 'initialStepMs must be above 0',
+    if (!(stepMs > 0)) 'stepMs must be above 0',
     if (largeStepReversals < 0) 'largeStepReversals must not be negative',
     if (correctToStepDown < 1) 'correctToStepDown must be at least 1',
     if (thresholdReversals < 1) 'thresholdReversals must be at least 1',
-    if (resumeMarginFrames < 0) 'resumeMarginFrames must not be negative',
-    if (advanceAtOrBelowFrames < minFrames ||
-        advanceAtOrBelowFrames > maxFrames)
-      'advanceAtOrBelowFrames must be between minFrames and maxFrames',
+    if (!(resumeMarginMs >= 0)) 'resumeMarginMs must not be negative',
+    if (!(advanceAtOrBelowMs >= minMs && advanceAtOrBelowMs <= maxMs))
+      'advanceAtOrBelowMs must be between minMs and maxMs',
     if (reversalsToAdvance < 1) 'reversalsToAdvance must be at least 1',
     if (errorsAtCeilingToStepBack < 1)
       'errorsAtCeilingToStepBack must be at least 1',
-    if (maskFrames < 1) 'maskFrames must be at least 1',
+    if (!(maskMs > 0)) 'maskMs must be above 0',
     if (!(droppedFrameFactor > 1)) 'droppedFrameFactor must be above 1',
+    if (!(lateRasterFactor > 1)) 'lateRasterFactor must be above 1',
     if (stages.isEmpty) 'stages must not be empty',
   ];
 
