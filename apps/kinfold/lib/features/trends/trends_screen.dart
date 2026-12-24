@@ -109,9 +109,12 @@ class _TrendCard extends StatelessWidget {
               Text(line, style: theme.textTheme.bodyLarge),
             if (scores.length >= 2) ...[
               const SizedBox(height: 12),
-              Sparkline(values: scores),
+              Sparkline(values: scores, higherIsBetter: metric.higherIsBetter),
               if (!metric.higherIsBetter)
-                Text('Lower is better.', style: theme.textTheme.bodyLarge),
+                Text(
+                  'Lower is better. The line rises as you get faster.',
+                  style: theme.textTheme.bodyLarge,
+                ),
             ],
           ],
         ),

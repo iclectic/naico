@@ -333,7 +333,13 @@ void main() {
         ),
       );
       final image = tester.widget<Image>(find.byType(Image));
-      expect(image.image, isA<MemoryImage>());
+      // MemoryPhoto decodes at display size, so the memory image is wrapped
+      // in a ResizeImage.
+      final provider = image.image;
+      expect(
+        provider is ResizeImage ? provider.imageProvider : provider,
+        isA<MemoryImage>(),
+      );
       expect(find.byIcon(Icons.local_florist_rounded), findsNothing);
     });
 
