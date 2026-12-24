@@ -102,7 +102,7 @@ abstract final class WordList {
       'train',
       'tram',
       'ferry',
-      'lorry',
+      'car',
       'bicycle',
       'taxi',
       'van',
@@ -161,6 +161,21 @@ abstract final class WordList {
     ('fruit', 'flower'),
   ];
 
+  /// Words from other categories that could fairly be said to fit a
+  /// category too, such as a horse for sport (horse racing) or a whisk as
+  /// a tool. They are never offered as a wrong option for that category.
+  static const looseFits = <String, Set<String>>{
+    'sport': {'horse', 'hammer', 'bicycle'},
+    'way to travel': {'horse', 'donkey', 'llama'},
+    'tool': {'whisk', 'ladle', 'spatula'},
+  };
+
+  /// Whether [word] could fairly be said to be in [category], either
+  /// because it is listed there or because it is a [looseFits] word.
+  static bool couldFit(String word, String category) =>
+      categories[category]!.contains(word) ||
+      (looseFits[category]?.contains(word) ?? false);
+
   static bool _pairIn(List<(String, String)> list, String a, String b) =>
       list.any((p) => (p.$1 == a && p.$2 == b) || (p.$1 == b && p.$2 == a));
 
@@ -187,7 +202,9 @@ abstract final class WordList {
 ///   related, such as fruit and vegetables.
 /// * `clue`: the word that fits two clues, a category and its first letter
 ///   (levels 1 and 2) or its number of letters (level 3). The other options
-///   each fit one clue only, where the word list allows.
+///   each fit one clue only, where the word list allows, and never
+///   include a word that could fairly be said to fit the category (see
+///   [WordList.looseFits]).
 class WordsGenerator implements ChallengeGenerator {
   WordsGenerator({Random? random}) : _random = random ?? Random();
 
@@ -232,10 +249,15 @@ class WordsGenerator implements ChallengeGenerator {
       final pair = pick(_random, WordList.related);
       (main, odd) = _random.nextBool() ? pair : (pair.$2, pair.$1);
     }
+    // Leave out words that could fairly be said to fit the other category.
     final group = ([
-      ...WordList.categories[main]!,
+      for (final w in WordList.categories[main]!)
+        if (!WordList.couldFit(w, odd)) w,
     ]..shuffle(_random)).take(3).toList();
-    final answer = pick(_random, WordList.categories[odd]!);
+    final answer = pick(_random, [
+      for (final w in WordList.categories[odd]!)
+        if (!WordList.couldFit(w, main)) w,
+    ]);
     final options = [...group, answer]..shuffle(_random);
     return ChallengeQuestion(
       kind: 'odd_one_out',
@@ -265,7 +287,7 @@ class WordsGenerator implements ChallengeGenerator {
       final sameClue = [
         for (final w in WordList.allWords)
           if (fitsSecond(w) &&
-              WordList.categoryOf(w) != category &&
+              !WordList.couldFit(w, category) &&
               WordList.canMix(category, WordList.categoryOf(w)!))
             w,
       ]..shuffle(_random);

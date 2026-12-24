@@ -72,9 +72,16 @@ class ChallengeQuestion {
     required List<String> options,
     required this.correctIndex,
     this.explanation,
+    String? answerInSentence,
     List<ShapeFigure>? sequence,
     List<ShapeFigure>? optionFigures,
   }) : options = List.unmodifiable(options),
+       // Checked below; an index out of range throws an ArgumentError.
+       answerInSentence =
+           answerInSentence ??
+           (correctIndex >= 0 && correctIndex < options.length
+               ? options[correctIndex]
+               : ''),
        sequence = sequence == null ? null : List.unmodifiable(sequence),
        optionFigures = optionFigures == null
            ? null
@@ -112,6 +119,12 @@ class ChallengeQuestion {
   final List<ShapeFigure>? optionFigures;
 
   String get answer => options[correctIndex];
+
+  /// The right answer as it reads in the middle of a sentence, such as
+  /// "large blue arrow pointing left" for the option "Large blue arrow
+  /// pointing left". The same as [answer] unless the question gives one,
+  /// so names and amounts are never changed.
+  final String answerInSentence;
 }
 
 /// Makes questions for a challenge at a given level.

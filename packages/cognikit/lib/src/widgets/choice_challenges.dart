@@ -145,8 +145,9 @@ class WordsChallenge extends StatelessWidget {
 /// adaptive difficulty and calm feedback. Used by [EverydayMathsChallenge],
 /// [PatternsChallenge] and [WordsChallenge].
 ///
-/// Leaving the app while a question is showing discards that question: a
-/// new one at the same level is shown on return.
+/// The questions are untimed, so leaving the app keeps the question on
+/// screen. The reaction time, recorded for information only, leaves out the
+/// time away. A brief `inactive` state (a system dialog) is ignored.
 class ChoiceChallenge extends StatefulWidget {
   const ChoiceChallenge({
     super.key,
@@ -179,7 +180,7 @@ class ChoiceChallenge extends StatefulWidget {
   State<ChoiceChallenge> createState() => _ChoiceChallengeState();
 }
 
-enum _Phase { intro, question, feedback, paused }
+enum _Phase { intro, question, feedback }
 
 class _ChoiceChallengeState extends State<ChoiceChallenge>
     with WidgetsBindingObserver, TrialInterruption<ChoiceChallenge> {
@@ -202,19 +203,17 @@ class _ChoiceChallengeState extends State<ChoiceChallenge>
   bool get trialsRunning => _phase != _Phase.intro && !_completed;
 
   @override
+  bool get ignoresInactive => true;
+
+  @override
   void interruptTrial() {
-    // An answer already given stays; an unanswered question is set aside.
-    if (_phase != _Phase.question) return;
+    // The question stays; only the time away is left out.
     _stopwatch.stop();
-    setState(() {
-      _question = null;
-      _phase = _Phase.paused;
-    });
   }
 
   @override
   void resumeTrial() {
-    if (_phase == _Phase.paused) _ask();
+    if (_phase == _Phase.question) _stopwatch.start();
   }
 
   void _start() {
@@ -257,6 +256,7 @@ class _ChoiceChallengeState extends State<ChoiceChallenge>
   }
 
   void _next() {
+    if (_completed || _phase != _Phase.feedback) return;
     if (_trials.length < widget.questionCount) {
       _ask();
       return;
@@ -284,11 +284,7 @@ class _ChoiceChallengeState extends State<ChoiceChallenge>
     }
     final theme = Theme.of(context);
     final q = _question;
-    if (_phase == _Phase.paused || q == null) {
-      return Center(
-        child: Text('Paused', style: theme.textTheme.headlineSmall),
-      );
-    }
+    if (q == null) return const SizedBox.shrink();
     final answered = _phase == _Phase.feedback;
     final current = answered ? _trials.length : _trials.length + 1;
     final last = _trials.length >= widget.questionCount;
@@ -337,7 +333,7 @@ class _ChoiceChallengeState extends State<ChoiceChallenge>
                     [
                       _chosen == q.correctIndex
                           ? 'Right.'
-                          : 'Not this time. It was ${q.answer}.',
+                          : 'Not this time. It was ${q.answerInSentence}.',
                       ?q.explanation,
                     ].join(' '),
                     style: theme.textTheme.titleLarge,
@@ -475,7 +471,7 @@ class ShapeFigureIcon extends StatelessWidget {
     final icon = switch (figure.kind) {
       ShapeKind.circle => Icons.circle,
       ShapeKind.square => Icons.square,
-      ShapeKind.triangle => Icons.change_history,
+      ShapeKind.triangle => null,
       ShapeKind.arrow => Icons.arrow_upward,
     };
     final drawn = SizedBox(
@@ -484,11 +480,16 @@ class ShapeFigureIcon extends StatelessWidget {
       child: Center(
         child: RotatedBox(
           quarterTurns: figure.kind == ShapeKind.arrow ? figure.turns : 0,
-          child: Icon(
-            icon,
-            size: sizes[figure.size],
-            color: colours[figure.colour],
-          ),
+          child: icon == null
+              ? _FilledTriangle(
+                  size: sizes[figure.size]!,
+                  color: colours[figure.colour]!,
+                )
+              : Icon(
+                  icon,
+                  size: sizes[figure.size],
+                  color: colours[figure.colour],
+                ),
         ),
       ),
     );
@@ -496,4 +497,40 @@ class ShapeFigureIcon extends StatelessWidget {
         ? ExcludeSemantics(child: drawn)
         : Semantics(label: figure.label, child: drawn);
   }
+}
+
+/// A filled triangle pointing up, drawn to match the filled circle and
+/// square icons at the same [size].
+class _FilledTriangle extends StatelessWidget {
+  const _FilledTriangle({required this.size, required this.color});
+
+  final double size;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => SizedBox.square(
+    dimension: size,
+    child: CustomPaint(painter: _TrianglePainter(color)),
+  );
+}
+
+class _TrianglePainter extends CustomPainter {
+  _TrianglePainter(this.color);
+
+  final Color color;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    // The filled icons leave a margin of about a twelfth of their box.
+    final m = size.width / 12;
+    final path = Path()
+      ..moveTo(size.width / 2, m)
+      ..lineTo(size.width - m, size.height - m * 1.5)
+      ..lineTo(m, size.height - m * 1.5)
+      ..close();
+    canvas.drawPath(path, Paint()..color = color);
+  }
+
+  @override
+  bool shouldRepaint(_TrianglePainter old) => old.color != color;
 }

@@ -208,6 +208,7 @@ class PatternsGenerator implements ChallengeGenerator {
       prompt: 'Which picture comes next?',
       options: [for (final f in figures) _capitalise(f.label)],
       correctIndex: figures.indexOf(answer),
+      answerInSentence: answer.label,
       sequence: shown,
       optionFigures: figures,
     );
