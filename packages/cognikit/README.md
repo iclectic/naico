@@ -8,6 +8,7 @@ trend maths to make sense of them over time.
 | Simple reaction time | `ReactionTimeTask` | Processing speed |
 | Stroop colour-word | `StroopTask` | Executive function (inhibition) |
 | N-back (default 1-back) | `NBackTask` | Working memory |
+| Quick look (speed and attention) | `SpeedTask` | Processing speed |
 
 Every task returns a `TaskSession` (trials with correctness, reaction time and
 condition) that serialises to JSON.
@@ -34,6 +35,38 @@ final report = analyzer.analyze(scores, higherIsBetter: false);
 A lower result is not a health signal. Results change with sleep, stress,
 screen size and time of day. Do not use `TrendAnalyzer` to raise alerts or
 suggest medical causes.
+
+## Speed exercise
+
+`SpeedTask` is practice for attention and speed. A picture appears briefly in
+the middle of the screen, then a mask covers it. The person then says, with
+no time limit, which picture they saw. From stage 2 a dot also appears at one
+of eight places around a ring, and they say where it was.
+
+- **Adaptive**: a 3-down 1-up staircase (`SpeedStaircase`) shortens the
+  display time after three right answers in a row and lengthens it after one
+  wrong answer, so about four answers in five are right.
+- **Four stages**: picture only; picture and dot; look-alike pictures; and
+  look-alike pictures with extra shapes around the ring. Rules and defaults
+  are in `SpeedConfig`.
+- **Frame-accurate**: display time is counted in screen frames. If a frame
+  arrives late while the picture is showing, the trial is shown again and
+  not scored.
+- **Carries on**: save the `SpeedStaircaseState` from `onStaircaseChanged`
+  and pass `state.forNextSession()` as `initialState` next time.
+- **Calmer option**: `reduceMotion: true` uses softer colours and a plain grey
+  card instead of the patterned mask.
+
+```dart
+SpeedTask(
+  initialState: saved?.forNextSession(),
+  onStaircaseChanged: (state) => save(state.toJson()),
+  onComplete: (TaskSession session) => store(session.toJson()),
+)
+```
+
+Display times depend on the screen's refresh rate, so results from different
+devices are not directly comparable.
 
 ## Design choices
 
