@@ -98,9 +98,7 @@ class _NBackTaskState extends State<NBackTask>
       _visible = true;
       _response = null;
     });
-    _stopwatch
-      ..reset()
-      ..start();
+    startWhenShown(_stopwatch);
     _timer = Timer(widget.stimulusDuration, _endStimulus);
   }
 
@@ -186,7 +184,9 @@ class _NBackTaskState extends State<NBackTask>
             child: Text(
               _response != null ? 'Got it' : 'Same',
               style: theme.textTheme.headlineSmall?.copyWith(
-                color: theme.colorScheme.onPrimary,
+                color: _response != null
+                    ? theme.colorScheme.onTertiary
+                    : theme.colorScheme.onPrimary,
               ),
             ),
           ),

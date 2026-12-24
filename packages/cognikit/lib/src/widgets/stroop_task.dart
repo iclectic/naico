@@ -76,9 +76,7 @@ class _StroopTaskState extends State<StroopTask>
 
   void _showNext() {
     setState(() => _showingStimulus = true);
-    _stopwatch
-      ..reset()
-      ..start();
+    startWhenShown(_stopwatch);
     _timer = Timer(widget.responseWindow, () => _answer(null));
   }
 

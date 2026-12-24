@@ -47,3 +47,13 @@ mixin TrialInterruption<T extends StatefulWidget>
     }
   }
 }
+
+/// Starts [stopwatch] from zero once the next frame, the one that shows the
+/// stimulus, has been drawn. Starting it when the state changes would add
+/// the build and paint time of that frame to every reaction time.
+void startWhenShown(Stopwatch stopwatch) {
+  stopwatch
+    ..stop()
+    ..reset();
+  WidgetsBinding.instance.addPostFrameCallback((_) => stopwatch.start());
+}

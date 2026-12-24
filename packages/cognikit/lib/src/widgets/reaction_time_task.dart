@@ -71,9 +71,7 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
     final delay = Duration(milliseconds: 1500 + _random.nextInt(2000));
     _timer = Timer(delay, () {
       setState(() => _phase = _Phase.go);
-      _stopwatch
-        ..reset()
-        ..start();
+      startWhenShown(_stopwatch);
       _timer = Timer(widget.responseWindow, () {
         _record(const Trial(correct: false), 'Missed that one. Ready?');
       });

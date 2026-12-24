@@ -230,4 +230,21 @@ void main() {
     expect(() => NBackTask(length: 1, onComplete: done), throwsAssertionError);
     expect(() => NBackTask(n: 0, onComplete: done), throwsAssertionError);
   });
+
+  testWidgets('NBackTask "Got it" is readable on the tertiary colour', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      _host(NBackTask(length: 4, random: Random(3), onComplete: (_) {})),
+    );
+    await tester.tap(find.text('Start'));
+    await tester.pump(const Duration(milliseconds: 2500)); // second letter
+    await tester.tap(find.text('Same'));
+    await tester.pump();
+    final context = tester.element(find.text('Got it'));
+    expect(
+      tester.widget<Text>(find.text('Got it')).style?.color,
+      Theme.of(context).colorScheme.onTertiary,
+    );
+  });
 }
