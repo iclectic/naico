@@ -2,6 +2,7 @@ import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import '../../content/sensitive_copy.dart';
+import '../your_data/your_data_screen.dart';
 
 /// Links to the evidence page and the memory concerns page.
 class InfoLinks extends StatelessWidget {
@@ -34,6 +35,7 @@ class InfoLinks extends StatelessWidget {
           Icons.support_rounded,
           const MemoryConcernScreen(),
         ),
+        link('Your data', Icons.lock_rounded, const YourDataScreen()),
       ],
     );
   }

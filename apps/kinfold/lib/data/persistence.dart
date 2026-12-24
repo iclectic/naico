@@ -8,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract interface class KeyValueStore {
   String? read(String key);
   Future<void> write(String key, String value);
+
+  /// Removes every saved value.
+  Future<void> clear();
 }
 
 /// Keeps everything in memory. Used in tests and for demo mode, where
@@ -22,6 +25,9 @@ class InMemoryStore implements KeyValueStore {
 
   @override
   Future<void> write(String key, String value) async => _values[key] = value;
+
+  @override
+  Future<void> clear() async => _values.clear();
 }
 
 /// On-device storage backed by shared_preferences.
@@ -44,6 +50,9 @@ class PrefsStore implements KeyValueStore {
 
   @override
   Future<void> write(String key, String value) => _prefs.setString(key, value);
+
+  @override
+  Future<void> clear() => _prefs.clear();
 }
 
 /// A list that saves itself as JSON whenever it changes.
@@ -118,6 +127,21 @@ class PersistedList<T> extends ChangeNotifier {
 
   void addAll(Iterable<T> items) {
     _items.addAll(items);
+    _changed();
+  }
+
+  /// Removes the items matching [test] and inserts [replacements] where the
+  /// first removed item was (or at the end), as one change.
+  void replaceWhere(bool Function(T) test, Iterable<T> replacements) {
+    final at = _items.indexWhere(test);
+    _items.removeWhere(test);
+    _items.insertAll(at == -1 ? _items.length : at, replacements);
+    _changed();
+  }
+
+  /// Removes every item.
+  void clear() {
+    _items.clear();
     _changed();
   }
 

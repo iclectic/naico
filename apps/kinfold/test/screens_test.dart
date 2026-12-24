@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app_scope.dart';
 import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/family_memory.dart';
+import 'package:kinfold/data/habit_store.dart';
 import 'package:kinfold/data/memory_repository.dart';
+import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/story.dart';
@@ -372,12 +374,16 @@ void main() {
     final progress = ProgressStore();
     final stories = StoryRepository();
     final profile = Profile(name: 'Ada');
+    final habits = HabitStore();
+    final store = InMemoryStore();
     _ScopeDependent.builds = 0;
     Widget scope({MemoryRepository? m}) => AppScope(
       memories: m ?? memories,
       progress: progress,
       stories: stories,
       profile: profile,
+      habits: habits,
+      store: store,
       child: const _ScopeDependent(),
     );
     await tester.pumpWidget(scope());

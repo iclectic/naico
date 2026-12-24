@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../../data/habit_store.dart';
 import '../games/game_catalog.dart';
 import 'exercise_progress.dart';
 import 'sparkline.dart';
@@ -14,13 +15,15 @@ class TrendsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final progress = AppScope.of(context).progress;
+    final scope = AppScope.of(context);
+    final progress = scope.progress;
     final theme = Theme.of(context);
     return ListenableBuilder(
-      listenable: progress,
+      listenable: Listenable.merge([progress, scope.habits]),
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          _HabitsCard(habits: scope.habits),
           if (progress.isDemo)
             Card(
               color: theme.colorScheme.tertiaryContainer,
@@ -48,6 +51,58 @@ class TrendsScreen extends StatelessWidget {
             style: theme.textTheme.bodyLarge,
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// Habits come first: what people do in real life matters at least as much
+/// as exercise results.
+class _HabitsCard extends StatelessWidget {
+  const _HabitsCard({required this.habits});
+
+  final HabitStore habits;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final week = habits.thisWeek();
+    final last = habits.lastWeek();
+    final done = week.where((h) => h.done).length;
+    final lastDone = last.where((h) => h.done).length;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Icon(
+                  Icons.event_available_rounded,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text('My week', style: theme.textTheme.titleLarge),
+                ),
+              ],
+            ),
+            const SizedBox(height: 4),
+            Text(
+              week.isEmpty
+                  ? 'No plan for this week yet. Choose one in My week.'
+                  : 'This week: $done of ${week.length} done.',
+              style: theme.textTheme.bodyLarge,
+            ),
+            if (last.isNotEmpty)
+              Text(
+                'Last week: $lastDone of ${last.length} done.',
+                style: theme.textTheme.bodyLarge,
+              ),
+          ],
+        ),
       ),
     );
   }

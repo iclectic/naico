@@ -17,6 +17,13 @@ class Profile extends ChangeNotifier {
   /// Null until the welcome screen has been completed.
   String? get name => _name;
 
+  /// Forgets the name, so the welcome screen shows again. Used by
+  /// Delete everything, which also clears the saved copy.
+  void clear() {
+    _name = null;
+    notifyListeners();
+  }
+
   void setName(String name) {
     _name = name.trim();
     safeWrite(_store, _key, _name!);

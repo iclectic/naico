@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cognikit/cognikit.dart';
 
 import 'family_memory.dart';
+import 'habit_store.dart';
 import 'story.dart';
 
 /// Sample family so the app is playable on first launch. Replace with
@@ -157,4 +158,15 @@ List<TaskSession> demoHistory({int days = 21, int seed = 42}) {
     }
   }
   return sessions;
+}
+
+/// A sample weekly plan for this week, partly done.
+List<PlannedHabit> demoHabits({DateTime? now}) {
+  final start = HabitStore.weekStartOf(now ?? DateTime.now());
+  return [
+    PlannedHabit(weekStart: start, habitId: 'move.walk', timesDone: 2),
+    PlannedHabit(weekStart: start, habitId: 'learn.new', timesDone: 1),
+    PlannedHabit(weekStart: start, habitId: 'connect.call', timesDone: 2),
+    PlannedHabit(weekStart: start, habitId: 'check.eyes'),
+  ];
 }

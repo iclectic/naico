@@ -30,6 +30,14 @@ Future<void> pumpApp(
 
 Finder get _scrollable => find.byType(Scrollable).last;
 
+/// Family photos and stories are reached from the Exercises tab.
+Future<void> openFamily(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(NavigationDestination, 'Exercises'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Family photos and stories'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> openGame(WidgetTester tester, String title) async {
   await tester.tap(find.widgetWithText(NavigationDestination, 'Exercises'));
   await tester.pumpAndSettle();
@@ -74,7 +82,7 @@ void main() {
     );
     expect(find.text('Today\'s exercises'), findsOneWidget);
 
-    for (final tab in ['Exercises', 'Family', 'Progress']) {
+    for (final tab in ['Exercises', 'My week', 'Progress']) {
       await tester.tap(find.widgetWithText(NavigationDestination, tab));
       await tester.pumpAndSettle();
     }
@@ -127,8 +135,7 @@ void main() {
   testWidgets('adding a memory shows it in the family list', (tester) async {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Family'));
-    await tester.pumpAndSettle();
+    await openFamily(tester);
     expect(find.text('No memories yet'), findsOneWidget);
 
     await tester.tap(find.text('Add a memory'));
@@ -165,8 +172,7 @@ void main() {
   ) async {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Family'));
-    await tester.pumpAndSettle();
+    await openFamily(tester);
     await tester.tap(find.text('Try a sample family'));
     await tester.pumpAndSettle();
     expect(memories.memories, hasLength(demoMemories.length));

@@ -1,0 +1,217 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_scope.dart';
+import '../../content/habit_suggestions.dart';
+import '../../data/habit_store.dart';
+
+/// The weekly plan: a few real-world actions, ticked off as they happen.
+class MyWeekScreen extends StatelessWidget {
+  const MyWeekScreen({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final habits = AppScope.of(context).habits;
+    return ListenableBuilder(
+      listenable: habits,
+      builder: (context, _) {
+        final week = habits.thisWeek();
+        if (week.isEmpty) return const _ChoosePlan();
+        return _WeekPlan(week: week);
+      },
+    );
+  }
+}
+
+class _WeekPlan extends StatelessWidget {
+  const _WeekPlan({required this.week});
+
+  final List<PlannedHabit> week;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final habits = AppScope.of(context).habits;
+    final done = week.where((h) => h.done).length;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          'This week: $done of ${week.length} done.',
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          done == week.length
+              ? 'You have done everything you planned this week.'
+              : 'Tap "I did this" each time you do one.',
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 16),
+        for (final h in week)
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    h.suggestion!.category.label,
+                    style: theme.textTheme.titleSmall?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(h.suggestion!.text, style: theme.textTheme.titleMedium),
+                  const SizedBox(height: 8),
+                  Text(
+                    h.target == 1
+                        ? (h.done ? 'Done.' : 'Not done yet.')
+                        : '${h.timesDone} of ${h.target} times.',
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 12,
+                    runSpacing: 8,
+                    children: [
+                      if (!h.done)
+                        FilledButton.icon(
+                          style: FilledButton.styleFrom(
+                            minimumSize: const Size(48, 52),
+                          ),
+                          onPressed: () => habits.markDone(h.habitId),
+                          icon: const Icon(Icons.check_rounded),
+                          label: const Text('I did this'),
+                        ),
+                      if (h.timesDone > 0)
+                        TextButton(
+                          style: TextButton.styleFrom(
+                            minimumSize: const Size(48, 52),
+                          ),
+                          onPressed: () => habits.undo(h.habitId),
+                          child: const Text('Undo'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const SizedBox(height: 8),
+        OutlinedButton(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
+          onPressed: () => Navigator.of(context).push(
+            MaterialPageRoute<void>(
+              builder: (_) => Scaffold(
+                appBar: AppBar(title: const Text('Change this week')),
+                body: const SafeArea(child: _ChoosePlan(editing: true)),
+              ),
+            ),
+          ),
+          child: const Text('Change this week\'s plan'),
+        ),
+      ],
+    );
+  }
+}
+
+class _ChoosePlan extends StatefulWidget {
+  const _ChoosePlan({this.editing = false});
+
+  /// True when changing an existing plan from its own page.
+  final bool editing;
+
+  @override
+  State<_ChoosePlan> createState() => _ChoosePlanState();
+}
+
+class _ChoosePlanState extends State<_ChoosePlan> {
+  Set<String>? _chosen;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _chosen ??= {
+      for (final h in AppScope.of(context).habits.thisWeek()) h.habitId,
+    };
+  }
+
+  void _save(List<String> ids) {
+    AppScope.of(context).habits.plan(ids);
+    if (widget.editing) Navigator.of(context).pop();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final habits = AppScope.of(context).habits;
+    final chosen = _chosen!;
+    final last = habits.lastWeek();
+    final enough = chosen.length >= HabitStore.minPerWeek;
+    final full = chosen.length >= HabitStore.maxPerWeek;
+    return ListView(
+      padding: const EdgeInsets.all(16),
+      children: [
+        Text(
+          'Choose 3 to 5 things to do this week.',
+          style: theme.textTheme.headlineSmall,
+        ),
+        const SizedBox(height: 4),
+        Text(
+          'Small, everyday things you can fit around your week.',
+          style: theme.textTheme.bodyLarge,
+        ),
+        if (!widget.editing && last.isNotEmpty) ...[
+          const SizedBox(height: 16),
+          FilledButton.tonal(
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
+            onPressed: () => _save([for (final h in last) h.habitId]),
+            child: const Text('Use last week\'s plan'),
+          ),
+        ],
+        for (final category in HabitCategory.values) ...[
+          const SizedBox(height: 20),
+          Text(category.label, style: theme.textTheme.titleLarge),
+          const SizedBox(height: 4),
+          for (final s in habitSuggestions.where((s) => s.category == category))
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              controlAffinity: ListTileControlAffinity.leading,
+              value: chosen.contains(s.id),
+              onChanged: !chosen.contains(s.id) && full
+                  ? null
+                  : (on) => setState(
+                      () => on! ? chosen.add(s.id) : chosen.remove(s.id),
+                    ),
+              title: Text(s.text, style: theme.textTheme.bodyLarge),
+              subtitle: s.timesPerWeek > 1
+                  ? Text(
+                      '${s.timesPerWeek} times this week',
+                      style: theme.textTheme.bodyLarge,
+                    )
+                  : null,
+            ),
+        ],
+        const SizedBox(height: 16),
+        Text(
+          full
+              ? 'You have chosen 5, the most for one week.'
+              : 'Chosen: ${chosen.length}.',
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 8),
+        FilledButton(
+          style: FilledButton.styleFrom(minimumSize: const Size(48, 56)),
+          onPressed: enough
+              ? () => _save([
+                  for (final s in habitSuggestions)
+                    if (chosen.contains(s.id)) s.id,
+                ])
+              : null,
+          child: Text(enough ? 'Save my week' : 'Choose at least 3'),
+        ),
+      ],
+    );
+  }
+}

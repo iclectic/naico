@@ -89,12 +89,12 @@ pictures.
 <tr>
 <td width="33%" align="center"><img src="docs/screenshots/1-today.jpg" width="220" alt="Today screen"><br><b>☀️ Today</b></td>
 <td width="33%" align="center"><img src="docs/screenshots/2-games.jpg" width="220" alt="Exercises screen"><br><b>🧩 Exercises</b></td>
-<td width="33%" align="center"><img src="docs/screenshots/7-family.jpg" width="220" alt="Family screen"><br><b>🖼️ Family</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/9-my-week.jpg" width="220" alt="My week screen"><br><b>🌿 My week</b></td>
 </tr>
 <tr>
-<td valign="top">Your weekly goal, a prompt to tell today's story, suggested exercises, and links to <b>What the research says</b> and <b>Worried about your memory?</b></td>
-<td valign="top">All the exercises, with a tick on the ones you have done today.</td>
-<td valign="top">Photos and the stories behind them. Add a photo from your gallery or camera, or try a sample family first.</td>
+<td valign="top">Your weekly goal, a prompt to tell today's story, suggested exercises, and links to <b>What the research says</b>, <b>Worried about your memory?</b> and <b>Your data</b></td>
+<td valign="top">All the exercises, with a tick on the ones you have done today. <b>Family photos and stories</b> at the top is where you add photos from your gallery or camera, or try a sample family.</td>
+<td valign="top">Choose 3 to 5 real-world actions for the week (Move, Learn, Connect, Eat, Check) and tap <b>I did this</b> as you go. Last week's plan can be reused in one tap.</td>
 </tr>
 </table>
 
@@ -177,7 +177,7 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 | **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet. |
 | **Are there adverts or trackers?** | No. |
 | **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
-| **Can I delete everything?** | Uninstalling removes the app's data from the device. A **Delete everything** button is planned. |
+| **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves) and **Delete everything**. |
 
 ---
 

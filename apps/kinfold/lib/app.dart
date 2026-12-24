@@ -1,30 +1,37 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_scope.dart';
+import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
+import 'data/persistence.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
 import 'data/story.dart';
-import 'features/family/family_screen.dart';
 import 'features/games/games_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/welcome_screen.dart';
+import 'features/my_week/my_week_screen.dart';
 import 'features/trends/trends_screen.dart';
 import 'theme.dart';
 
 class KinfoldApp extends StatelessWidget {
-  const KinfoldApp({
+  KinfoldApp({
     super.key,
     required this.memories,
     required this.progress,
     required this.stories,
     required this.profile,
-  });
+    HabitStore? habits,
+    KeyValueStore? store,
+  }) : habits = habits ?? HabitStore(),
+       store = store ?? InMemoryStore();
 
   final MemoryRepository memories;
   final ProgressStore progress;
   final StoryRepository stories;
   final Profile profile;
+  final HabitStore habits;
+  final KeyValueStore store;
 
   @override
   Widget build(BuildContext context) {
@@ -33,6 +40,8 @@ class KinfoldApp extends StatelessWidget {
       progress: progress,
       stories: stories,
       profile: profile,
+      habits: habits,
+      store: store,
       child: MaterialApp(
         title: 'Kinfold',
         debugShowCheckedModeBanner: false,
@@ -64,7 +73,7 @@ class _HomeShellState extends State<HomeShell> {
   static const _tabs = [
     (title: 'Kinfold', label: 'Today', icon: Icons.wb_sunny_rounded),
     (title: 'Exercises', label: 'Exercises', icon: Icons.extension_rounded),
-    (title: 'Family', label: 'Family', icon: Icons.family_restroom_rounded),
+    (title: 'My week', label: 'My week', icon: Icons.event_available_rounded),
     (title: 'Your progress', label: 'Progress', icon: Icons.insights_rounded),
   ];
 
@@ -78,7 +87,7 @@ class _HomeShellState extends State<HomeShell> {
           children: const [
             HomeScreen(),
             GamesScreen(),
-            FamilyScreen(),
+            MyWeekScreen(),
             TrendsScreen(),
           ],
         ),

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../family/family_screen.dart';
 import 'game_catalog.dart';
 import 'game_runner_screen.dart';
 
@@ -15,6 +16,29 @@ class GamesScreen extends StatelessWidget {
       builder: (context, _) => ListView(
         padding: const EdgeInsets.all(16),
         children: [
+          Card(
+            margin: const EdgeInsets.only(bottom: 16),
+            clipBehavior: Clip.antiAlias,
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            child: ListTile(
+              minTileHeight: 72,
+              leading: const Icon(Icons.family_restroom_rounded, size: 32),
+              title: Text(
+                'Family photos and stories',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              subtitle: const Text('Add or change what the exercises use.'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => Scaffold(
+                    appBar: AppBar(title: const Text('Family')),
+                    body: const SafeArea(child: FamilyScreen()),
+                  ),
+                ),
+              ),
+            ),
+          ),
           for (final game in gameCatalog)
             GameCard(
               game: game,

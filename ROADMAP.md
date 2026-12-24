@@ -70,7 +70,7 @@ time in the app.
       by scores
 - [x] Weekly goal instead of a daily streak; "Welcome back" after a gap
 - [x] Progress per exercise only, with calm wording when results dip
-- [ ] Main tabs: **Today, Exercises, My week, Progress**
+- [x] Main tabs: **Today, Exercises, My week, Progress** (family photos move under Exercises)
 - [ ] Design system: body text at least 18 pt, contrast at least 7:1,
       48 × 48 dp touch targets, labels beside icons
 - [ ] Accessibility settings: text size up to 200%, reduced motion,
@@ -124,17 +124,17 @@ cards.
 - [ ] Standard session (about 30 minutes, 3 days a week) and short session
       (about 12 minutes); switch at any time; pause and resume
 - [ ] Rotating challenge: everyday maths, reasoning, words, switching
-- [ ] Weekly plan of three to five real-world actions: Move, Learn, Connect,
+- [x] Weekly plan of three to five real-world actions: Move, Learn, Connect,
       Eat, Check
 - [ ] At most one reminder a day; suggest a quieter schedule after three
       are ignored
-- [ ] Progress for habits shown at least as prominently as exercise results
+- [x] Progress for habits shown at least as prominently as exercise results
 
 ## ⏳ Phase 5: Depth
 
 - [ ] Eight-week beginner photography course linked to Photo of the day
 - [ ] Booster schedule after the foundation programme
-- [ ] Export and **Delete everything**
+- [x] Export (copy as text) and **Delete everything**
 
 ## ⏳ Phase 6: Release preparation
 

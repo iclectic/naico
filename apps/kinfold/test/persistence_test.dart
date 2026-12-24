@@ -21,6 +21,9 @@ class _FailingStore implements KeyValueStore {
     attempts++;
     throw StateError('disk full');
   }
+
+  @override
+  Future<void> clear() async {}
 }
 
 /// Storage whose writes finish in reverse order, to check saves stay ordered.
