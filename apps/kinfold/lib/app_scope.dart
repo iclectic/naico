@@ -5,6 +5,7 @@ import 'data/memory_repository.dart';
 import 'data/persistence.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/recall_store.dart';
 import 'data/story.dart';
 
 /// Makes the app's shared state available to every screen.
@@ -20,9 +21,16 @@ class AppScope extends InheritedWidget {
     required this.profile,
     HabitStore? habits,
     KeyValueStore? store,
+    RecallStore? recall,
     required super.child,
   }) : habits = habits ?? HabitStore(),
-       store = store ?? InMemoryStore();
+       store = store ?? InMemoryStore(),
+       recall = recall ?? (_unsavedRecall[memories] ??= RecallStore());
+
+  /// Recall progress kept in memory only, for scopes made without a
+  /// [RecallStore] (tests). One per memory repository, so rebuilding the
+  /// scope keeps the same store.
+  static final _unsavedRecall = Expando<RecallStore>();
 
   final MemoryRepository memories;
   final ProgressStore progress;
@@ -32,6 +40,7 @@ class AppScope extends InheritedWidget {
 
   /// Where everything is saved. Used by Delete everything.
   final KeyValueStore store;
+  final RecallStore recall;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -46,5 +55,6 @@ class AppScope extends InheritedWidget {
       stories != old.stories ||
       profile != old.profile ||
       habits != old.habits ||
-      store != old.store;
+      store != old.store ||
+      recall != old.recall;
 }

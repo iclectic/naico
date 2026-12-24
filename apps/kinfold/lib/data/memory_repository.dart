@@ -15,4 +15,8 @@ class MemoryRepository extends PersistedList<FamilyMemory> {
   List<FamilyMemory> get memories => items;
 
   void remove(String id) => removeWhere((m) => m.id == id);
+
+  /// Rests a memory (leaves it out of Recall cards) or uses it again.
+  void setResting(String id, {required bool resting}) =>
+      updateWhere((m) => m.id == id, (m) => m.withResting(resting));
 }

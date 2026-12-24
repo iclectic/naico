@@ -27,6 +27,7 @@ class YourDataScreen extends StatelessWidget {
       'stories': [for (final s in scope.stories.stories) s.toJson()],
       'sessions': [for (final s in scope.progress.sessions) s.toJson()],
       'weeklyPlans': [for (final h in scope.habits.items) h.toJson()],
+      'recallCards': [for (final c in scope.recall.items) c.toJson()],
     });
   }
 
@@ -43,7 +44,9 @@ class YourDataScreen extends StatelessWidget {
     scope.stories.clear();
     scope.progress.clear();
     scope.habits.clear();
+    scope.recall.clear();
     await Future.wait([
+      scope.recall.saved,
       scope.memories.saved,
       scope.stories.saved,
       scope.progress.saved,

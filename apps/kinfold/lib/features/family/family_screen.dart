@@ -100,6 +100,7 @@ class FamilyScreen extends StatelessWidget {
                         'Shared by ${m.addedBy}',
                         style: theme.textTheme.bodyMedium,
                       ),
+                      if (m.resting) _RestingRow(memory: m),
                     ],
                   ),
                 ),
@@ -112,6 +113,7 @@ class FamilyScreen extends StatelessWidget {
 
   Future<void> _confirmRemove(BuildContext context, FamilyMemory m) async {
     final repo = AppScope.of(context).memories;
+    final recall = AppScope.of(context).recall;
     final remove = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -131,10 +133,43 @@ class FamilyScreen extends StatelessWidget {
     );
     if (!(remove ?? false)) return;
     repo.remove(m.id);
+    recall.removeMemory(m.id);
     // Free the space taken by the photo, unless another memory shares it.
     final path = m.imagePath;
     if (path != null && !repo.memories.any((o) => o.imagePath == path)) {
       await (photos ?? PhotoStore.shared).delete(path);
     }
+  }
+}
+
+/// Shown on a resting photo: it is left out of Recall cards until the
+/// family chooses to use it again.
+class _RestingRow extends StatelessWidget {
+  const _RestingRow({required this.memory});
+
+  final FamilyMemory memory;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Icon(Icons.bedtime_outlined, color: theme.colorScheme.secondary),
+          const SizedBox(width: 8),
+          Expanded(child: Text('Resting', style: theme.textTheme.titleMedium)),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () {
+              final scope = AppScope.of(context);
+              scope.memories.setResting(memory.id, resting: false);
+              scope.recall.sync(scope.memories.memories, scope.stories.stories);
+            },
+            child: const Text('Use again'),
+          ),
+        ],
+      ),
+    );
   }
 }

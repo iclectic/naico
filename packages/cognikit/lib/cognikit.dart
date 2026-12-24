@@ -8,6 +8,7 @@ library;
 export 'src/models.dart';
 export 'src/scoring.dart';
 export 'src/sequences.dart';
+export 'src/spaced/review_schedule.dart';
 export 'src/trend.dart';
 export 'src/widgets/n_back_task.dart';
 export 'src/widgets/reaction_time_task.dart';

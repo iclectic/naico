@@ -2,6 +2,7 @@ import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../memory_lane/memory_lane_game.dart';
+import '../recall_cards/recall_cards_screen.dart';
 import '../stories/story_recall_game.dart';
 
 /// How a game's sessions turn into one number for the Trends screen.
@@ -102,6 +103,20 @@ final gameCatalog = <GameInfo>[
     skill: 'Working memory',
     metric: GameMetric(
       label: 'Correct judgements',
+      score: (s) => s.accuracy,
+      higherIsBetter: true,
+      format: _percent,
+    ),
+  ),
+  GameInfo(
+    taskId: RecallCardsScreen.taskId,
+    title: 'Recall cards',
+    description:
+        'Try to remember a face, a place or a story, then see the answer.',
+    icon: Icons.style_rounded,
+    skill: 'Memory over time',
+    metric: GameMetric(
+      label: 'Cards you got',
       score: (s) => s.accuracy,
       higherIsBetter: true,
       format: _percent,

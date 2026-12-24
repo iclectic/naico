@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../memory_lane/memory_lane_game.dart';
+import '../recall_cards/recall_cards_screen.dart';
 import '../stories/story_recall_game.dart';
 import 'game_catalog.dart';
 
@@ -42,6 +43,8 @@ class GameRunnerScreen extends StatelessWidget {
       ReactionTimeTask.taskId => ReactionTimeTask(onComplete: finish),
       StroopTask.taskId => StroopTask(onComplete: finish),
       NBackTask.taskId => NBackTask(onComplete: finish),
+      // Shows its own end screen and saves its own session.
+      RecallCardsScreen.taskId => const RecallCardsScreen(),
       _ => Center(child: Text('Unknown game ${game.taskId}')),
     };
 

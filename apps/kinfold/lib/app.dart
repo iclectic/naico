@@ -6,6 +6,7 @@ import 'data/memory_repository.dart';
 import 'data/persistence.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/recall_store.dart';
 import 'data/story.dart';
 import 'features/games/games_screen.dart';
 import 'features/home/home_screen.dart';
@@ -23,6 +24,7 @@ class KinfoldApp extends StatelessWidget {
     required this.profile,
     HabitStore? habits,
     KeyValueStore? store,
+    this.recall,
   }) : habits = habits ?? HabitStore(),
        store = store ?? InMemoryStore();
 
@@ -33,6 +35,9 @@ class KinfoldApp extends StatelessWidget {
   final HabitStore habits;
   final KeyValueStore store;
 
+  /// Recall card progress. Kept in memory only when not given.
+  final RecallStore? recall;
+
   @override
   Widget build(BuildContext context) {
     return AppScope(
@@ -42,6 +47,7 @@ class KinfoldApp extends StatelessWidget {
       profile: profile,
       habits: habits,
       store: store,
+      recall: recall,
       child: MaterialApp(
         title: 'Kinfold',
         debugShowCheckedModeBanner: false,
