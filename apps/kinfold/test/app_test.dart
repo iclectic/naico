@@ -153,6 +153,8 @@ void main() {
     }
     final save = find.text('Save memory');
     await tester.scrollUntilVisible(save, 200, scrollable: _scrollable);
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
 

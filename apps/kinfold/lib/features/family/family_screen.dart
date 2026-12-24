@@ -74,20 +74,9 @@ class FamilyScreen extends StatelessWidget {
                     children: [
                       MemoryPhoto(memory: m, height: 140),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${m.personName}, ${m.relationship}',
-                              style: theme.textTheme.titleLarge,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Remove this memory',
-                            icon: const Icon(Icons.delete_outline_rounded),
-                            onPressed: () => _confirmRemove(context, m),
-                          ),
-                        ],
+                      Text(
+                        '${m.personName}, ${m.relationship}',
+                        style: theme.textTheme.titleLarge,
                       ),
                       Text(
                         '${m.place} · ${m.year}',
@@ -99,6 +88,16 @@ class FamilyScreen extends StatelessWidget {
                       Text(
                         'Shared by ${m.addedBy}',
                         style: theme.textTheme.bodyMedium,
+                      ),
+                      const SizedBox(height: 4),
+                      // A word beside the icon: a bin alone is easy to miss.
+                      Tooltip(
+                        message: 'Remove this memory',
+                        child: TextButton.icon(
+                          onPressed: () => _confirmRemove(context, m),
+                          icon: const Icon(Icons.delete_outline_rounded),
+                          label: const Text('Remove memory'),
+                        ),
                       ),
                     ],
                   ),
