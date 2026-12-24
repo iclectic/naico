@@ -53,7 +53,11 @@ class _StoryRecallGameState extends State<StoryRecallGame> {
         'Tell a story on the Today screen. Tomorrow, come back here to see '
         'how much you remember.',
     revealBuilder: (context, q, correct) => RevealCard(
-      headline: correct ? 'You remembered!' : 'It was ${q.answer}.',
+      headline: correct
+          ? 'You remembered!'
+          : q.kind == 'which'
+          ? 'It was "${q.answer}".'
+          : 'It was ${q.answer}.',
       body: q.source.text,
       footer: '"${q.source.title}", ${q.source.who}, ${q.source.where}',
     ),

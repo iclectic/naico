@@ -1,75 +1,442 @@
-# Kinfold
+<div align="center">
 
-**Family-powered brain health.** Kinfold turns a family's own photos and
-stories into gentle memory games for older adults, and quietly tracks how
-their thinking skills change over months.
+# 🌿 Kinfold
 
-> Kinfold supports brain health. It is not a medical device and does not
-> diagnose any condition.
+### Practise attention, speed and memory, and build everyday habits that support brain health.
 
-## Why
+[![Checks](https://github.com/iclectic/naico/actions/workflows/ci.yml/badge.svg)](https://github.com/iclectic/naico/actions/workflows/ci.yml)
+![Built with Flutter](https://img.shields.io/badge/built%20with-Flutter%20%26%20Dart-02569B)
+![Status](https://img.shields.io/badge/status-early%20prototype-orange)
 
-- **Cognitive stimulation** built from the player's own life, not strangers'
-  faces.
-- **Social connection**: grandchildren and other family members add photos
-  and stories. Loneliness is a known, modifiable dementia risk factor.
-- **Reminiscence**: every answer, right or wrong, ends with the story behind
-  the photo.
-- **Delayed recall**: the player tells a short story each day, and Story
-  Recall asks about it on later days. Remembering after a delay is one of the
-  measures most sensitive to early memory change.
-- **A "cognitive weather report"**: each game is compared with the player's
-  own early baseline. A sustained dip prompts a gentle suggestion to talk to a
-  GP; it never diagnoses.
+<img src="docs/screenshots/1-today.jpg" width="230" alt="The Today screen: weekly goal, today's story and suggested exercises">
+&nbsp;
+<img src="docs/screenshots/4-memory-lane-answer.jpg" width="230" alt="A question about a family photo, answered, with the story behind it">
+&nbsp;
+<img src="docs/screenshots/8-trends.jpg" width="230" alt="Progress: each exercise compared with when you started">
 
-## What's in this repo
+</div>
 
-```
-apps/kinfold        Flutter app (Android, iOS, web)
-packages/cognikit   Open-source cognitive tasks + scoring + trend analysis
-```
+> [!IMPORTANT]
+> Research links these habits with better thinking skills in later life.
+> No app can promise to prevent dementia. Kinfold does not test, measure or
+> judge your health. If you are concerned about your memory, the app has a
+> page called **"Worried about your memory?"** that explains where to get help.
 
-### App features (v0.2)
+---
 
-| Tab | What it does |
+## 📖 Contents
+
+1. [Kinfold in one minute](#%EF%B8%8F-kinfold-in-one-minute)
+2. [The three parts: Train, Remember, Live](#-the-three-parts-train-remember-live)
+3. [A tour of the app today](#-a-tour-of-the-app-today)
+4. [How progress works](#-how-progress-works)
+5. [Your privacy](#-your-privacy)
+6. [Try it yourself: step-by-step guide](#-try-it-yourself-step-by-step-guide)
+7. [What's coming next](#-whats-coming-next)
+8. [Questions people often ask](#-questions-people-often-ask)
+9. [Glossary](#-glossary)
+10. [For developers](#-for-developers)
+
+---
+
+## ⏱️ Kinfold in one minute
+
+| | |
 |---|---|
-| Today | Mind Garden (one flower per game; nothing is ever lost), streak, "Tell today's story", suggested games |
-| Games | Memory Lane, Story Recall, Quick Reactions, Colour Words (Stroop), Remember the Letter (1-back) |
-| Family | Shared memories with real photos (gallery or camera); add or remove; try a sample family |
-| Trends | Sparkline and baseline comparison for every game |
+| **Who is it for?** | Adults, mainly aged 40 and over, who want to keep active minds and healthy habits. |
+| **What does it do?** | Short exercises for attention, speed and memory, plus small real-world actions such as moving more and seeing people. |
+| **What makes it different?** | It uses your own photos and stories, and it cares as much about what you do in real life as what you do in the app. |
+| **How long does it take?** | A few minutes a day now. Later: a short (about 12 minutes) or standard (about 30 minutes) session, three days a week. |
+| **Does it give me a score for my brain?** | No. It only shows whether you are getting better at each exercise. |
+| **What does it run on?** | Android phones, iPhones, iPads and tablets, and web browsers. |
 
-Everything is saved on the device: memories, stories and every game
-session, so trends build up over months. A first-launch screen asks for the
-player's name.
+---
 
-Accessibility: 15% larger text, 56 dp+ touch targets, always-visible tab
-labels, screen-reader labels, light and dark themes.
+## 🧩 The three parts: Train, Remember, Live
 
-## Run it
+| | What you do | Why |
+|---|---|---|
+| 🎯 **Train** | Short exercises that adjust to you | Practising attention, speed and memory |
+| 🖼️ **Remember** | Try to recall your own photos, names and moments before the answer appears | Actively recalling helps people remember better than looking again |
+| 🌿 **Live** | A few small actions each week: move, learn, connect, eat well, keep up with health checks | The strongest guidance supports programmes that combine several habits |
 
-Needs Flutter 3.50 or later (Material is imported from `package:material_ui`).
+The app has done its job when you do more in real life, not when you spend
+more time on your phone.
+
+<details>
+<summary>🔬 <b>Where can I read about the research?</b></summary>
+
+<br>
+
+Inside the app, open **Today → What the research says**. Every finding is
+shown with what it does *not* show. The exact wording, and the source for
+each sentence, is listed in
+[`apps/kinfold/claims.md`](apps/kinfold/claims.md).
+
+</details>
+
+---
+
+## 📱 A tour of the app today
+
+> Kinfold is an early prototype. The [roadmap](ROADMAP.md) shows how it will
+> grow into the full Train, Remember and Live design.
+
+The app has four tabs along the bottom, always labelled with words as well as
+pictures.
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/screenshots/1-today.jpg" width="220" alt="Today screen"><br><b>☀️ Today</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/2-games.jpg" width="220" alt="Exercises screen"><br><b>🧩 Exercises</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/7-family.jpg" width="220" alt="Family screen"><br><b>🖼️ Family</b></td>
+</tr>
+<tr>
+<td valign="top">Your weekly goal, a prompt to tell today's story, suggested exercises, and links to <b>What the research says</b> and <b>Worried about your memory?</b></td>
+<td valign="top">All the exercises, with a tick on the ones you have done today.</td>
+<td valign="top">Photos and the stories behind them. Add a photo from your gallery or camera, or try a sample family first.</td>
+</tr>
+</table>
+
+### The exercises
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/3-memory-lane.jpg" width="220" alt="Memory Lane question"></td>
+<td width="50%" align="center"><img src="docs/screenshots/5-story-recall.jpg" width="220" alt="Story Recall question"></td>
+</tr>
+<tr>
+<td valign="top"><b>📸 Memory Lane</b><br>Who is in this photo? Where was it taken? What year? The questions come from your own photos.</td>
+<td valign="top"><b>📖 Story Recall</b><br>Questions about the short stories <i>you</i> told on earlier days.</td>
+</tr>
+</table>
+
+<details>
+<summary>👆 <b>Quick Reactions</b>: tap as soon as the circle appears</summary>
+
+<br>
+
+Wait, then tap anywhere on the screen as soon as a big circle appears. The
+whole screen is the button, so it is easy even with unsteady hands.
+
+</details>
+
+<details>
+<summary>🎨 <b>Colour Words</b>: name the ink colour, not the word</summary>
+
+<br>
+
+<img src="docs/screenshots/6-colour-words.jpg" width="200" alt="Colour Words exercise">
+
+A colour word appears, like **BLUE**, sometimes written in a different colour
+of ink. Tap the colour of the **ink**, not the word. This practises ignoring a
+habit (reading) and doing what's needed instead. Scientists call it the
+**Stroop task**.
+
+</details>
+
+<details>
+<summary>🔤 <b>Remember the Letter</b>: spot when a letter repeats</summary>
+
+<br>
+
+Letters appear one at a time. Tap **Same** when a letter matches the one just
+before it. This practises holding something in mind for a few seconds.
+
+</details>
+
+---
+
+## 📈 How progress works
+
+<img src="docs/screenshots/8-trends.jpg" width="230" align="right" alt="Progress screen">
+
+The **Progress** tab shows each exercise on its own:
+
+- **When you started:** your typical result in your first three sessions
+- **Recently:** your typical result in your last three sessions
+- If you have improved: *"This shows you are improving at this exercise."*
+- If not: *"Scores go up and down with sleep, stress, screen size and time of
+  day."*
+
+That's all. Kinfold never turns results into a health score, never compares
+you with other people and never sends alerts about your results.
+
+On **Today**, a weekly goal ("This week: 2 of 3 sessions") replaces daily
+streaks, so a missed day never feels like failure. After a break, Kinfold
+simply says: *"Welcome back. Shall we start with a short one?"*
+
+<br clear="right">
+
+---
+
+## 🔒 Your privacy
+
+| Question | Answer |
+|---|---|
+| **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet. |
+| **Are there adverts or trackers?** | No. |
+| **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
+| **Can I delete everything?** | Uninstalling removes the app's data from the device. A **Delete everything** button is planned. |
+
+---
+
+## 🚀 Try it yourself: step-by-step guide
+
+> [!TIP]
+> **Not technical?** The screenshots above show the real app. App store
+> downloads come later (see the [roadmap](ROADMAP.md)). The steps below are
+> for anyone happy to follow some computer instructions. Allow about 30
+> minutes the first time.
+
+### Step 1: Install Flutter
+
+Flutter is Google's free toolkit that Kinfold is built with. Follow the guide
+for your computer: **[docs.flutter.dev/get-started/install](https://docs.flutter.dev/get-started/install)**.
+Kinfold needs **Flutter 3.50 or newer**. Choosing "Web" is the simplest way
+to just look around.
+
+<details>
+<summary>❓ <b>What's a "terminal"?</b></summary>
+
+<br>
+
+A window where you type instructions for your computer.
+
+- **Windows:** press the Windows key, type `PowerShell`, press Enter.
+- **Mac:** press ⌘ + Space, type `Terminal`, press Enter.
+- **Linux:** press Ctrl + Alt + T.
+
+Type or paste each instruction below, then press **Enter**.
+
+</details>
+
+### Step 2: Download Kinfold
+
+Click the green **Code** button at the top of this page and choose
+**Download ZIP**, then unzip it. Or, with Git:
+
+```bash
+git clone https://github.com/iclectic/naico.git
+```
+
+### Step 3: Open the folder and fetch Kinfold's building blocks
+
+```bash
+cd naico
+```
 
 ```bash
 flutter pub get
-cd apps/kinfold
-flutter run                                 # real app, saved on device
-flutter run --dart-define=KINFOLD_DEMO=true # sample family, stories and
-                                            # 3 weeks of made-up history
-                                            # (kept in memory, never saved)
 ```
 
-Tests:
+### Step 4: Start the app
+
+**With sample photos, stories and three weeks of made-up results**
+(nothing is saved):
 
 ```bash
-(cd packages/cognikit && flutter test)
-(cd apps/kinfold && flutter test)
+cd apps/kinfold
+flutter run -d chrome --dart-define=KINFOLD_DEMO=true
 ```
 
-## Roadmap
+**Or start fresh**, as a real user would (everything is saved):
 
-1. Voice notes with on-device transcription, for stories and photo captions
-2. Family sync, so relatives can add memories from their own phones
-3. Family Circle: turn-based games with grandchildren
-4. Move storage to Drift (SQLite) and add export for research partners
-5. Pilot with a university ageing-research group or care home
-6. Publish `cognikit` to pub.dev
+```bash
+cd apps/kinfold
+flutter run -d chrome
+```
+
+<details>
+<summary>🛠️ <b>Something went wrong?</b></summary>
+
+<br>
+
+| Problem | Try this |
+|---|---|
+| `flutter: command not found` | Flutter isn't installed yet, or the terminal can't find it. Re-check Step 1, then reopen the terminal. |
+| An error about the SDK version | Run `flutter upgrade`. |
+| `No devices found` | Install Google Chrome, or run `flutter devices`. |
+| Anything else | Run `flutter doctor` and follow its suggestions. |
+
+</details>
+
+---
+
+## 🧭 What's coming next
+
+The full plan is in **[ROADMAP.md](ROADMAP.md)**. In short:
+
+| Phase | What it adds |
+|---|---|
+| ✅ **0. Review** | Checked the prototype against the product brief |
+| 🚧 **1. Foundations** | Claims register and check, research page, memory concerns page, weekly goal ✅ · new tabs, larger text, onboarding, encrypted storage ⏳ |
+| ⏳ **2. Speed exercise** | An original, adaptive speed and attention exercise with frame-accurate timing |
+| ⏳ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Rest this photo** |
+| ⏳ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan |
+| ⏳ **5. Depth** | Photography course, boosters, export and delete |
+| ⏳ **6. Release** | Accessibility pass, privacy checklist, testing with people aged 55+ |
+
+---
+
+## 🙋 Questions people often ask
+
+<details>
+<summary><b>What can Kinfold promise?</b></summary>
+
+<br>
+
+Research links these habits with better thinking skills in later life. No
+app can promise to prevent dementia. Kinfold helps you practise and build
+everyday habits; it makes no promise beyond that.
+
+</details>
+
+<details>
+<summary><b>My results went down. Should I worry?</b></summary>
+
+<br>
+
+Scores go up and down with sleep, stress, screen size and time of day.
+Kinfold's results only show how you are doing at an exercise. If you are
+concerned about your memory for any reason, open **Worried about your
+memory?** on the Today screen.
+
+</details>
+
+<details>
+<summary><b>What if I get answers wrong?</b></summary>
+
+<br>
+
+That's expected and fine. Every answer, right or wrong, is followed by the
+story behind the photo.
+
+</details>
+
+<details>
+<summary><b>Do I need the internet?</b></summary>
+
+<br>
+
+No. Everything works on your device.
+
+</details>
+
+<details>
+<summary><b>Why is the project folder called "naico"?</b></summary>
+
+<br>
+
+That's the name of the code repository. The app is called Kinfold for now;
+the final name is still to be decided.
+
+</details>
+
+---
+
+## 📚 Glossary
+
+| Word | Plain meaning |
+|---|---|
+| **Adaptive** | Gets a little easier or harder to suit you. |
+| **Dart** | The programming language Kinfold is written in. |
+| **Flutter** | Google's free toolkit for building one app for phones, tablets and the web. |
+| **Median** | The middle value when results are lined up from smallest to largest. |
+| **Recall** | Bringing something back to mind without seeing the answer first. |
+| **Repository** | The online folder that holds a project's code and history. |
+| **Session** | One go at one exercise. |
+| **Stroop task** | Name the ink colour of a colour word, ignoring the word itself. |
+
+---
+
+## 👩‍💻 For developers
+
+<details open>
+<summary><b>Project layout</b></summary>
+
+```
+naico/
+├── apps/kinfold/            Flutter app (Android, iOS, web)
+│   ├── claims.md            Every sensitive sentence, where it is used, its source
+│   ├── lib/
+│   │   ├── content/         Reviewed copy (evidence, memory concerns)
+│   │   ├── data/            Models, persistence, photos, demo data
+│   │   ├── features/        One folder per screen or exercise
+│   │   └── widgets/         Shared widgets
+│   └── test/                Includes claims_test.dart (the claims check)
+├── packages/cognikit/       Reusable exercises, scoring and progress maths
+├── docs/screenshots/
+├── ROADMAP.md
+└── pubspec.yaml             Dart workspace root
+```
+
+</details>
+
+<details>
+<summary><b>The claims check</b></summary>
+
+<br>
+
+`apps/kinfold/test/claims_test.dart` reads every string in `lib/`, the web
+metadata and the iOS permission text. If a string contains a restricted word
+(dementia, prevent, risk, detect, decline, diagnose and others) and is not
+listed **word for word** in `apps/kinfold/claims.md`, the test fails, and so
+does CI.
+
+To add sensitive wording: put it in `lib/content/sensitive_copy.dart` on one
+line, add the exact sentence to `claims.md` with where it appears and its
+source, and get it reviewed.
+
+</details>
+
+<details>
+<summary><b>Architecture</b></summary>
+
+<br>
+
+```mermaid
+flowchart TB
+    subgraph App["apps/kinfold"]
+        UI["Screens<br/>(features/*)"] --> Scope["AppScope<br/>(InheritedWidget)"]
+        Scope --> Repos["Profile · MemoryRepository<br/>StoryRepository · ProgressStore"]
+        Repos --> KV["KeyValueStore<br/>(shared_preferences / in-memory)"]
+    end
+    subgraph Kit["packages/cognikit"]
+        Tasks["Exercise widgets<br/>Reaction · Stroop · N-back"]
+        Score["Scoring<br/>median RT · inverse efficiency"]
+    end
+    UI --> Tasks
+    Repos -->|TaskSession JSON| Score
+```
+
+- **State:** plain `ChangeNotifier`s exposed through an `InheritedWidget`.
+- **Persistence:** `PersistedList<T>` saves itself as JSON on every change.
+- **Material:** Flutter 3.47+ moved Material into `package:material_ui`.
+- **Testability:** random choices take an injected `Random`; storage is an
+  interface with an in-memory implementation.
+
+</details>
+
+<details>
+<summary><b>Commands</b></summary>
+
+```bash
+flutter pub get                                   # resolve the workspace
+flutter analyze                                   # static analysis
+dart format apps/kinfold packages/cognikit        # formatting
+(cd packages/cognikit && flutter test)            # package tests
+(cd apps/kinfold && flutter test)                 # app tests, incl. claims check
+```
+
+GitHub Actions runs all of these on every push and pull request.
+
+</details>
+
+---
+
+<div align="center">
+
+*Licence: not yet chosen. A licence will be added before public release.*
+
+</div>

@@ -55,6 +55,44 @@ void main() {
     expect(questions.where((q) => q.kind == 'which'), isEmpty);
   });
 
+  test('never asks a question the title answers', () {
+    final stories = [
+      Story(
+        id: 'a',
+        toldAt: DateTime(2026, 12, 22),
+        title: 'Tea with Grace',
+        text: '',
+        who: 'Grace',
+        where: 'the garden',
+      ),
+      Story(
+        id: 'c',
+        toldAt: DateTime(2026, 12, 20),
+        title: 'The church harvest',
+        text: '',
+        who: 'Samuel',
+        where: "St Peter's church",
+      ),
+      told('b', DateTime(2026, 12, 21), who: 'Samuel'),
+    ];
+    for (var seed = 0; seed < 20; seed++) {
+      final questions = StoryQuizGenerator(
+        Random(seed),
+        now: now,
+      ).build(stories, count: 6);
+      for (final q in questions) {
+        if (q.kind != 'which') {
+          expect(q.source.title.contains(q.answer), isFalse, reason: q.prompt);
+          expect(
+            q.source.title.contains('church') && q.kind == 'where',
+            isFalse,
+            reason: q.prompt,
+          );
+        }
+      }
+    }
+  });
+
   test('describes when a story was told', () {
     expect(toldPhrase(DateTime(2026, 12, 23, 23), now), 'yesterday');
     expect(toldPhrase(DateTime(2026, 12, 21), now), 'on Monday');

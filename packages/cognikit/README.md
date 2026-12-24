@@ -23,13 +23,17 @@ StroopTask(
 )
 ```
 
-Track change against a person's own baseline:
+Compare a person's recent results on an exercise with their own early
+ones:
 
 ```dart
 const analyzer = TrendAnalyzer(baselineSize: 10, recentSize: 5);
 final report = analyzer.analyze(scores, higherIsBetter: false);
-if (report.status == TrendStatus.declining) { /* gentle nudge */ }
 ```
+
+A lower result is not a health signal. Results change with sleep, stress,
+screen size and time of day. Do not use `TrendAnalyzer` to raise alerts or
+suggest medical causes.
 
 ## Design choices
 
@@ -37,14 +41,14 @@ if (report.status == TrendStatus.declining) { /* gentle nudge */ }
   semantic labels for screen readers.
 - **Robust scoring**: median reaction time of correct trials; inverse
   efficiency to combine speed and accuracy.
-- **Self-referenced trends**: compares a person with their own early sessions,
-  not population norms.
+- **Self-referenced progress**: compares a person with their own early
+  sessions on the same exercise, never with other people.
 - **Testable**: inject a `Random` for reproducible sequences.
 
 ## Important
 
-These tasks are for wellbeing and research. They are **not** diagnostic tools
-and have not been clinically validated in this form.
+These are practice exercises. They do not measure brain health, are not
+diagnostic tools and have not been clinically validated in this form.
 
 ## Licence
 

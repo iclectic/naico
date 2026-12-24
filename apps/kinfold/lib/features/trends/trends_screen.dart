@@ -1,16 +1,16 @@
-import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../games/game_catalog.dart';
+import 'exercise_progress.dart';
 import 'sparkline.dart';
 
-/// The "cognitive weather report": each game compared with the player's own
-/// early baseline.
+/// Progress per exercise: early results compared with recent ones.
+///
+/// Deliberately says nothing about health. Results going down get the same
+/// calm explanation every time and never a medical suggestion.
 class TrendsScreen extends StatelessWidget {
   const TrendsScreen({super.key});
-
-  static const analyzer = TrendAnalyzer();
 
   @override
   Widget build(BuildContext context) {
@@ -29,7 +29,7 @@ class TrendsScreen extends StatelessWidget {
                 title: Text('Demo history'),
                 subtitle: Text(
                   'These charts use made-up sessions so you '
-                  'can see how Trends works.',
+                  'can see how Progress works.',
                 ),
               ),
             ),
@@ -43,11 +43,9 @@ class TrendsScreen extends StatelessWidget {
             ),
           const SizedBox(height: 8),
           Text(
-            'Kinfold compares you with yourself, not with anyone else. Scores '
-            'naturally go up and down with sleep, mood and health. Kinfold is '
-            'not a medical device and cannot diagnose any condition. If you '
-            'are worried about your memory, please talk to your GP.',
-            style: theme.textTheme.bodyMedium,
+            'Progress shows how you are doing at each exercise compared with '
+            'when you started. It is not a measure of brain health.',
+            style: theme.textTheme.bodyLarge,
           ),
         ],
       ),
@@ -64,34 +62,28 @@ class _TrendCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final report = TrendsScreen.analyzer.analyze(
+    final metric = game.metric;
+    final progress = ExerciseProgress.compare(
       scores,
-      higherIsBetter: game.metric.higherIsBetter,
+      higherIsBetter: metric.higherIsBetter,
     );
-    final (icon, headline, detail) = switch (report.status) {
-      TrendStatus.insufficientData => (
-        Icons.eco_rounded,
-        'Getting to know you',
-        '${report.sessionsAvailable} of ${report.sessionsNeeded} sessions '
-            'played. Trends appear once Kinfold learns your usual level.',
-      ),
-      TrendStatus.steady => (
-        Icons.wb_sunny_rounded,
-        'Steady',
-        'You are performing at your usual level.',
-      ),
-      TrendStatus.improving => (
-        Icons.trending_up_rounded,
-        'Brightening',
-        'Recently better than your early sessions. Practice pays off!',
-      ),
-      TrendStatus.declining => (
-        Icons.cloud_rounded,
-        'A bit cloudy lately',
-        'Recent sessions are below your usual level. This happens with '
-            'tiredness or illness. If it continues, a chat with your GP '
-            'could help.',
-      ),
+    final needed = ExerciseProgress.sessionsNeeded();
+
+    final List<String> lines = switch (progress) {
+      null => [
+        scores.isEmpty
+            ? 'Not played yet.'
+            : 'Played ${scores.length} of $needed times. Your progress '
+                  'appears after $needed sessions.',
+      ],
+      final p => [
+        'When you started: ${metric.format(p.first)}. '
+            'Recently: ${metric.format(p.recent)}.',
+        p.improved
+            ? 'This shows you are improving at this exercise.'
+            : 'Scores go up and down with sleep, stress, screen size and '
+                  'time of day.',
+      ],
     };
 
     return Card(
@@ -108,22 +100,18 @@ class _TrendCard extends StatelessWidget {
                 Expanded(
                   child: Text(game.title, style: theme.textTheme.titleLarge),
                 ),
-                Icon(icon, size: 32, color: theme.colorScheme.primary),
               ],
             ),
-            const SizedBox(height: 8),
-            Text(headline, style: theme.textTheme.titleMedium),
-            Text(detail, style: theme.textTheme.bodyLarge),
+            const SizedBox(height: 4),
+            Text(metric.label, style: theme.textTheme.titleMedium),
+            const SizedBox(height: 4),
+            for (final line in lines)
+              Text(line, style: theme.textTheme.bodyLarge),
             if (scores.length >= 2) ...[
               const SizedBox(height: 12),
               Sparkline(values: scores),
-              const SizedBox(height: 4),
-              Text(
-                '${game.metric.label}: latest '
-                '${game.metric.format(scores.last)}'
-                '${game.metric.higherIsBetter ? '' : ' (lower is better)'}',
-                style: theme.textTheme.bodyMedium,
-              ),
+              if (!metric.higherIsBetter)
+                Text('Lower is better.', style: theme.textTheme.bodyLarge),
             ],
           ],
         ),

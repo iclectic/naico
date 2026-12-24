@@ -1,0 +1,176 @@
+# 🗺️ Kinfold Roadmap
+
+> **In one sentence:** Kinfold helps adults aged 40 and over practise
+> attention, speed and memory, and build everyday habits that support brain
+> health.
+
+This plan follows the product brief. It is written so that anyone can follow
+it, technical or not.
+
+**What Kinfold will never do:** diagnose, screen for, predict or treat any
+condition, give a "brain age" or risk score, or compare people with others.
+Research links these habits with better thinking skills in later life. No
+app can promise to prevent dementia.
+
+---
+
+## 📍 Where we are
+
+| Phase | Status |
+|---|---|
+| Prototype (before the brief) | ✅ Done: exercises, photo questions, stories, saved data |
+| **0. Review against the brief** | ✅ Done |
+| **1. Foundations** | 🚧 Started: claims register and check, evidence page, memory concerns page, weekly goal, calmer progress |
+| 2. Speed exercise | ⏳ Next |
+| 3. Recall | ⏳ Planned |
+| 4. Session and week | ⏳ Planned |
+| 5. Depth | ⏳ Planned |
+| 6. Release preparation | ⏳ Planned |
+
+**Key:** ✅ done · 🚧 in progress · ⏳ planned
+
+```mermaid
+flowchart LR
+    P0["0 · Review ✅"] --> P1["1 · Foundations 🚧"]
+    P1 --> P2["2 · Speed exercise"]
+    P2 --> P3["3 · Recall"]
+    P3 --> P4["4 · Session & week"]
+    P4 --> P5["5 · Depth"]
+    P5 --> P6["6 · Release prep"]
+```
+
+---
+
+## The three parts of Kinfold
+
+| Part | What it means | Why |
+|---|---|---|
+| 🎯 **Train** | Short exercises that adapt to you, led by visual speed and divided attention | The main exercise follows the general approach of speed training studied in research |
+| 🖼️ **Remember** | Try to recall your own photos, names and moments *before* the answer is shown | Actively recalling helps people remember better than looking again |
+| 🌿 **Live** | A small weekly plan: move more, see people, learn something new, eat well, keep up with health checks | The strongest guidance supports programmes that combine several habits |
+
+The app succeeds when people do more in real life, not when they spend more
+time in the app.
+
+---
+
+## ✅ Phase 0: Review
+
+- Compared the existing prototype with the brief and listed every conflict
+- Removed decline alerts, health hints in results, and the daily streak
+
+## 🚧 Phase 1: Foundations
+
+**Goal:** a safe, accessible base that every later feature builds on.
+
+- [x] `claims.md`: every sensitive sentence, where it appears and its source
+- [x] Automated claims check that fails the build on restricted wording
+- [x] "What the research says" page (approved evidence only, with limits)
+- [x] "Worried about your memory?" page, always available, never triggered
+      by scores
+- [x] Weekly goal instead of a daily streak; "Welcome back" after a gap
+- [x] Progress per exercise only, with calm wording when results dip
+- [ ] Main tabs: **Today, Exercises, My week, Progress**
+- [ ] Design system: body text at least 18 pt, contrast at least 7:1,
+      48 × 48 dp touch targets, labels beside icons
+- [ ] Accessibility settings: text size up to 200%, reduced motion,
+      sounds on or off
+- [ ] Encrypted local storage with versioned data and migrations
+- [ ] Onboarding in under three minutes: welcome, text size, goals, days and
+      time, glasses or hearing aids (optional), a two-minute practice
+
+**Milestone 🎯** Someone aged 70 can finish onboarding without help.
+
+## ⏳ Phase 2: Speed exercise
+
+**Goal:** an original speed and divided-attention exercise with
+trustworthy timing.
+
+- [ ] One trial: focus point, then a central picture (and later an outer
+      target) shown briefly, then a mask, then two untimed questions
+- [ ] Four stages, from one picture to similar pictures with distractors
+- [ ] Adaptive difficulty: faster after three correct in a row, slower after
+      a mistake, settling at about 79% correct. All numbers in a config file
+- [ ] Timing tied to screen frames; trials with dropped frames are repeated
+- [ ] Photosensitivity notice and a no-flash alternative
+- [ ] Hidden developer screen showing display time, frames and stage
+- [ ] Tests: a simulated player settles near their ability, at 75–83%
+      accuracy
+
+**Milestone 🎯** Timing proven on a real phone and tablet, not just a
+simulator.
+
+> **Needs a person to check:** a patent and trademark search before release.
+
+## ⏳ Phase 3: Recall
+
+**Goal:** every recall card asks for an attempt before the answer appears.
+
+- [ ] Card types: people (face, then name and a fact), moments (your
+      photos), and new learning (licensed faces, plants, birds, landmarks or
+      words)
+- [ ] Flow: try to recall, tap **Show me**, then **Got it**, **Partly** or
+      **Not this time**
+- [ ] Review after 1, 3, 7, 14, 30, then 60 days; up to five new cards a day
+- [ ] Optional Photo of the day, asked about a few days later
+- [ ] **Rest this photo** on every card, removing it at once
+- [ ] Photos stay on the device; no face analysis, no uploads
+
+The current Memory Lane and Story Recall games will be rebuilt as recall
+cards.
+
+## ⏳ Phase 4: Session and week
+
+- [ ] Standard session (about 30 minutes, 3 days a week) and short session
+      (about 12 minutes); switch at any time; pause and resume
+- [ ] Rotating challenge: everyday maths, reasoning, words, switching
+- [ ] Weekly plan of three to five real-world actions: Move, Learn, Connect,
+      Eat, Check
+- [ ] At most one reminder a day; suggest a quieter schedule after three
+      are ignored
+- [ ] Progress for habits shown at least as prominently as exercise results
+
+## ⏳ Phase 5: Depth
+
+- [ ] Eight-week beginner photography course linked to Photo of the day
+- [ ] Booster schedule after the foundation programme
+- [ ] Export and **Delete everything**
+
+## ⏳ Phase 6: Release preparation
+
+- [ ] Full accessibility pass
+- [ ] Store listing that follows the claims rules
+- [ ] UK GDPR checklist, privacy policy, app store data declarations
+      (for professional review)
+- [ ] Testing with at least five people aged 55 and over, including one who
+      rarely uses apps
+
+**Later, only if requested:** buddy feature, step import from wearables,
+more languages, a formal university study.
+
+---
+
+## ❓ Decisions still needed
+
+| Decision | Why it matters |
+|---|---|
+| App name (currently Kinfold) | "Kin" suggests family, while the brief is broader |
+| Free, one-off payment or subscription | Affects in-app purchases and store setup |
+| Which devices to target | Web cannot guarantee frame-accurate timing for the speed exercise |
+| Encrypted storage library | A larger dependency, which needs approval |
+| Source of the licensed new-learning images | Licensing must be clear before release |
+| Backups | Android and iOS back up app data by default; choose whether to allow it |
+| Human review of `claims.md` and the memory concerns page | Needed before release |
+
+---
+
+## ⚠️ Risks
+
+| Risk | How we handle it |
+|---|---|
+| Wording that implies a health benefit | `claims.md`, an automated check, and human review |
+| Worrying people when results dip | No alerts, no medical reasons, the same calm sentence every time |
+| Speed exercise timing is inaccurate on some phones | Frame-based timing, dropped-frame detection, real-device testing |
+| Personal photos cause distress | **Rest this photo**, no cheerful effects, no automatic captions |
+| People stop using it | Weekly goals, short sessions, habits that matter in real life |
+| Privacy | Offline first, data on the device, no trackers, export and delete |

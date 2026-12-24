@@ -4,9 +4,10 @@ import '../../app_scope.dart';
 import '../games/game_catalog.dart';
 import '../games/games_screen.dart';
 import '../stories/tell_story_screen.dart';
-import 'mind_garden.dart';
+import '../../data/progress_store.dart';
+import '../info/info_pages.dart';
 
-/// Today: the garden, a streak, and three suggested games.
+/// Today: the weekly goal, today's story and suggested exercises.
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -20,7 +21,12 @@ class HomeScreen extends StatelessWidget {
       listenable: Listenable.merge([progress, scope.stories, scope.profile]),
       builder: (context, _) {
         final toldToday = scope.stories.toldToday();
-        final streak = progress.streakDays();
+        final thisWeek = progress.daysPlayedThisWeek();
+        final returning =
+            thisWeek == 0 &&
+            progress.daysPlayedLastWeek() == 0 &&
+            progress.sessions.isNotEmpty;
+        const goal = ProgressStore.weeklyGoalDays;
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
@@ -30,18 +36,16 @@ class HomeScreen extends StatelessWidget {
             ),
             const SizedBox(height: 4),
             Text(
-              streak > 1
-                  ? 'You have played $streak days in a row.'
-                  : 'A few minutes of play is a lovely start to the day.',
-              style: theme.textTheme.titleMedium,
+              returning
+                  ? 'Welcome back. Shall we start with a short one?'
+                  : 'This week: ${thisWeek.clamp(0, goal)} of $goal sessions.',
+              style: theme.textTheme.titleLarge,
             ),
-            const SizedBox(height: 16),
-            MindGarden(points: progress.gardenPoints),
-            const SizedBox(height: 8),
-            Text(
-              '${progress.gardenPoints} flowers in your garden',
-              style: theme.textTheme.bodyLarge,
-            ),
+            if (!returning && thisWeek >= goal)
+              Text(
+                'You have reached this week\'s goal.',
+                style: theme.textTheme.bodyLarge,
+              ),
             const SizedBox(height: 24),
             Card(
               color: theme.colorScheme.tertiaryContainer,
@@ -71,13 +75,15 @@ class HomeScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text('Today\'s games', style: theme.textTheme.titleLarge),
+            Text('Today\'s exercises', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             for (final game in gameCatalog.take(3))
               GameCard(
                 game: game,
                 playedToday: progress.playedToday(game.taskId),
               ),
+            const SizedBox(height: 24),
+            const InfoLinks(),
           ],
         );
       },
