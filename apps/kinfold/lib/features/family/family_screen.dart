@@ -3,12 +3,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../../data/demo_data.dart';
 import '../../data/family_memory.dart';
+import '../../data/photo_store.dart';
 import '../../widgets/memory_photo.dart';
 import 'add_memory_screen.dart';
 
 /// The family's shared memories, and the way to add more.
 class FamilyScreen extends StatelessWidget {
-  const FamilyScreen({super.key});
+  const FamilyScreen({super.key, this.photos});
+
+  /// Where photos are kept. Defaults to [PhotoStore.shared].
+  final PhotoStore? photos;
 
   @override
   Widget build(BuildContext context) {
@@ -16,8 +20,9 @@ class FamilyScreen extends StatelessWidget {
     final theme = Theme.of(context);
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context)
-            .push(MaterialPageRoute(builder: (_) => const AddMemoryScreen())),
+        onPressed: () => Navigator.of(context).push(
+          MaterialPageRoute(builder: (_) => AddMemoryScreen(photos: photos)),
+        ),
         icon: const Icon(Icons.add_photo_alternate_rounded),
         label: const Text('Add a memory'),
       ),
@@ -124,6 +129,12 @@ class FamilyScreen extends StatelessWidget {
         ],
       ),
     );
-    if (remove ?? false) repo.remove(m.id);
+    if (!(remove ?? false)) return;
+    repo.remove(m.id);
+    // Free the space taken by the photo, unless another memory shares it.
+    final path = m.imagePath;
+    if (path != null && !repo.memories.any((o) => o.imagePath == path)) {
+      await (photos ?? PhotoStore.shared).delete(path);
+    }
   }
 }

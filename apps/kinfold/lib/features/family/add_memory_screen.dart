@@ -10,7 +10,10 @@ import '../../widgets/memory_photo.dart';
 ///
 /// Next step: record the caption as a voice note.
 class AddMemoryScreen extends StatefulWidget {
-  const AddMemoryScreen({super.key});
+  const AddMemoryScreen({super.key, this.photos});
+
+  /// Where photos are kept. Defaults to [PhotoStore.shared].
+  final PhotoStore? photos;
 
   @override
   State<AddMemoryScreen> createState() => _AddMemoryScreenState();
@@ -25,15 +28,25 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
   final _caption = TextEditingController();
   final _addedBy = TextEditingController();
   MemoryScene _scene = MemoryScene.home;
-  final _photos = PhotoStore();
+  late final _photos = widget.photos ?? PhotoStore.shared;
   String? _imagePath;
   bool _picking = false;
+  bool _saved = false;
 
   Future<void> _pickPhoto(ImageSource source) async {
     setState(() => _picking = true);
     try {
       final path = await _photos.pick(source);
-      if (path != null && mounted) setState(() => _imagePath = path);
+      if (path == null) return;
+      if (!mounted) {
+        // The screen was closed while picking: nothing will use the copy.
+        await _photos.delete(path);
+        return;
+      }
+      // The photo being replaced was never saved with a memory.
+      final replaced = _imagePath;
+      setState(() => _imagePath = path);
+      if (replaced != null) await _photos.delete(replaced);
     } on Object catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -46,6 +59,8 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
 
   @override
   void dispose() {
+    // Leaving without saving: remove the copy made of the picked photo.
+    if (!_saved && _imagePath != null) _photos.delete(_imagePath);
     for (final c in [
       _person,
       _relationship,
@@ -72,6 +87,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
+    _saved = true;
     AppScope.of(context).memories.add(
       FamilyMemory(
         id: DateTime.now().microsecondsSinceEpoch.toString(),
