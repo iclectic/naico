@@ -19,7 +19,7 @@ class Profile extends ChangeNotifier {
 
   void setName(String name) {
     _name = name.trim();
-    _store.write(_key, _name!);
+    safeWrite(_store, _key, _name!);
     notifyListeners();
   }
 }

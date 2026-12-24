@@ -4,17 +4,13 @@ import 'persistence.dart';
 
 /// Every completed game session, oldest first, saved on the device.
 class ProgressStore extends PersistedList<TaskSession> {
-  ProgressStore({
-    super.store,
-    Iterable<TaskSession> initial = const [],
-    this.isDemo = false,
-  }) : super(
-         storageKey: 'sessions.v1',
-         fromJson: TaskSession.fromJson,
-         toJson: (s) => s.toJson(),
-         initial: [...initial]
-           ..sort((a, b) => a.startedAt.compareTo(b.startedAt)),
-       );
+  ProgressStore({super.store, super.initial, this.isDemo = false})
+    : super(
+        storageKey: 'sessions.v1',
+        fromJson: TaskSession.fromJson,
+        toJson: (s) => s.toJson(),
+        order: (a, b) => a.startedAt.compareTo(b.startedAt),
+      );
 
   /// True when the history was generated for demonstration.
   final bool isDemo;

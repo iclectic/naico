@@ -1,0 +1,103 @@
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinfold/data/family_memory.dart';
+import 'package:kinfold/data/photo_store.dart';
+import 'package:kinfold/widgets/memory_photo.dart';
+import 'package:material_ui/material_ui.dart';
+
+void main() {
+  group('PhotoStore.resolve', () {
+    test('joins a saved file name to the documents folder', () {
+      expect(
+        PhotoStore.resolve('photo_1.jpg', documents: '/new/Documents'),
+        '/new/Documents/photo_1.jpg',
+      );
+    });
+
+    test('repairs absolute paths saved before an app update', () {
+      // iOS moves the app container, so the old folder no longer exists.
+      expect(
+        PhotoStore.resolve(
+          '/var/mobile/Containers/Data/Application/OLD/Documents/photo_1.jpg',
+          documents: '/var/mobile/Containers/Data/Application/NEW/Documents',
+        ),
+        '/var/mobile/Containers/Data/Application/NEW/Documents/photo_1.jpg',
+      );
+    });
+
+    test('leaves data URLs alone and ignores empty values', () {
+      expect(
+        PhotoStore.resolve('data:image/png;base64,AA=='),
+        startsWith('data:'),
+      );
+      expect(PhotoStore.resolve(null), isNull);
+      expect(PhotoStore.resolve(''), isNull);
+    });
+  });
+
+  test('delete removes the app copy and never throws', () async {
+    final dir = Directory.systemTemp.createTempSync('kinfold_photos');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    PhotoStore.documentsPath = dir.path;
+    addTearDown(() => PhotoStore.documentsPath = null);
+    final file = File('${dir.path}/photo_1.jpg')..writeAsBytesSync([1, 2]);
+
+    await PhotoStore().delete('photo_1.jpg');
+    expect(file.existsSync(), isFalse);
+    // Already gone, a data URL, or nothing at all: quietly does nothing.
+    await PhotoStore().delete('photo_1.jpg');
+    await PhotoStore().delete('data:image/png;base64,AA==');
+    await PhotoStore().delete(null);
+  });
+
+  group('MemoryPhoto', () {
+    FamilyMemory withImage(String? path) => FamilyMemory(
+      id: 'm',
+      personName: 'Ada',
+      relationship: 'your friend',
+      place: 'Leeds',
+      year: 1970,
+      caption: '',
+      addedBy: 'Ada',
+      imagePath: path,
+    );
+
+    testWidgets('a malformed data URL shows the placeholder', (tester) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: MemoryPhoto(memory: withImage('data:image/png;base64,%%%')),
+          ),
+        ),
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byIcon(Icons.home_rounded), findsOneWidget);
+    });
+
+    test('data URLs are decoded once, not on every rebuild', () {
+      final url = 'data:image/png;base64,${base64Encode([1, 2, 3])}';
+      final first = MemoryPhoto.decodeDataUrl(url);
+      expect(first, [1, 2, 3]);
+      // The same bytes object keeps the image cache hit across rebuilds.
+      expect(identical(MemoryPhoto.decodeDataUrl(url), first), isTrue);
+    });
+
+    testWidgets('a data URL photo keeps the same image across rebuilds', (
+      tester,
+    ) async {
+      final url = 'data:image/png;base64,${base64Encode([1, 2, 3, 4])}';
+      Future<ImageProvider> pump() async {
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(body: MemoryPhoto(memory: withImage(url))),
+          ),
+        );
+        return tester.widget<Image>(find.byType(Image)).image;
+      }
+
+      expect(await pump(), await pump());
+    });
+  });
+}

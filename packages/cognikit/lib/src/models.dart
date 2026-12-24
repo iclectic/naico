@@ -71,7 +71,11 @@ class TaskSession {
 
   factory TaskSession.fromJson(Map<String, Object?> json) => TaskSession(
     taskId: json['taskId']! as String,
-    domain: CognitiveDomain.values.byName(json['domain']! as String),
+    // A domain this version does not know (say, saved by a newer version)
+    // must not lose the whole session: the task id identifies it anyway.
+    domain:
+        CognitiveDomain.values.asNameMap()[json['domain']] ??
+        CognitiveDomain.attention,
     startedAt: DateTime.parse(json['startedAt']! as String),
     trials: [
       for (final t in json['trials']! as List<Object?>)

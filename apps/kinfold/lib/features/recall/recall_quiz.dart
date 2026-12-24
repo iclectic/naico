@@ -53,11 +53,36 @@ class RecallQuizView<T> extends StatefulWidget {
   State<RecallQuizView<T>> createState() => _RecallQuizViewState<T>();
 }
 
-class _RecallQuizViewState<T> extends State<RecallQuizView<T>> {
+class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
+    with WidgetsBindingObserver {
   final _stopwatch = Stopwatch()..start();
   final _trials = <Trial>[];
   final DateTime _startedAt = DateTime.now();
   String? _chosen;
+  bool _finished = false;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  /// Time spent away from the app (a phone call, another app) is not part
+  /// of the answer time, so the clock pauses until the player is back.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state != AppLifecycleState.resumed) {
+      _stopwatch.stop();
+    } else if (_chosen == null) {
+      _stopwatch.start();
+    }
+  }
 
   List<RecallQuestion<T>> get _questions => widget.questions;
 
@@ -77,7 +102,10 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>> {
   }
 
   void _next() {
+    if (_finished) return;
     if (_trials.length >= _questions.length) {
+      // A second press while the result screen opens must not save twice.
+      _finished = true;
       widget.onComplete(
         TaskSession(
           taskId: widget.taskId,

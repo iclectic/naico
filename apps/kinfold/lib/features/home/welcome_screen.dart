@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
@@ -64,6 +65,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                     controller: _name,
                     textCapitalization: TextCapitalization.words,
                     textInputAction: TextInputAction.done,
+                    inputFormatters: [LengthLimitingTextInputFormatter(60)],
                     onSubmitted: (_) => _start(),
                     style: theme.textTheme.titleLarge,
                     decoration: InputDecoration(

@@ -4,6 +4,7 @@ import 'app.dart';
 import 'data/demo_data.dart';
 import 'data/memory_repository.dart';
 import 'data/persistence.dart';
+import 'data/photo_store.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
 import 'data/story.dart';
@@ -15,6 +16,7 @@ const _demo = bool.fromEnvironment('KINFOLD_DEMO');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  await PhotoStore.init();
 
   if (_demo) {
     runApp(

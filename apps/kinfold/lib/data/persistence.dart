@@ -47,6 +47,11 @@ class PrefsStore implements KeyValueStore {
 }
 
 /// A list that saves itself as JSON whenever it changes.
+///
+/// Saves run one after another, newest last, and a failed save is logged
+/// rather than lost as an unhandled error. Records that cannot be read are
+/// skipped one by one, and the original text is kept aside under
+/// `<storageKey>.unreadable` so nothing is lost silently.
 class PersistedList<T> extends ChangeNotifier {
   PersistedList({
     required this.storageKey,
@@ -54,31 +59,57 @@ class PersistedList<T> extends ChangeNotifier {
     required this._toJson,
     KeyValueStore? store,
     Iterable<T> initial = const [],
+    Comparator<T>? order,
   }) : _store = store ?? InMemoryStore() {
     final saved = _store.read(storageKey);
-    if (saved == null) {
-      _items = [...initial];
-      return;
-    }
-    try {
-      _items = [
-        for (final item in jsonDecode(saved) as List<Object?>)
-          fromJson(item! as Map<String, Object?>),
-      ];
-    } on Object catch (error) {
-      // Never lose someone's history silently: keep the unreadable copy.
-      debugPrint('Could not read $storageKey: $error');
-      _store.write('$storageKey.unreadable', saved);
-      _items = [...initial];
-    }
+    _items = saved == null ? [...initial] : _decode(saved, fromJson);
+    if (order != null) _items.sort(order);
   }
 
   final String storageKey;
   final KeyValueStore _store;
   final Map<String, Object?> Function(T) _toJson;
   late final List<T> _items;
+  final _queued = <String, String>{};
+  bool _writing = false;
+  Future<void> _lastSave = Future.value();
 
   List<T> get items => List.unmodifiable(_items);
+
+  /// Completes when every change so far has been written (or has failed and
+  /// been logged).
+  Future<void> get saved => _lastSave;
+
+  List<T> _decode(String saved, T Function(Map<String, Object?>) fromJson) {
+    final items = <T>[];
+    var skipped = 0;
+    try {
+      for (final item in jsonDecode(saved) as List<Object?>) {
+        try {
+          items.add(fromJson(item! as Map<String, Object?>));
+        } on Object catch (error) {
+          skipped++;
+          debugPrint('Skipped an unreadable record in $storageKey: $error');
+        }
+      }
+    } on Object catch (error) {
+      debugPrint('Could not read $storageKey: $error');
+      items.clear();
+      skipped = -1;
+    }
+    if (skipped != 0) _keepAside(saved);
+    return items;
+  }
+
+  /// Keeps a copy of data that could not be read, never replacing an
+  /// earlier copy.
+  void _keepAside(String saved) {
+    var key = '$storageKey.unreadable';
+    if (_store.read(key) != null) {
+      key = '$key.${DateTime.now().microsecondsSinceEpoch}';
+    }
+    _save(key, saved);
+  }
 
   void add(T item) {
     _items.add(item);
@@ -96,7 +127,37 @@ class PersistedList<T> extends ChangeNotifier {
   }
 
   void _changed() {
-    _store.write(storageKey, jsonEncode([for (final i in _items) _toJson(i)]));
+    _save(storageKey, jsonEncode([for (final i in _items) _toJson(i)]));
     notifyListeners();
+  }
+
+  /// Queues [value] for [key]. Writes run one at a time, so a slow write
+  /// can never land after a newer one; if several changes are made while a
+  /// write is in progress, only the newest is written next.
+  void _save(String key, String value) {
+    _queued[key] = value;
+    if (!_writing) _lastSave = _drain();
+  }
+
+  Future<void> _drain() async {
+    _writing = true;
+    try {
+      while (_queued.isNotEmpty) {
+        final key = _queued.keys.first;
+        await safeWrite(_store, key, _queued.remove(key)!);
+      }
+    } finally {
+      _writing = false;
+    }
+  }
+}
+
+/// Writes [value], logging instead of throwing if storage fails (for
+/// example when the device is full).
+Future<void> safeWrite(KeyValueStore store, String key, String value) async {
+  try {
+    await store.write(key, value);
+  } on Object catch (error) {
+    debugPrint('Could not save $key: $error');
   }
 }
