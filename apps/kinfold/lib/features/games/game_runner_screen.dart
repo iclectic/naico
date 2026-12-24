@@ -71,13 +71,13 @@ class _ResultScreen extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               Icon(
-                Icons.local_florist_rounded,
+                Icons.check_circle_rounded,
                 size: 96,
                 color: theme.colorScheme.primary,
               ),
               const SizedBox(height: 16),
               Text(
-                'Well done. Your garden grew!',
+                'Done. That\'s this exercise finished.',
                 style: theme.textTheme.headlineMedium,
                 textAlign: TextAlign.center,
               ),
@@ -91,7 +91,7 @@ class _ResultScreen extends StatelessWidget {
               const SizedBox(height: 32),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Back to today'),
+                child: const Text('Back to Today'),
               ),
             ],
           ),

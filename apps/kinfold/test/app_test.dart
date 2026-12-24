@@ -31,7 +31,7 @@ Future<void> pumpApp(
 Finder get _scrollable => find.byType(Scrollable).last;
 
 Future<void> openGame(WidgetTester tester, String title) async {
-  await tester.tap(find.widgetWithText(NavigationDestination, 'Games'));
+  await tester.tap(find.widgetWithText(NavigationDestination, 'Exercises'));
   await tester.pumpAndSettle();
   await tester.tap(find.text(title));
   await tester.pumpAndSettle();
@@ -72,9 +72,9 @@ void main() {
       tester,
       progress: ProgressStore(initial: demoHistory(), isDemo: true),
     );
-    expect(find.text('Today\'s games'), findsOneWidget);
+    expect(find.text('Today\'s exercises'), findsOneWidget);
 
-    for (final tab in ['Games', 'Family', 'Trends']) {
+    for (final tab in ['Exercises', 'Family', 'Progress']) {
       await tester.tap(find.widgetWithText(NavigationDestination, tab));
       await tester.pumpAndSettle();
     }
@@ -90,7 +90,7 @@ void main() {
     await playRecallGame(tester, 5);
 
     expect(progress.sessionsFor('memory_lane'), hasLength(1));
-    expect(find.text('Well done. Your garden grew!'), findsOneWidget);
+    expect(find.text('Done. That\'s this exercise finished.'), findsOneWidget);
   });
 
   testWidgets('Story Recall quizzes on earlier stories', (tester) async {
@@ -170,5 +170,34 @@ void main() {
     await tester.tap(find.text('Try a sample family'));
     await tester.pumpAndSettle();
     expect(memories.memories, hasLength(demoMemories.length));
+  });
+
+  testWidgets('Today links to the research and memory pages', (tester) async {
+    await pumpApp(tester);
+    final scrollable = find.byType(Scrollable).first;
+    for (final (link, heading) in [
+      ('What the research says', 'No app can promise'),
+      ('Worried about your memory?', 'Everyone forgets things sometimes.'),
+    ]) {
+      await tester.scrollUntilVisible(
+        find.text(link),
+        200,
+        scrollable: scrollable,
+      );
+      await tester.ensureVisible(find.text(link));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(link));
+      await tester.pumpAndSettle();
+      expect(find.widgetWithText(AppBar, link), findsOneWidget);
+      expect(find.textContaining(heading), findsOneWidget);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+    }
+  });
+
+  testWidgets('weekly goal replaces the daily streak', (tester) async {
+    await pumpApp(tester);
+    expect(find.text('This week: 0 of 3 sessions.'), findsOneWidget);
+    expect(find.textContaining('in a row'), findsNothing);
   });
 }

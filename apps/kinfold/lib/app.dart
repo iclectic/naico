@@ -63,9 +63,9 @@ class _HomeShellState extends State<HomeShell> {
 
   static const _tabs = [
     (title: 'Kinfold', label: 'Today', icon: Icons.wb_sunny_rounded),
-    (title: 'Games', label: 'Games', icon: Icons.extension_rounded),
+    (title: 'Exercises', label: 'Exercises', icon: Icons.extension_rounded),
     (title: 'Family', label: 'Family', icon: Icons.family_restroom_rounded),
-    (title: 'Your trends', label: 'Trends', icon: Icons.insights_rounded),
+    (title: 'Your progress', label: 'Progress', icon: Icons.insights_rounded),
   ];
 
   @override

@@ -2,9 +2,8 @@ import 'persistence.dart';
 
 /// A short memory the player tells about their own day or past.
 ///
-/// Story Recall later asks about these details. Remembering something after a
-/// delay (delayed recall) is among the measures most sensitive to early
-/// memory change, which makes this the heart of Kinfold's tracking.
+/// Story Recall later asks about these details, so the person practises
+/// recalling something after a delay.
 class Story {
   const Story({
     required this.id,

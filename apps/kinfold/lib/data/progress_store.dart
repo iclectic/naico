@@ -24,16 +24,39 @@ class ProgressStore extends PersistedList<TaskSession> {
   List<TaskSession> sessionsFor(String taskId) =>
       items.where((s) => s.taskId == taskId).toList();
 
-  /// Garden growth: every finished session counts, whatever the score.
-  /// Showing up is what matters, so there is no way to lose points.
-  int get gardenPoints => items.length;
-
   bool playedToday(String taskId, {DateTime? now}) {
     final today = _dateOnly(now ?? DateTime.now());
     return items.any(
       (s) => s.taskId == taskId && _dateOnly(s.startedAt) == today,
     );
   }
+
+  /// Weekly goal: aim for sessions on this many days a week.
+  static const weeklyGoalDays = 3;
+
+  /// Days this week (Monday to Sunday) with at least one session.
+  int daysPlayedThisWeek({DateTime? now}) =>
+      _daysPlayedInWeekStarting(_weekStart(now ?? DateTime.now()));
+
+  /// Days last week with at least one session.
+  int daysPlayedLastWeek({DateTime? now}) {
+    final start = _weekStart(now ?? DateTime.now());
+    return _daysPlayedInWeekStarting(
+      DateTime(start.year, start.month, start.day - 7),
+    );
+  }
+
+  int _daysPlayedInWeekStarting(DateTime start) {
+    final end = DateTime(start.year, start.month, start.day + 7);
+    return {
+      for (final s in items)
+        if (!s.startedAt.isBefore(start) && s.startedAt.isBefore(end))
+          _dateOnly(s.startedAt),
+    }.length;
+  }
+
+  static DateTime _weekStart(DateTime now) =>
+      DateTime(now.year, now.month, now.day - (now.weekday - 1));
 
   /// Consecutive days, ending today or yesterday, with at least one session.
   int streakDays({DateTime? now}) {
