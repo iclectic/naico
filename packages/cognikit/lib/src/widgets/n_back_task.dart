@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../sequences.dart';
 import 'task_intro.dart';
+import 'trial_interruption.dart';
 
 /// N-back: tap "Same" when the letter matches the one [n] steps earlier.
 ///
@@ -36,7 +37,8 @@ class NBackTask extends StatefulWidget {
   State<NBackTask> createState() => _NBackTaskState();
 }
 
-class _NBackTaskState extends State<NBackTask> {
+class _NBackTaskState extends State<NBackTask>
+    with WidgetsBindingObserver, TrialInterruption<NBackTask> {
   late final List<int> _sequence = NBackSequence.generate(
     n: widget.n,
     length: widget.length,
@@ -51,6 +53,25 @@ class _NBackTaskState extends State<NBackTask> {
   bool _visible = false;
   Duration? _response;
   Timer? _timer;
+  bool _completed = false;
+
+  @override
+  bool get trialsRunning => _started && !_completed;
+
+  @override
+  void interruptTrial() {
+    _timer?.cancel();
+    _stopwatch.stop();
+    // A letter on screen is shown again on return rather than judged now.
+    if (_visible) _index--;
+    setState(() {
+      _visible = false;
+      _response = null;
+    });
+  }
+
+  @override
+  void resumeTrial() => _timer = Timer(widget.gapDuration, _advance);
 
   void _start() {
     _startedAt = DateTime.now();
@@ -61,6 +82,7 @@ class _NBackTaskState extends State<NBackTask> {
   void _advance() {
     _index++;
     if (_index >= _sequence.length) {
+      _completed = true;
       widget.onComplete(
         TaskSession(
           taskId: NBackTask.taskId,

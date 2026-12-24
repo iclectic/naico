@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
 import 'task_intro.dart';
+import 'trial_interruption.dart';
 
 /// Simple reaction time: tap anywhere as soon as the circle appears.
 ///
@@ -32,7 +33,8 @@ class ReactionTimeTask extends StatefulWidget {
 
 enum _Phase { intro, waiting, go, feedback }
 
-class _ReactionTimeTaskState extends State<ReactionTimeTask> {
+class _ReactionTimeTaskState extends State<ReactionTimeTask>
+    with WidgetsBindingObserver, TrialInterruption<ReactionTimeTask> {
   late final Random _random = widget.random ?? Random();
   final _stopwatch = Stopwatch();
   final _trials = <Trial>[];
@@ -40,6 +42,24 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask> {
   _Phase _phase = _Phase.intro;
   String _feedback = '';
   Timer? _timer;
+  bool _completed = false;
+
+  @override
+  bool get trialsRunning => _phase != _Phase.intro && !_completed;
+
+  @override
+  void interruptTrial() {
+    // An unanswered trial is dropped, not counted as a miss.
+    _timer?.cancel();
+    _stopwatch.stop();
+    setState(() {
+      _phase = _Phase.feedback;
+      _feedback = 'Paused';
+    });
+  }
+
+  @override
+  void resumeTrial() => _next();
 
   void _start() {
     _startedAt = DateTime.now();
@@ -87,20 +107,23 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask> {
       _phase = _Phase.feedback;
       _feedback = feedback;
     });
-    _timer = Timer(const Duration(milliseconds: 1000), () {
-      if (_trials.length >= widget.trialCount) {
-        widget.onComplete(
-          TaskSession(
-            taskId: ReactionTimeTask.taskId,
-            domain: CognitiveDomain.processingSpeed,
-            startedAt: _startedAt,
-            trials: _trials,
-          ),
-        );
-      } else {
-        _startTrial();
-      }
-    });
+    _timer = Timer(const Duration(milliseconds: 1000), _next);
+  }
+
+  void _next() {
+    if (_trials.length < widget.trialCount) {
+      _startTrial();
+      return;
+    }
+    _completed = true;
+    widget.onComplete(
+      TaskSession(
+        taskId: ReactionTimeTask.taskId,
+        domain: CognitiveDomain.processingSpeed,
+        startedAt: _startedAt,
+        trials: _trials,
+      ),
+    );
   }
 
   @override

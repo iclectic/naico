@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../sequences.dart';
 import 'task_intro.dart';
+import 'trial_interruption.dart';
 
 /// Stroop colour-word task: tap the colour of the ink, not the word.
 ///
@@ -33,7 +34,8 @@ class StroopTask extends StatefulWidget {
   State<StroopTask> createState() => _StroopTaskState();
 }
 
-class _StroopTaskState extends State<StroopTask> {
+class _StroopTaskState extends State<StroopTask>
+    with WidgetsBindingObserver, TrialInterruption<StroopTask> {
   late final List<StroopStimulus> _stimuli = StroopSequence.generate(
     count: widget.trialCount,
     random: widget.random ?? Random(),
@@ -45,6 +47,26 @@ class _StroopTaskState extends State<StroopTask> {
   bool _started = false;
   bool _showingStimulus = false;
   Timer? _timer;
+  bool _completed = false;
+
+  static const _gap = Duration(milliseconds: 400);
+
+  @override
+  bool get trialsRunning => _started && !_completed;
+
+  @override
+  void interruptTrial() {
+    // The word on screen is shown again later rather than marked as missed.
+    _timer?.cancel();
+    _stopwatch.stop();
+    setState(() => _showingStimulus = false);
+  }
+
+  @override
+  void resumeTrial() {
+    // A moment to settle before the next word appears.
+    _timer = Timer(const Duration(seconds: 1), _next);
+  }
 
   void _start() {
     _startedAt = DateTime.now();
@@ -73,20 +95,23 @@ class _StroopTaskState extends State<StroopTask> {
       ),
     );
     setState(() => _showingStimulus = false);
-    _timer = Timer(const Duration(milliseconds: 400), () {
-      if (_trials.length >= widget.trialCount) {
-        widget.onComplete(
-          TaskSession(
-            taskId: StroopTask.taskId,
-            domain: CognitiveDomain.executiveFunction,
-            startedAt: _startedAt,
-            trials: _trials,
-          ),
-        );
-      } else {
-        _showNext();
-      }
-    });
+    _timer = Timer(_gap, _next);
+  }
+
+  void _next() {
+    if (_trials.length < widget.trialCount) {
+      _showNext();
+      return;
+    }
+    _completed = true;
+    widget.onComplete(
+      TaskSession(
+        taskId: StroopTask.taskId,
+        domain: CognitiveDomain.executiveFunction,
+        startedAt: _startedAt,
+        trials: _trials,
+      ),
+    );
   }
 
   @override
