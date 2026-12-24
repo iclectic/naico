@@ -18,6 +18,7 @@ class ReactionTimeTask extends StatefulWidget {
     this.trialCount = 8,
     this.random,
     this.responseWindow = const Duration(seconds: 3),
+    this.reduceMotion = false,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
   static const taskId = 'reaction_time';
@@ -26,6 +27,12 @@ class ReactionTimeTask extends StatefulWidget {
   final int trialCount;
   final Random? random;
   final Duration responseWindow;
+
+  /// Whether to leave out moving effects, for players who find motion
+  /// uncomfortable or distracting. The task has no animation at present, so
+  /// this changes nothing yet; any animation added later must be skipped
+  /// when it is true.
+  final bool reduceMotion;
 
   @override
   State<ReactionTimeTask> createState() => _ReactionTimeTaskState();

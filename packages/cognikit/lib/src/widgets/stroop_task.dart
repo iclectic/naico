@@ -20,6 +20,7 @@ class StroopTask extends StatefulWidget {
     this.palette = StroopColor.defaults,
     this.random,
     this.responseWindow = const Duration(seconds: 5),
+    this.reduceMotion = false,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
   static const taskId = 'stroop';
@@ -29,6 +30,12 @@ class StroopTask extends StatefulWidget {
   final List<StroopColor> palette;
   final Random? random;
   final Duration responseWindow;
+
+  /// Whether to leave out moving effects, for players who find motion
+  /// uncomfortable or distracting. The task has no animation at present, so
+  /// this changes nothing yet; any animation added later must be skipped
+  /// when it is true.
+  final bool reduceMotion;
 
   @override
   State<StroopTask> createState() => _StroopTaskState();
@@ -146,35 +153,88 @@ class _StroopTaskState extends State<StroopTask>
                           'The word ${stimulus.word.name} '
                           'in ${stimulus.ink.name} ink',
                       excludeSemantics: true,
-                      child: Text(
-                        stimulus.word.name,
-                        style: theme.textTheme.displayLarge?.copyWith(
-                          color: stimulus.ink.color,
-                          fontWeight: FontWeight.w800,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          color: StroopColor.background,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: theme.colorScheme.outline),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 24,
+                            vertical: 12,
+                          ),
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              stimulus.word.name,
+                              style: theme.textTheme.displayLarge?.copyWith(
+                                color: stimulus.ink.color,
+                                fontWeight: FontWeight.w800,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
                     )
                   : const SizedBox.shrink(),
             ),
           ),
-          GridView.count(
-            shrinkWrap: true,
-            crossAxisCount: 2,
-            mainAxisSpacing: 12,
-            crossAxisSpacing: 12,
-            childAspectRatio: 2.6,
-            physics: const NeverScrollableScrollPhysics(),
-            children: [
-              for (final c in widget.palette)
-                OutlinedButton.icon(
-                  onPressed: _showingStimulus ? () => _answer(c) : null,
-                  icon: Icon(Icons.circle, color: c.color, size: 28),
-                  label: Text(c.name, style: theme.textTheme.titleLarge),
-                ),
-            ],
+          _AnswerButtons(
+            palette: widget.palette,
+            onAnswer: _showingStimulus ? _answer : null,
           ),
         ],
       ),
+    );
+  }
+}
+
+/// The colour buttons: two by two, or one per row when text is large.
+class _AnswerButtons extends StatelessWidget {
+  const _AnswerButtons({required this.palette, required this.onAnswer});
+
+  final List<StroopColor> palette;
+  final ValueChanged<StroopColor>? onAnswer;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final style = theme.textTheme.titleLarge;
+    final base = style?.fontSize ?? 22;
+    final perRow = MediaQuery.textScalerOf(context).scale(base) < base * 1.2
+        ? 2
+        : 1;
+
+    Widget button(StroopColor c) => OutlinedButton.icon(
+      onPressed: onAnswer == null ? null : () => onAnswer!(c),
+      style: OutlinedButton.styleFrom(
+        minimumSize: const Size.fromHeight(64),
+        padding: const EdgeInsets.symmetric(horizontal: 12),
+      ),
+      icon: Icon(Icons.circle, color: c.color, size: 28),
+      label: Text(c.name, style: style),
+    );
+
+    return Column(
+      children: [
+        for (var i = 0; i < palette.length; i += perRow)
+          Padding(
+            padding: EdgeInsets.only(top: i == 0 ? 0 : 12),
+            child: Row(
+              children: [
+                for (var j = i; j < i + perRow; j++) ...[
+                  if (j > i) const SizedBox(width: 12),
+                  Expanded(
+                    child: j < palette.length
+                        ? button(palette[j])
+                        : const SizedBox.shrink(),
+                  ),
+                ],
+              ],
+            ),
+          ),
+      ],
     );
   }
 }

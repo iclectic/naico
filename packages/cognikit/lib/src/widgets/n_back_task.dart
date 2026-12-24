@@ -21,6 +21,7 @@ class NBackTask extends StatefulWidget {
     this.random,
     this.stimulusDuration = const Duration(milliseconds: 2000),
     this.gapDuration = const Duration(milliseconds: 500),
+    this.reduceMotion = false,
   }) : assert(n >= 1, 'n must be at least 1'),
        assert(length > n, 'length must be greater than n');
 
@@ -33,6 +34,12 @@ class NBackTask extends StatefulWidget {
   final Random? random;
   final Duration stimulusDuration;
   final Duration gapDuration;
+
+  /// Whether to leave out moving effects, for players who find motion
+  /// uncomfortable or distracting. The task has no animation at present, so
+  /// this changes nothing yet; any animation added later must be skipped
+  /// when it is true.
+  final bool reduceMotion;
 
   @override
   State<NBackTask> createState() => _NBackTaskState();
@@ -193,7 +200,7 @@ class _NBackTaskState extends State<NBackTask>
           const SizedBox(height: 8),
           Text(
             '$scoredTotal letters to judge',
-            style: theme.textTheme.bodyMedium,
+            style: theme.textTheme.titleMedium,
           ),
         ],
       ),
