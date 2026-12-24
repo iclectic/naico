@@ -42,6 +42,9 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   late DateTime _startedAt;
   var _recorded = false;
 
+  /// Whether there were any cards today when the screen opened.
+  var _hadCards = false;
+
   DateTime _now() => (widget.clock ?? DateTime.now)();
 
   @override
@@ -59,6 +62,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
       for (final card in scope.recall.today(_startedAt))
         ?_resolve(card.cardId, byMemory, byStory),
     ];
+    _hadCards = _queue!.isNotEmpty;
   }
 
   /// The card with what it is about, or null if that has gone.
@@ -137,7 +141,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   @override
   Widget build(BuildContext context) {
     final queue = _queue!;
-    if (queue.isEmpty) {
+    if (!_hadCards) {
       return const _EndMessage(
         icon: Icons.event_available_rounded,
         text: 'Nothing due today. Come back tomorrow.',
