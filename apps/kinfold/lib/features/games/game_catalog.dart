@@ -2,6 +2,7 @@ import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../memory_lane/memory_lane_game.dart';
+import '../stories/story_recall_game.dart';
 
 /// How a game's sessions turn into one number for the Trends screen.
 class GameMetric {
@@ -49,6 +50,19 @@ final gameCatalog = <GameInfo>[
     skill: 'Memory',
     metric: GameMetric(
       label: 'Answers remembered',
+      score: (s) => s.accuracy,
+      higherIsBetter: true,
+      format: _percent,
+    ),
+  ),
+  GameInfo(
+    taskId: StoryRecallGame.taskId,
+    title: 'Story Recall',
+    description: 'Remember details from stories you told on earlier days.',
+    icon: Icons.auto_stories_rounded,
+    skill: 'Memory over time',
+    metric: GameMetric(
+      label: 'Details remembered',
       score: (s) => s.accuracy,
       higherIsBetter: true,
       format: _percent,

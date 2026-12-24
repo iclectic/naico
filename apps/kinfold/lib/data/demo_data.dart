@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:cognikit/cognikit.dart';
 
 import 'family_memory.dart';
+import 'story.dart';
 
 /// Sample family so the app is playable on first launch. Replace with
 /// onboarding where family members add their own memories.
@@ -60,6 +61,44 @@ const demoMemories = [
     scene: MemoryScene.party,
   ),
 ];
+
+/// Stories "told" over the past few days, so Story Recall is playable.
+List<Story> demoStories({DateTime? now}) {
+  final n = now ?? DateTime.now();
+  DateTime daysAgo(int d) => DateTime(n.year, n.month, n.day - d, 11);
+  return [
+    Story(
+      id: 's1',
+      toldAt: daysAgo(4),
+      title: 'The church harvest',
+      text:
+          'We carried yams and pineapples to the front. The choir sang the '
+          'song my mother loved, and I cried a little.',
+      who: 'Grace',
+      where: 'St Peter\'s church',
+    ),
+    Story(
+      id: 's2',
+      toldAt: daysAgo(2),
+      title: 'Learning to drive',
+      text:
+          'Samuel taught me in his blue Peugeot. I stalled it eleven times '
+          'and he never once raised his voice.',
+      who: 'Samuel',
+      where: 'the old airport road',
+    ),
+    Story(
+      id: 's3',
+      toldAt: daysAgo(1),
+      title: 'Video call with Amara',
+      text:
+          'Amara showed me her science project about bees. She knows more '
+          'than I ever did!',
+      who: 'Amara',
+      where: 'my kitchen table',
+    ),
+  ];
+}
 
 /// Synthetic history covering the last [days] days, so the Trends screen has
 /// something to show. Clearly labelled as demo data in the UI.

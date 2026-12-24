@@ -1,11 +1,14 @@
+import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/family_memory.dart';
+import '../../data/photo_store.dart';
+import '../../widgets/memory_photo.dart';
 
 /// Form a family member fills in to share a memory.
 ///
-/// Next steps: photo picker, and recording the caption as a voice note.
+/// Next step: record the caption as a voice note.
 class AddMemoryScreen extends StatefulWidget {
   const AddMemoryScreen({super.key});
 
@@ -22,6 +25,24 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
   final _caption = TextEditingController();
   final _addedBy = TextEditingController();
   MemoryScene _scene = MemoryScene.home;
+  final _photos = PhotoStore();
+  String? _imagePath;
+  bool _picking = false;
+
+  Future<void> _pickPhoto(ImageSource source) async {
+    setState(() => _picking = true);
+    try {
+      final path = await _photos.pick(source);
+      if (path != null && mounted) setState(() => _imagePath = path);
+    } on Object catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Could not add that photo ($error)')),
+      );
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
 
   @override
   void dispose() {
@@ -61,6 +82,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
         caption: _caption.text.trim(),
         addedBy: _addedBy.text.trim(),
         scene: _scene,
+        imagePath: _imagePath,
       ),
     );
     Navigator.of(context).pop();
@@ -98,6 +120,45 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            MemoryPhoto(
+              height: 180,
+              memory: FamilyMemory(
+                id: 'preview',
+                personName: '',
+                relationship: '',
+                place: '',
+                year: 0,
+                caption: '',
+                addedBy: '',
+                scene: _scene,
+                imagePath: _imagePath,
+              ),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _picking
+                        ? null
+                        : () => _pickPhoto(ImageSource.gallery),
+                    icon: const Icon(Icons.photo_library_rounded),
+                    label: const Text('Choose photo'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: _picking
+                        ? null
+                        : () => _pickPhoto(ImageSource.camera),
+                    icon: const Icon(Icons.photo_camera_rounded),
+                    label: const Text('Take photo'),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 20),
             field(_person, 'Who is in the photo?', hint: 'Amara'),
             field(
               _relationship,

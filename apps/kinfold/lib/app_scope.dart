@@ -1,7 +1,9 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'data/memory_repository.dart';
+import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/story.dart';
 
 /// Makes the app's shared state available to every screen.
 ///
@@ -12,13 +14,15 @@ class AppScope extends InheritedWidget {
     super.key,
     required this.memories,
     required this.progress,
-    required this.playerName,
+    required this.stories,
+    required this.profile,
     required super.child,
   });
 
   final MemoryRepository memories;
   final ProgressStore progress;
-  final String playerName;
+  final StoryRepository stories;
+  final Profile profile;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -30,5 +34,6 @@ class AppScope extends InheritedWidget {
   bool updateShouldNotify(AppScope old) =>
       memories != old.memories ||
       progress != old.progress ||
-      playerName != old.playerName;
+      stories != old.stories ||
+      profile != old.profile;
 }

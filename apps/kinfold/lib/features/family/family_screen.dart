@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../../data/demo_data.dart';
+import '../../data/family_memory.dart';
 import '../../widgets/memory_photo.dart';
 import 'add_memory_screen.dart';
 
@@ -30,6 +32,33 @@ class FamilyScreen extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
+            if (repo.memories.isEmpty)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'No memories yet',
+                        style: theme.textTheme.titleLarge,
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Ask a family member to add a photo, or try Kinfold '
+                        'with a sample family first. You can remove the '
+                        'samples later.',
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                      const SizedBox(height: 12),
+                      OutlinedButton(
+                        onPressed: () => repo.addAll(demoMemories),
+                        child: const Text('Try a sample family'),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             for (final m in repo.memories.reversed)
               Card(
                 margin: const EdgeInsets.only(bottom: 16),
@@ -40,9 +69,20 @@ class FamilyScreen extends StatelessWidget {
                     children: [
                       MemoryPhoto(memory: m, height: 140),
                       const SizedBox(height: 12),
-                      Text(
-                        '${m.personName}, ${m.relationship}',
-                        style: theme.textTheme.titleLarge,
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              '${m.personName}, ${m.relationship}',
+                              style: theme.textTheme.titleLarge,
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Remove this memory',
+                            icon: const Icon(Icons.delete_outline_rounded),
+                            onPressed: () => _confirmRemove(context, m),
+                          ),
+                        ],
                       ),
                       Text(
                         '${m.place} · ${m.year}',
@@ -63,5 +103,27 @@ class FamilyScreen extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _confirmRemove(BuildContext context, FamilyMemory m) async {
+    final repo = AppScope.of(context).memories;
+    final remove = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Remove this memory?'),
+        content: Text('"${m.caption}" will no longer appear in Memory Lane.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Remove'),
+          ),
+        ],
+      ),
+    );
+    if (remove ?? false) repo.remove(m.id);
   }
 }

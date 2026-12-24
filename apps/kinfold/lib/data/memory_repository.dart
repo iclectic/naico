@@ -1,26 +1,18 @@
-import 'package:flutter/foundation.dart';
-
 import 'family_memory.dart';
+import 'persistence.dart';
 
-/// Holds the family's shared memories.
+/// The family's shared photo memories, saved on the device.
 ///
-/// In-memory for now. Next step: back this with on-device storage (Drift) and
-/// sync between family members' phones.
-class MemoryRepository extends ChangeNotifier {
-  MemoryRepository([Iterable<FamilyMemory> initial = const []])
-    : _memories = [...initial];
+/// Next step: sync between family members' phones.
+class MemoryRepository extends PersistedList<FamilyMemory> {
+  MemoryRepository({super.store, super.initial})
+    : super(
+        storageKey: 'memories.v1',
+        fromJson: FamilyMemory.fromJson,
+        toJson: (m) => m.toJson(),
+      );
 
-  final List<FamilyMemory> _memories;
+  List<FamilyMemory> get memories => items;
 
-  List<FamilyMemory> get memories => List.unmodifiable(_memories);
-
-  void add(FamilyMemory memory) {
-    _memories.add(memory);
-    notifyListeners();
-  }
-
-  void remove(String id) {
-    _memories.removeWhere((m) => m.id == id);
-    notifyListeners();
-  }
+  void remove(String id) => removeWhere((m) => m.id == id);
 }
