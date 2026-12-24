@@ -127,20 +127,14 @@ void main() {
     expect(session.trials.every((t) => t.reactionTime != null), isTrue);
   });
 
-  testWidgets(
-    'tapping Finish twice reports the session once',
-    (tester) async {
-      final sessions = await _pump(tester, questions: [_questions.first]);
-      await tester.tap(_option('Samuel'));
-      await tester.pump();
-      await tester.tap(find.text('Finish'));
-      await tester.pump();
-      await tester.tap(find.text('Finish'));
-      await tester.pump();
-      expect(sessions, hasLength(1));
-    },
-    // BUG: recall_quiz.dart _next() calls onComplete every time Finish is
-    // pressed; nothing guards against a second press.
-    skip: true,
-  );
+  testWidgets('tapping Finish twice reports the session once', (tester) async {
+    final sessions = await _pump(tester, questions: [_questions.first]);
+    await tester.tap(_option('Samuel'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(sessions, hasLength(1));
+  });
 }

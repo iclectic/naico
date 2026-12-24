@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models.dart';
 import '../sequences.dart';
 import 'task_intro.dart';
+import 'trial_interruption.dart';
 
 /// N-back: tap "Same" when the letter matches the one [n] steps earlier.
 ///
@@ -20,7 +21,8 @@ class NBackTask extends StatefulWidget {
     this.random,
     this.stimulusDuration = const Duration(milliseconds: 2000),
     this.gapDuration = const Duration(milliseconds: 500),
-  });
+  }) : assert(n >= 1, 'n must be at least 1'),
+       assert(length > n, 'length must be greater than n');
 
   static const taskId = 'n_back';
   static const letters = ['A', 'B', 'C', 'D', 'E', 'H', 'K', 'M'];
@@ -36,7 +38,8 @@ class NBackTask extends StatefulWidget {
   State<NBackTask> createState() => _NBackTaskState();
 }
 
-class _NBackTaskState extends State<NBackTask> {
+class _NBackTaskState extends State<NBackTask>
+    with WidgetsBindingObserver, TrialInterruption<NBackTask> {
   late final List<int> _sequence = NBackSequence.generate(
     n: widget.n,
     length: widget.length,
@@ -51,6 +54,25 @@ class _NBackTaskState extends State<NBackTask> {
   bool _visible = false;
   Duration? _response;
   Timer? _timer;
+  bool _completed = false;
+
+  @override
+  bool get trialsRunning => _started && !_completed;
+
+  @override
+  void interruptTrial() {
+    _timer?.cancel();
+    _stopwatch.stop();
+    // A letter on screen is shown again on return rather than judged now.
+    if (_visible) _index--;
+    setState(() {
+      _visible = false;
+      _response = null;
+    });
+  }
+
+  @override
+  void resumeTrial() => _timer = Timer(widget.gapDuration, _advance);
 
   void _start() {
     _startedAt = DateTime.now();
@@ -61,6 +83,7 @@ class _NBackTaskState extends State<NBackTask> {
   void _advance() {
     _index++;
     if (_index >= _sequence.length) {
+      _completed = true;
       widget.onComplete(
         TaskSession(
           taskId: NBackTask.taskId,
@@ -75,9 +98,7 @@ class _NBackTaskState extends State<NBackTask> {
       _visible = true;
       _response = null;
     });
-    _stopwatch
-      ..reset()
-      ..start();
+    startWhenShown(_stopwatch);
     _timer = Timer(widget.stimulusDuration, _endStimulus);
   }
 
@@ -163,7 +184,9 @@ class _NBackTaskState extends State<NBackTask> {
             child: Text(
               _response != null ? 'Got it' : 'Same',
               style: theme.textTheme.headlineSmall?.copyWith(
-                color: theme.colorScheme.onPrimary,
+                color: _response != null
+                    ? theme.colorScheme.onTertiary
+                    : theme.colorScheme.onPrimary,
               ),
             ),
           ),

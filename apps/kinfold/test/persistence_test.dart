@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cognikit/cognikit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/data/demo_data.dart';
@@ -6,6 +8,40 @@ import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/story.dart';
+
+/// Storage that fails every write, as when the device is full.
+class _FailingStore implements KeyValueStore {
+  int attempts = 0;
+
+  @override
+  String? read(String key) => null;
+
+  @override
+  Future<void> write(String key, String value) async {
+    attempts++;
+    throw StateError('disk full');
+  }
+}
+
+/// Storage whose writes finish in reverse order, to check saves stay ordered.
+class _SlowStore extends InMemoryStore {
+  var _delay = 50;
+
+  @override
+  Future<void> write(String key, String value) async {
+    _delay = _delay ~/ 2;
+    await Future<void>.delayed(Duration(milliseconds: _delay));
+    await super.write(key, value);
+  }
+}
+
+TaskSession _session(DateTime startedAt, {String domain = 'attention'}) =>
+    TaskSession.fromJson({
+      'taskId': 'reaction_time',
+      'domain': domain,
+      'startedAt': startedAt.toIso8601String(),
+      'trials': <Object?>[],
+    });
 
 void main() {
   test('everything survives a restart', () {
@@ -72,5 +108,71 @@ void main() {
     // A day not yet played does not break yesterday's streak.
     expect(progress.streakDays(now: DateTime(2026, 12, 25, 9)), 3);
     expect(progress.streakDays(now: DateTime(2026, 12, 27)), 0);
+  });
+
+  test('a failed save is logged, not thrown', () async {
+    final store = _FailingStore();
+    final progress = ProgressStore(store: store)
+      ..add(_session(DateTime(2026, 12, 24)));
+    await progress.saved;
+    expect(store.attempts, 1);
+    // The change is still visible in the app.
+    expect(progress.sessions, hasLength(1));
+
+    final profile = Profile(store: store)..setName('Ada');
+    await Future<void>.delayed(Duration.zero);
+    expect(profile.name, 'Ada');
+  });
+
+  test('saves land in the order they were made', () async {
+    final store = _SlowStore();
+    final repo = MemoryRepository(store: store)
+      ..add(demoMemories[0])
+      ..add(demoMemories[1]);
+    await repo.saved;
+    expect(MemoryRepository(store: store).memories, hasLength(2));
+  });
+
+  test('one unreadable record does not lose the others', () async {
+    final good = _session(DateTime(2026, 12, 24)).toJson();
+    final raw = jsonEncode([
+      good,
+      {'taskId': 'broken'},
+    ]);
+    final store = InMemoryStore({'sessions.v1': raw});
+    final progress = ProgressStore(store: store);
+    await progress.saved;
+    expect(progress.sessions, hasLength(1));
+    expect(store.read('sessions.v1.unreadable'), raw);
+  });
+
+  test('an earlier unreadable copy is never overwritten', () async {
+    final store = InMemoryStore({
+      'memories.v1': 'not json',
+      'memories.v1.unreadable': 'older copy',
+    });
+    final repo = MemoryRepository(store: store);
+    await repo.saved;
+    expect(store.read('memories.v1.unreadable'), 'older copy');
+  });
+
+  test('a session from an unknown domain is still kept', () {
+    final store = InMemoryStore({
+      'sessions.v1': jsonEncode([
+        _session(DateTime(2026, 12, 24)).toJson()..['domain'] = 'language',
+      ]),
+    });
+    expect(ProgressStore(store: store).sessions, hasLength(1));
+  });
+
+  test('saved sessions are sorted oldest first on load', () {
+    final store = InMemoryStore({
+      'sessions.v1': jsonEncode([
+        _session(DateTime(2026, 12, 24)).toJson(),
+        _session(DateTime(2026, 12, 20)).toJson(),
+      ]),
+    });
+    final sessions = ProgressStore(store: store).sessions;
+    expect(sessions.first.startedAt, DateTime(2026, 12, 20));
   });
 }

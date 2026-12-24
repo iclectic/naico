@@ -28,7 +28,7 @@ Story _story(String id, DateTime at) => Story(
 
 void main() {
   group('PersistedList', () {
-    test('add, addAll, removeWhere save JSON and notify each time', () {
+    test('add, addAll, removeWhere save JSON and notify each time', () async {
       final store = InMemoryStore();
       final repo = MemoryRepository(store: store);
       var notified = 0;
@@ -41,13 +41,15 @@ void main() {
 
       repo.removeWhere((m) => m.id == 'm2');
       expect(notified, 3);
+      await repo.saved;
       final saved = jsonDecode(store.read('memories.v1')!) as List<Object?>;
       expect([for (final m in saved) (m! as Map)['id']], ['m1', 'm3']);
     });
 
-    test('addAll with nothing still saves an empty list', () {
+    test('addAll with nothing still saves an empty list', () async {
       final store = InMemoryStore();
-      MemoryRepository(store: store).addAll(const []);
+      final repo = MemoryRepository(store: store)..addAll(const []);
+      await repo.saved;
       expect(store.read('memories.v1'), '[]');
     });
 
@@ -87,24 +89,33 @@ void main() {
       ('truncated JSON', '[{"id": "m1", "personName": "Am'),
       ('an empty string', ''),
     ]) {
-      test('corrupt data ($name) falls back to the seed and is backed up', () {
+      test('corrupt data ($name) is skipped and backed up', () async {
         final store = InMemoryStore({'memories.v1': corrupt});
         final repo = MemoryRepository(store: store, initial: demoMemories);
-        expect(repo.memories, hasLength(demoMemories.length));
+        // Saved data exists, so the seed is not used; nothing readable is
+        // left.
+        expect(repo.memories, isEmpty);
+        await repo.saved;
         expect(store.read('memories.v1.unreadable'), corrupt);
         // The unreadable copy survives later saves of the main key.
-        repo.remove('m1');
+        repo.add(demoMemories.first);
+        await repo.saved;
         expect(store.read('memories.v1.unreadable'), corrupt);
       });
     }
 
-    test('one bad story drops the whole list but keeps a backup', () {
-      final good = jsonEncode(_story('a', DateTime(2026, 1, 1)).toJson());
-      final raw = '[$good, {"id": "b", "toldAt": "not a date"}]';
-      final store = InMemoryStore({'stories.v1': raw});
-      expect(StoryRepository(store: store).stories, isEmpty);
-      expect(store.read('stories.v1.unreadable'), raw);
-    });
+    test(
+      'one bad story is skipped, the rest kept, and a backup made',
+      () async {
+        final good = jsonEncode(_story('a', DateTime(2026, 1, 1)).toJson());
+        final raw = '[$good, {"id": "b", "toldAt": "not a date"}]';
+        final store = InMemoryStore({'stories.v1': raw});
+        final repo = StoryRepository(store: store);
+        expect(repo.stories.map((s) => s.id), ['a']);
+        await repo.saved;
+        expect(store.read('stories.v1.unreadable'), raw);
+      },
+    );
   });
 
   group('JSON models', () {
@@ -220,11 +231,12 @@ void main() {
       expect(progress.playedToday('t', now: DateTime(2026, 12, 31)), isTrue);
     });
 
-    test('sessions survive a restart in order', () {
+    test('sessions survive a restart in order', () async {
       final store = InMemoryStore();
-      ProgressStore(store: store)
-        ..add(_session('a', DateTime(2026, 1, 1)))
-        ..add(_session('b', DateTime(2026, 1, 2)));
+      final first = ProgressStore(store: store)
+        ..add(_session('b', DateTime(2026, 1, 2)))
+        ..add(_session('a', DateTime(2026, 1, 1)));
+      await first.saved;
       final reloaded = ProgressStore(store: store);
       expect(reloaded.sessions.map((s) => s.taskId), ['a', 'b']);
       expect(reloaded.isDemo, isFalse);

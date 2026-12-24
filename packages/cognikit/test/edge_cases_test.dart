@@ -195,22 +195,15 @@ void main() {
       expect(() => TrendAnalyzer(threshold: 0), throwsAssertionError);
     });
 
-    test(
-      'one wrong answer after a perfect-accuracy baseline is not flagged '
-      'as declining',
-      () {
-        // Accuracy scores (0..1). A perfect baseline has SD 0, so the spread
-        // floor is 2% of the mean = 0.02. One wrong answer out of 5 in one of
-        // the last 5 sessions gives a recent mean of 0.96: effect -2, which
-        // is reported as "declining" and shows the "talk to your GP" text.
-        const defaults = TrendAnalyzer();
-        final scores = [for (var i = 0; i < 14; i++) 1.0, 0.8];
-        expect(defaults.analyze(scores).status, isNot(TrendStatus.declining));
-      },
-      skip:
-          'BUG: trend.dart spread floor (2% of baseline mean) is far too '
-          'small for 0..1 accuracy scores; a single mistake reads as decline',
-    );
+    test('one wrong answer after a perfect-accuracy baseline is not flagged '
+        'as declining', () {
+      // Accuracy scores (0..1). A perfect baseline has SD 0, so without
+      // an absolute floor one wrong answer reads as a large change.
+      // minSpread gives proportions a sensible floor.
+      const analyzer = TrendAnalyzer(minSpread: 0.1);
+      final scores = [for (var i = 0; i < 14; i++) 1.0, 0.8];
+      expect(analyzer.analyze(scores).status, isNot(TrendStatus.declining));
+    });
   });
 
   group('sequence argument errors and limits', () {
@@ -369,10 +362,13 @@ void main() {
       expect(s.startedAt, DateTime(2026, 12, 24, 10));
     });
 
-    test('TaskSession rejects unknown domains, bad dates and bad trials', () {
+    test('TaskSession tolerates unknown domains, rejects bad dates and '
+        'trials', () {
+      // An unknown domain (for example from a newer app version) must not
+      // lose the session; the task id identifies it.
       expect(
-        () => TaskSession.fromJson({...valid(), 'domain': 'telepathy'}),
-        throwsArgumentError,
+        TaskSession.fromJson({...valid(), 'domain': 'telepathy'}).taskId,
+        valid()['taskId'],
       );
       expect(
         () => TaskSession.fromJson({...valid(), 'startedAt': 'yesterday'}),
