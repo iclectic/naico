@@ -59,6 +59,7 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
   final _trials = <Trial>[];
   final DateTime _startedAt = DateTime.now();
   String? _chosen;
+  bool _finished = false;
 
   @override
   void initState() {
@@ -101,7 +102,10 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
   }
 
   void _next() {
+    if (_finished) return;
     if (_trials.length >= _questions.length) {
+      // A second press while the result screen opens must not save twice.
+      _finished = true;
       widget.onComplete(
         TaskSession(
           taskId: widget.taskId,

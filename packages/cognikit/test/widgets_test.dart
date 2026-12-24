@@ -216,4 +216,18 @@ void main() {
       expect(completions, 1);
     });
   });
+
+  test('tasks reject settings that leave nothing to play', () {
+    void done(TaskSession _) {}
+    expect(
+      () => ReactionTimeTask(trialCount: 0, onComplete: done),
+      throwsAssertionError,
+    );
+    expect(
+      () => StroopTask(trialCount: 0, onComplete: done),
+      throwsAssertionError,
+    );
+    expect(() => NBackTask(length: 1, onComplete: done), throwsAssertionError);
+    expect(() => NBackTask(n: 0, onComplete: done), throwsAssertionError);
+  });
 }

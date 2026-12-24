@@ -20,7 +20,7 @@ class StroopTask extends StatefulWidget {
     this.palette = StroopColor.defaults,
     this.random,
     this.responseWindow = const Duration(seconds: 5),
-  });
+  }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
   static const taskId = 'stroop';
 

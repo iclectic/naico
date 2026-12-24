@@ -18,7 +18,7 @@ class ReactionTimeTask extends StatefulWidget {
     this.trialCount = 8,
     this.random,
     this.responseWindow = const Duration(seconds: 3),
-  });
+  }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
   static const taskId = 'reaction_time';
 

@@ -56,4 +56,36 @@ void main() {
     expect(result!.trials.single.correct, isTrue);
     expect(result!.trials.single.reactionTime, lessThan(away));
   });
+
+  testWidgets('pressing Finish twice reports the session once', (tester) async {
+    final sessions = <TaskSession>[];
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: RecallQuizView<String>(
+            taskId: 'test',
+            domain: CognitiveDomain.episodicMemory,
+            questions: const [
+              RecallQuestion(
+                source: 'x',
+                kind: 'who',
+                prompt: 'Who?',
+                options: ['Ada', 'Grace'],
+                answer: 'Ada',
+              ),
+            ],
+            onComplete: sessions.add,
+            revealBuilder: (_, _, _) => const SizedBox.shrink(),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Grace'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    await tester.tap(find.text('Finish'));
+    await tester.pump();
+    expect(sessions, hasLength(1));
+  });
 }

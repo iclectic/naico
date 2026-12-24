@@ -21,7 +21,8 @@ class NBackTask extends StatefulWidget {
     this.random,
     this.stimulusDuration = const Duration(milliseconds: 2000),
     this.gapDuration = const Duration(milliseconds: 500),
-  });
+  }) : assert(n >= 1, 'n must be at least 1'),
+       assert(length > n, 'length must be greater than n');
 
   static const taskId = 'n_back';
   static const letters = ['A', 'B', 'C', 'D', 'E', 'H', 'K', 'M'];
