@@ -36,7 +36,7 @@ class TrendsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          for (final game in gameCatalog)
+          for (final game in gameCatalog.where((g) => g.inProgress))
             _TrendCard(
               game: game,
               scores: [

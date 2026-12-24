@@ -1,3 +1,4 @@
+import 'package:kinfold/features/challenges/todays_challenge.dart';
 // Checks the Phase 1 accessibility rules: 7:1 text contrast, text no smaller
 // than 18 pt, 48 dp touch targets, and screens that still fit at 200% text.
 import 'package:cognikit/cognikit.dart';
@@ -565,6 +566,7 @@ void main() {
       'Remember the Letter',
       'Quick Look',
       'Recall cards',
+      'Today\'s challenge',
     ]) {
       testWidgets('exercise: $title', (tester) async {
         await pumpApp(tester, textScale: 2);
@@ -587,6 +589,45 @@ void main() {
         await tester.pageBack();
         await tester.pumpAndSettle();
       });
+    }
+  });
+
+  testWidgets('every rotating challenge fits at 200% text', (tester) async {
+    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    for (final kind in ChallengeKind.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: kinfoldTheme(Brightness.light),
+          home: MediaQuery(
+            data: const MediaQueryData(
+              size: Size(390, 844),
+              textScaler: TextScaler.linear(2),
+            ),
+            child: Scaffold(
+              appBar: AppBar(title: Text(kind.title)),
+              body: SafeArea(
+                child: TodaysChallenge(
+                  key: ValueKey(kind),
+                  store: InMemoryStore(),
+                  kind: kind,
+                  onComplete: (_) {},
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final start = find.text('Start');
+      await tester.ensureVisible(start);
+      await tester.tap(start);
+      for (var i = 0; i < 6; i++) {
+        await tester.pump(const Duration(milliseconds: 500));
+        expect(tester.takeException(), isNull, reason: kind.name);
+      }
+      expectNoSmallText(tester, kind.name);
     }
   });
 }

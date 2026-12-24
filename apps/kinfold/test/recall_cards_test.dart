@@ -287,10 +287,7 @@ void main() {
       // Same day again: all three are due tomorrow.
       await pump(tester, const SizedBox());
       await pump(tester, RecallCardsScreen(clock: () => _today));
-      expect(
-        find.text('Nothing due today. Come back tomorrow.'),
-        findsOneWidget,
-      );
+      expect(find.text('Nothing to review today.'), findsOneWidget);
       expect(progress.sessions, hasLength(1));
 
       // Tomorrow they are back.
@@ -317,10 +314,7 @@ void main() {
       // A second visit the same day brings no more new cards.
       await pump(tester, const SizedBox());
       await pump(tester, RecallCardsScreen(clock: () => _today));
-      expect(
-        find.text('Nothing due today. Come back tomorrow.'),
-        findsOneWidget,
-      );
+      expect(find.text('Nothing to review today.'), findsOneWidget);
     });
 
     testWidgets('Rest this photo removes its cards at once and is saved', (

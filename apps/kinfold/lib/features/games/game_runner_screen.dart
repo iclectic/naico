@@ -2,10 +2,7 @@ import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
-import '../memory_lane/memory_lane_game.dart';
-import '../recall_cards/recall_cards_screen.dart';
-import '../speed/quick_look_game.dart';
-import '../stories/story_recall_game.dart';
+import 'exercise_builder.dart';
 import 'game_catalog.dart';
 
 /// Hosts one game full screen, saves the result and shows a kind summary.
@@ -21,8 +18,6 @@ class GameRunnerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
-    // Set from the Settings screen or the phone's own setting.
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     void finish(TaskSession session) {
       scope.progress.add(session);
@@ -33,36 +28,7 @@ class GameRunnerScreen extends StatelessWidget {
       );
     }
 
-    final Widget body = switch (game.taskId) {
-      MemoryLaneGame.taskId => MemoryLaneGame(
-        memories: scope.memories.active,
-        onComplete: finish,
-      ),
-      StoryRecallGame.taskId => StoryRecallGame(
-        stories: scope.stories.stories,
-        memories: scope.memories.active,
-        onComplete: finish,
-      ),
-      QuickLookGame.taskId => QuickLookGame(
-        store: scope.store,
-        onComplete: finish,
-      ),
-      ReactionTimeTask.taskId => ReactionTimeTask(
-        onComplete: finish,
-        reduceMotion: reduceMotion,
-      ),
-      StroopTask.taskId => StroopTask(
-        onComplete: finish,
-        reduceMotion: reduceMotion,
-      ),
-      NBackTask.taskId => NBackTask(
-        onComplete: finish,
-        reduceMotion: reduceMotion,
-      ),
-      // Shows its own end screen and saves its own session.
-      RecallCardsScreen.taskId => const RecallCardsScreen(),
-      _ => Center(child: Text('Unknown game ${game.taskId}')),
-    };
+    final body = buildExercise(context, game, onComplete: finish);
 
     return Scaffold(
       appBar: AppBar(title: Text(game.title)),

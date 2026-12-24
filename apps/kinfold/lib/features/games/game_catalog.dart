@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../memory_lane/memory_lane_game.dart';
 import '../recall_cards/recall_cards_screen.dart';
+import '../challenges/todays_challenge.dart';
 import '../speed/quick_look_game.dart';
 import '../stories/story_recall_game.dart';
 
@@ -30,6 +31,8 @@ class GameInfo {
     required this.icon,
     required this.skill,
     required this.metric,
+    this.inExercises = true,
+    this.inProgress = true,
   });
 
   final String taskId;
@@ -38,6 +41,21 @@ class GameInfo {
   final IconData icon;
   final String skill;
   final GameMetric metric;
+
+  /// Listed on the Exercises tab. The four challenges are reached through
+  /// Today's challenge instead.
+  final bool inExercises;
+
+  /// Shown on the Progress tab. Today's challenge has no results of its
+  /// own: each challenge's sessions are shown under its own name.
+  final bool inProgress;
+}
+
+GameInfo? gameById(String taskId) {
+  for (final g in gameCatalog) {
+    if (g.taskId == taskId) return g;
+  }
+  return null;
 }
 
 String _percent(double v) => '${(v * 100).round()}%';
@@ -137,6 +155,55 @@ final gameCatalog = <GameInfo>[
       score: (s) => s.accuracy,
       higherIsBetter: true,
       format: _percent,
+    ),
+  ),
+  GameInfo(
+    taskId: TodaysChallenge.taskId,
+    title: 'Today\'s challenge',
+    description:
+        'A different short puzzle each day: everyday maths, patterns, '
+        'words or switching.',
+    icon: Icons.casino_rounded,
+    skill: 'Thinking',
+    inProgress: false,
+    metric: GameMetric(
+      label: 'Answers right',
+      score: (s) => s.accuracy,
+      higherIsBetter: true,
+      format: _percent,
+    ),
+  ),
+  for (final kind in [
+    ChallengeKind.maths,
+    ChallengeKind.patterns,
+    ChallengeKind.words,
+  ])
+    GameInfo(
+      taskId: kind.taskId,
+      title: kind.title,
+      description: 'Part of Today\'s challenge.',
+      icon: Icons.casino_rounded,
+      skill: 'Thinking',
+      inExercises: false,
+      metric: GameMetric(
+        label: 'Answers right',
+        score: (s) => s.accuracy,
+        higherIsBetter: true,
+        format: _percent,
+      ),
+    ),
+  GameInfo(
+    taskId: ChallengeKind.switching.taskId,
+    title: ChallengeKind.switching.title,
+    description: 'Part of Today\'s challenge.',
+    icon: Icons.casino_rounded,
+    skill: 'Thinking',
+    inExercises: false,
+    metric: GameMetric(
+      label: 'Extra time when the box changes',
+      score: switchCostMs,
+      higherIsBetter: false,
+      format: _ms,
     ),
   ),
 ];

@@ -1,0 +1,180 @@
+import 'package:cognikit/cognikit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinfold/data/persistence.dart';
+import 'package:kinfold/features/challenges/todays_challenge.dart';
+import 'package:kinfold/features/games/game_catalog.dart';
+import 'package:kinfold/features/session/session_plan.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:kinfold/app.dart';
+import 'package:kinfold/data/memory_repository.dart';
+import 'package:kinfold/data/profile.dart';
+import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/data/story.dart';
+
+import 'app_test.dart' show tapVisible;
+
+void main() {
+  group('SessionProgress', () {
+    final now = DateTime(2026, 12, 24, 15);
+
+    test('an unfinished session today can be carried on', () async {
+      final store = InMemoryStore();
+      SessionProgress(
+        kind: SessionKind.short,
+        day: SessionProgress.dayOf(now),
+        nextIndex: 1,
+      ).save(store);
+      await Future<void>.delayed(Duration.zero);
+      final back = SessionProgress.unfinishedToday(store, now: now)!;
+      expect(back.kind, SessionKind.short);
+      expect(back.nextIndex, 1);
+    });
+
+    test(
+      'yesterday\'s, finished and damaged sessions are not offered',
+      () async {
+        final store = InMemoryStore();
+        SessionProgress(
+          kind: SessionKind.short,
+          day: DateTime(2026, 12, 23),
+          nextIndex: 1,
+        ).save(store);
+        await Future<void>.delayed(Duration.zero);
+        expect(SessionProgress.unfinishedToday(store, now: now), isNull);
+
+        SessionProgress(
+          kind: SessionKind.short,
+          day: SessionProgress.dayOf(now),
+          nextIndex: SessionKind.short.taskIds.length,
+        ).save(store);
+        await Future<void>.delayed(Duration.zero);
+        expect(SessionProgress.unfinishedToday(store, now: now), isNull);
+
+        expect(
+          SessionProgress.unfinishedToday(
+            InMemoryStore({SessionProgress.storageKey: '{"kind": "huge"}'}),
+            now: now,
+          ),
+          isNull,
+        );
+      },
+    );
+
+    test('every exercise in a session is in the catalogue', () {
+      for (final kind in SessionKind.values) {
+        for (final id in kind.taskIds) {
+          expect(gameById(id), isNotNull, reason: id);
+        }
+      }
+      expect(SessionKind.short.taskIds.first, 'speed');
+    });
+  });
+
+  group('Today\'s challenge', () {
+    test('appears once in Exercises; each challenge has its own progress', () {
+      final listed = gameCatalog
+          .where((g) => g.inExercises)
+          .map((g) => g.taskId);
+      final progress = gameCatalog
+          .where((g) => g.inProgress)
+          .map((g) => g.taskId);
+      expect(listed, contains(TodaysChallenge.taskId));
+      expect(progress, isNot(contains(TodaysChallenge.taskId)));
+      for (final kind in ChallengeKind.values) {
+        expect(listed, isNot(contains(kind.taskId)));
+        expect(progress, contains(kind.taskId));
+      }
+    });
+
+    test('saved levels are read back, with safe defaults', () {
+      expect(TodaysChallenge.savedLevel(InMemoryStore(), 'challenge_maths'), 1);
+      final store = InMemoryStore({
+        TodaysChallenge.levelKey('challenge_maths'): '3',
+        TodaysChallenge.levelKey('challenge_words'): '9',
+        TodaysChallenge.levelKey('challenge_patterns'): 'x',
+      });
+      expect(TodaysChallenge.savedLevel(store, 'challenge_maths'), 3);
+      expect(TodaysChallenge.savedLevel(store, 'challenge_words'), 3);
+      expect(TodaysChallenge.savedLevel(store, 'challenge_patterns'), 1);
+    });
+
+    testWidgets('shows the challenge for the given day', (tester) async {
+      for (final kind in ChallengeKind.values) {
+        // Find a date that rotates to this kind.
+        var day = DateTime(2026, 12, 21);
+        while (ChallengeRotation.forDate(day) != kind) {
+          day = DateTime(day.year, day.month, day.day + 1);
+        }
+        await tester.pumpWidget(
+          MaterialApp(
+            home: Scaffold(
+              body: TodaysChallenge(
+                store: InMemoryStore(),
+                date: day,
+                onComplete: (_) {},
+              ),
+            ),
+          ),
+        );
+        final expected = switch (kind) {
+          ChallengeKind.maths => EverydayMathsChallenge,
+          ChallengeKind.patterns => PatternsChallenge,
+          ChallengeKind.words => WordsChallenge,
+          ChallengeKind.switching => SwitchingChallenge,
+        };
+        expect(find.byType(expected), findsOneWidget, reason: kind.name);
+      }
+    });
+  });
+
+  testWidgets('a session can stop between exercises and carry on later', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final store = InMemoryStore();
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: Profile(name: 'Ngozi'),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+        progress: ProgressStore(),
+        store: store,
+      ),
+    );
+    expect(find.text('Today\'s session'), findsOneWidget);
+    await tapVisible(tester, 'Short session (about 12 minutes)');
+    expect(find.text('1 of 3: Quick Look'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+
+    // Pretend Quick Look is done: carry on from recall cards.
+    SessionProgress(
+      kind: SessionKind.short,
+      day: SessionProgress.dayOf(DateTime.now()),
+      nextIndex: 1,
+    ).save(store);
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: Profile(name: 'Ngozi'),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+        progress: ProgressStore(),
+        store: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapVisible(tester, 'Carry on: 1 of 3 done');
+    expect(find.text('2 of 3: Recall cards'), findsOneWidget);
+    // No family photos or stories yet, so there is nothing to review.
+    expect(find.text('Nothing to review today.'), findsOneWidget);
+    await tapVisible(tester, 'Continue');
+    expect(
+      find.text('That\'s 2 of 3 done. Next: Today\'s challenge.'),
+      findsOneWidget,
+    );
+    await tapVisible(tester, 'Stop for now');
+    expect(find.text('Carry on: 2 of 3 done'), findsOneWidget);
+  });
+}

@@ -172,7 +172,7 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
       final active = _showing && rule == boxRule;
       return Expanded(
         child: Container(
-          margin: const EdgeInsets.symmetric(vertical: 6),
+          margin: const EdgeInsets.symmetric(vertical: 4),
           decoration: BoxDecoration(
             border: Border.all(
               color: active
@@ -184,21 +184,32 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
           ),
           child: Column(
             children: [
-              Padding(
-                padding: const EdgeInsets.all(8),
-                child: Text(heading, style: theme.textTheme.titleLarge),
+              Flexible(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                  child: Text(
+                    heading,
+                    style: theme.textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
               ),
+              // The number shrinks to fit when large text makes the heading
+              // take two or three lines.
               Expanded(
                 child: Center(
                   child: active
-                      ? Semantics(
-                          label: '${s.number}. $heading',
-                          liveRegion: true,
-                          excludeSemantics: true,
-                          child: Text(
-                            '${s.number}',
-                            style: theme.textTheme.displayLarge?.copyWith(
-                              fontWeight: FontWeight.w800,
+                      ? FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Semantics(
+                            label: '${s.number}. $heading',
+                            liveRegion: true,
+                            excludeSemantics: true,
+                            child: Text(
+                              '${s.number}',
+                              style: theme.textTheme.displayLarge?.copyWith(
+                                fontWeight: FontWeight.w800,
+                              ),
                             ),
                           ),
                         )

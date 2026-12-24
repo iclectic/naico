@@ -13,12 +13,16 @@ import '../../widgets/memory_photo.dart';
 /// "Show me" reveal the answer, and they say how it went. Reviews are
 /// spaced out by [ReviewSchedule].
 class RecallCardsScreen extends StatefulWidget {
-  const RecallCardsScreen({super.key, this.clock});
+  const RecallCardsScreen({super.key, this.clock, this.onDone});
 
   static const taskId = 'recall_cards';
 
   /// The current time. Defaults to [DateTime.now]; tests pass a fixed day.
   final DateTime Function()? clock;
+
+  /// Called by the end message's button. Defaults to closing the page; a
+  /// session uses it to move on to the next exercise.
+  final VoidCallback? onDone;
 
   @override
   State<RecallCardsScreen> createState() => _RecallCardsScreenState();
@@ -143,13 +147,15 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   Widget build(BuildContext context) {
     final queue = _queue!;
     if (!_hadCards) {
-      return const _EndMessage(
+      return _EndMessage(
+        onDone: widget.onDone,
         icon: Icons.event_available_rounded,
-        text: 'Nothing due today. Come back tomorrow.',
+        text: 'Nothing to review today.',
       );
     }
     if (_index >= queue.length) {
-      return const _EndMessage(
+      return _EndMessage(
+        onDone: widget.onDone,
         icon: Icons.check_circle_rounded,
         text: 'Done. That\'s today\'s cards.',
       );
@@ -287,10 +293,11 @@ class _Answer extends StatelessWidget {
 }
 
 class _EndMessage extends StatelessWidget {
-  const _EndMessage({required this.icon, required this.text});
+  const _EndMessage({required this.icon, required this.text, this.onDone});
 
   final IconData icon;
   final String text;
+  final VoidCallback? onDone;
 
   @override
   Widget build(BuildContext context) {
@@ -311,8 +318,8 @@ class _EndMessage extends StatelessWidget {
             const SizedBox(height: 32),
             FilledButton(
               style: _bigButton,
-              onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text('Back'),
+              onPressed: onDone ?? () => Navigator.of(context).maybePop(),
+              child: Text(onDone == null ? 'Back' : 'Continue'),
             ),
           ],
         ),

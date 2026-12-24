@@ -104,6 +104,12 @@ void main() {
       tester,
       progress: ProgressStore(initial: demoHistory(), isDemo: true),
     );
+    expect(find.text('Today\'s session'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Today\'s exercises'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Today\'s exercises'), findsOneWidget);
 
     for (final tab in ['Exercises', 'My week', 'Progress']) {
@@ -140,7 +146,7 @@ void main() {
     final stories = StoryRepository();
     await pumpApp(tester, stories: stories);
 
-    await tester.tap(find.text('Tell today\'s story'));
+    await tapVisible(tester, 'Tell today\'s story');
     await tester.pumpAndSettle();
     final fields = find.byType(TextFormField);
     const values = ['Market day', 'Bought okra.', 'Grace', 'the market'];
