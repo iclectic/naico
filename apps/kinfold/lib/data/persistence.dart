@@ -121,6 +121,19 @@ class PersistedList<T> extends ChangeNotifier {
     _changed();
   }
 
+  /// Replaces every item matching [test] with [update] of it, keeping its
+  /// place in the list. Saves and notifies only if something matched.
+  void updateWhere(bool Function(T) test, T Function(T) update) {
+    var changed = false;
+    for (var i = 0; i < _items.length; i++) {
+      if (test(_items[i])) {
+        _items[i] = update(_items[i]);
+        changed = true;
+      }
+    }
+    if (changed) _changed();
+  }
+
   void removeWhere(bool Function(T) test) {
     _items.removeWhere(test);
     _changed();

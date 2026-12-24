@@ -7,6 +7,7 @@ import 'data/persistence.dart';
 import 'data/photo_store.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/recall_store.dart';
 import 'data/story.dart';
 
 /// `--dart-define=KINFOLD_DEMO=true` starts with a sample family, stories and
@@ -25,6 +26,7 @@ Future<void> main() async {
         memories: MemoryRepository(initial: demoMemories),
         stories: StoryRepository(initial: demoStories()),
         progress: ProgressStore(initial: demoHistory(), isDemo: true),
+        recall: RecallStore(),
       ),
     );
     return;
@@ -37,6 +39,7 @@ Future<void> main() async {
       memories: MemoryRepository(store: store),
       stories: StoryRepository(store: store),
       progress: ProgressStore(store: store),
+      recall: RecallStore(store: store),
     ),
   );
 }

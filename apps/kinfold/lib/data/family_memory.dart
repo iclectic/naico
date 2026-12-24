@@ -13,6 +13,7 @@ class FamilyMemory {
     required this.addedBy,
     this.scene = MemoryScene.home,
     this.imagePath,
+    this.resting = false,
   });
 
   final String id;
@@ -40,6 +41,24 @@ class FamilyMemory {
   /// `data:` URL on the web. Null shows an illustrated placeholder.
   final String? imagePath;
 
+  /// True when the family has chosen to rest this photo: it stays in the
+  /// Family tab but is left out of Recall cards until used again.
+  final bool resting;
+
+  /// A copy with [resting] changed.
+  FamilyMemory withResting(bool resting) => FamilyMemory(
+    id: id,
+    personName: personName,
+    relationship: relationship,
+    place: place,
+    year: year,
+    caption: caption,
+    addedBy: addedBy,
+    scene: scene,
+    imagePath: imagePath,
+    resting: resting,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'personName': personName,
@@ -50,6 +69,7 @@ class FamilyMemory {
     'addedBy': addedBy,
     'scene': scene.name,
     'imagePath': imagePath,
+    'resting': resting,
   };
 
   factory FamilyMemory.fromJson(Map<String, Object?> json) => FamilyMemory(
@@ -62,6 +82,8 @@ class FamilyMemory {
     addedBy: json['addedBy']! as String,
     scene: MemoryScene.values.asNameMap()[json['scene']] ?? MemoryScene.home,
     imagePath: json['imagePath'] as String?,
+    // Saved before resting existed: not resting.
+    resting: json['resting'] as bool? ?? false,
   );
 }
 
