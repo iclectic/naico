@@ -9,7 +9,12 @@ enum CognitiveDomain {
 
 /// One response (or missed response) within a task.
 class Trial {
-  const Trial({required this.correct, this.reactionTime, this.condition});
+  const Trial({
+    required this.correct,
+    this.reactionTime,
+    this.condition,
+    this.data,
+  });
 
   /// Whether the person responded correctly. A missed response or a false
   /// start counts as incorrect.
@@ -22,6 +27,11 @@ class Trial {
   /// Stroop or `target` / `nontarget` for n-back.
   final String? condition;
 
+  /// Optional task-specific details, such as the display time of a speed
+  /// exercise trial. Must be JSON-encodable. Left out of [toJson] when null,
+  /// so sessions without it serialise exactly as before.
+  final Map<String, Object?>? data;
+
   Map<String, Object?> toJson() => {
     'correct': correct,
     'rtMs': switch (reactionTime) {
@@ -29,6 +39,7 @@ class Trial {
       null => null,
     },
     'condition': condition,
+    if (data != null) 'data': data,
   };
 
   factory Trial.fromJson(Map<String, Object?> json) {
@@ -39,6 +50,7 @@ class Trial {
           ? null
           : Duration(microseconds: (rtMs * 1000).round()),
       condition: json['condition'] as String?,
+      data: (json['data'] as Map?)?.cast<String, Object?>(),
     );
   }
 }
