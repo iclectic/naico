@@ -9,10 +9,36 @@ import '../data/photo_store.dart';
 
 /// Shows a memory's photo, or an illustrated placeholder until one is added.
 class MemoryPhoto extends StatelessWidget {
-  const MemoryPhoto({super.key, required this.memory, this.height = 220});
+  const MemoryPhoto({
+    super.key,
+    required this.memory,
+    this.height = 220,
+    this.label = 'Family photo',
+  });
+
+  /// A photo of the day as a preview memory, so it can be shown here too.
+  MemoryPhoto.daily({
+    super.key,
+    required String? imagePath,
+    this.height = 220,
+    this.label = 'Your photo of the day',
+  }) : memory = FamilyMemory(
+         id: 'daily',
+         personName: '',
+         relationship: '',
+         place: '',
+         year: 0,
+         caption: '',
+         addedBy: '',
+         scene: MemoryScene.garden,
+         imagePath: imagePath,
+       );
 
   final FamilyMemory memory;
   final double height;
+
+  /// What a screen reader says for the photo.
+  final String label;
 
   static const _icons = {
     MemoryScene.home: Icons.home_rounded,
@@ -60,7 +86,7 @@ class MemoryPhoto extends StatelessWidget {
 
     return Semantics(
       image: true,
-      label: 'Family photo',
+      label: label,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: SizedBox(

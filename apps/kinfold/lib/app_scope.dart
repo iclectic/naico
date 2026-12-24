@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import 'data/daily_photo.dart';
 import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
 import 'data/persistence.dart';
@@ -22,15 +23,21 @@ class AppScope extends InheritedWidget {
     HabitStore? habits,
     KeyValueStore? store,
     RecallStore? recall,
+    DailyPhotoStore? dailyPhotos,
     required super.child,
   }) : habits = habits ?? HabitStore(),
        store = store ?? InMemoryStore(),
-       recall = recall ?? (_unsavedRecall[memories] ??= RecallStore());
+       recall = recall ?? (_unsavedRecall[memories] ??= RecallStore()),
+       dailyPhotos =
+           dailyPhotos ?? (_unsavedDaily[memories] ??= DailyPhotoStore());
 
   /// Recall progress kept in memory only, for scopes made without a
   /// [RecallStore] (tests). One per memory repository, so rebuilding the
   /// scope keeps the same store.
   static final _unsavedRecall = Expando<RecallStore>();
+
+  /// Photos of the day kept in memory only, like [_unsavedRecall].
+  static final _unsavedDaily = Expando<DailyPhotoStore>();
 
   final MemoryRepository memories;
   final ProgressStore progress;
@@ -41,6 +48,9 @@ class AppScope extends InheritedWidget {
   /// Where everything is saved. Used by Delete everything.
   final KeyValueStore store;
   final RecallStore recall;
+
+  /// Photos of the day.
+  final DailyPhotoStore dailyPhotos;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -56,5 +66,6 @@ class AppScope extends InheritedWidget {
       profile != old.profile ||
       habits != old.habits ||
       store != old.store ||
-      recall != old.recall;
+      recall != old.recall ||
+      dailyPhotos != old.dailyPhotos;
 }

@@ -163,7 +163,11 @@ class _RestingRow extends StatelessWidget {
             onPressed: () {
               final scope = AppScope.of(context);
               scope.memories.setResting(memory.id, resting: false);
-              scope.recall.sync(scope.memories.memories, scope.stories.stories);
+              scope.recall.sync(
+                scope.memories.memories,
+                scope.stories.stories,
+                dailyPhotos: scope.dailyPhotos.photos,
+              );
             },
             child: const Text('Use again'),
           ),

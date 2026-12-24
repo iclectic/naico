@@ -1,11 +1,17 @@
+import 'dart:async';
+
 import 'package:cognikit/cognikit.dart';
+import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../../data/daily_photo.dart';
 import '../../data/family_memory.dart';
+import '../../data/progress_store.dart';
 import '../../data/recall_store.dart';
 import '../../data/story.dart';
 import '../../widgets/memory_photo.dart';
+import '../daily_photo/daily_photo_screen.dart';
 
 /// Today's recall cards, one at a time.
 ///
@@ -28,14 +34,16 @@ class RecallCardsScreen extends StatefulWidget {
   State<RecallCardsScreen> createState() => _RecallCardsScreenState();
 }
 
-/// A card ready to show: its id, and the memory or story it is about.
+/// A card ready to show: its id, and the memory, story or photo of the day
+/// it is about.
 class _Card {
-  const _Card(this.cardId, this.kind, {this.memory, this.story});
+  const _Card(this.cardId, this.kind, {this.memory, this.story, this.daily});
 
   final String cardId;
   final RecallCardKind kind;
   final FamilyMemory? memory;
   final Story? story;
+  final DailyPhoto? daily;
 }
 
 class _RecallCardsScreenState extends State<RecallCardsScreen> {
@@ -46,6 +54,14 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   late DateTime _startedAt;
   var _recorded = false;
 
+  /// Where the session is saved. Kept so it can still be saved when the
+  /// screen closes part-way, when the scope can no longer be looked up.
+  late ProgressStore _progress;
+
+  /// The revealed answer, focused after Show me so screen reader focus is
+  /// not left on the button that has gone.
+  final _answerFocus = FocusNode(debugLabel: 'Recall answer');
+
   /// Whether there were any cards today when the screen opened.
   var _hadCards = false;
 
@@ -54,17 +70,20 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_queue != null) return;
     final scope = AppScope.of(context);
+    _progress = scope.progress;
+    if (_queue != null) return;
     final memories = scope.memories.memories;
     final stories = scope.stories.stories;
-    scope.recall.sync(memories, stories);
+    final dailies = scope.dailyPhotos.photos;
     _startedAt = _now();
+    scope.recall.sync(memories, stories, dailyPhotos: dailies, now: _startedAt);
     final byMemory = {for (final m in memories) m.id: m};
     final byStory = {for (final s in stories) s.id: s};
+    final byDaily = {for (final p in dailies) p.id: p};
     _queue = [
       for (final card in scope.recall.today(_startedAt))
-        ?_resolve(card.cardId, byMemory, byStory),
+        ?_resolve(card.cardId, byMemory, byStory, byDaily),
     ];
     _hadCards = _queue!.isNotEmpty;
   }
@@ -74,15 +93,63 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     String cardId,
     Map<String, FamilyMemory> memories,
     Map<String, Story> stories,
+    Map<String, DailyPhoto> dailies,
   ) {
     final ref = RecallCardRef.parse(cardId);
     if (ref == null) return null;
-    if (ref.fromStory) {
-      final story = stories[ref.sourceId];
-      return story == null ? null : _Card(cardId, ref.kind, story: story);
+    switch (ref.source) {
+      case RecallCardSource.story:
+        final story = stories[ref.sourceId];
+        return story == null ? null : _Card(cardId, ref.kind, story: story);
+      case RecallCardSource.daily:
+        final daily = dailies[ref.sourceId];
+        return daily == null ? null : _Card(cardId, ref.kind, daily: daily);
+      case RecallCardSource.memory:
+        final memory = memories[ref.sourceId];
+        return memory == null ? null : _Card(cardId, ref.kind, memory: memory);
     }
-    final memory = memories[ref.sourceId];
-    return memory == null ? null : _Card(cardId, ref.kind, memory: memory);
+  }
+
+  @override
+  void dispose() {
+    // Leaving part-way still counts towards the weekly goal, with the
+    // cards rated so far. Saved after this frame: listeners must not
+    // rebuild while the tree is being taken down.
+    final session = _takeSession();
+    if (session != null) {
+      final progress = _progress;
+      scheduleMicrotask(() => progress.add(session));
+    }
+    _answerFocus.dispose();
+    super.dispose();
+  }
+
+  /// This visit's session, once: null if it has been saved already or no
+  /// card was rated.
+  TaskSession? _takeSession() {
+    if (_recorded || _trials.isEmpty) return null;
+    _recorded = true;
+    return TaskSession(
+      taskId: RecallCardsScreen.taskId,
+      domain: CognitiveDomain.episodicMemory,
+      startedAt: _startedAt,
+      trials: List.of(_trials),
+    );
+  }
+
+  void _reveal(_Card card) {
+    setState(() => _revealed = true);
+    final view = View.of(context);
+    final direction = Directionality.of(context);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      _answerFocus.requestFocus();
+      SemanticsService.sendAnnouncement(
+        view,
+        'The answer: ${_answerText(card)}',
+        direction,
+      );
+    });
   }
 
   void _rate(RecallRating rating) {
@@ -99,25 +166,48 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     scope.memories.setResting(memory.id, resting: true);
     scope.recall.removeMemory(memory.id);
     // Later cards from the same photo go too, not just this one.
+    _dropCurrent((c) => c.memory?.id == memory.id);
+    _tell(
+      'This photo is resting. You can use it again from Family photos '
+      'and stories, under Exercises.',
+    );
+  }
+
+  void _restDaily(DailyPhoto photo) {
+    final scope = AppScope.of(context);
+    scope.dailyPhotos.setResting(photo.id, resting: true);
+    scope.recall.removeSource(RecallCardSource.daily, photo.id);
+    _dropCurrent((c) => c.daily?.id == photo.id);
+    _tell('This photo is resting. It will not come up again.');
+  }
+
+  void _skipStory(Story story) {
+    final scope = AppScope.of(context);
+    scope.stories.setSkipped(story.id, skipped: true);
+    scope.recall.removeSource(RecallCardSource.story, story.id);
+    _dropCurrent((c) => c.story?.id == story.id);
+    _tell(
+      'This story will not come up in recall cards again. It is still '
+      'saved in Kinfold.',
+    );
+  }
+
+  /// Takes the current card, and any later ones matching [same], out of
+  /// today's queue.
+  void _dropCurrent(bool Function(_Card) same) {
     final queue = _queue!;
     final before = queue.take(_index).toList();
-    final after = queue
-        .skip(_index + 1)
-        .where((c) => c.memory?.id != memory.id)
-        .toList();
+    final after = queue.skip(_index + 1).where((c) => !same(c)).toList();
     setState(() {
       _queue = [...before, ...after];
       _revealed = false;
     });
     _recordIfFinished();
-    ScaffoldMessenger.maybeOf(context)?.showSnackBar(
-      const SnackBar(
-        content: Text(
-          'This photo is resting. You can use it again from Family photos '
-          'and stories, under Exercises.',
-        ),
-      ),
-    );
+  }
+
+  void _tell(String message) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(message)));
   }
 
   void _next() {
@@ -131,16 +221,9 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   /// Saves the session once the last card is done, so it counts towards
   /// the weekly goal.
   void _recordIfFinished() {
-    if (_recorded || _index < _queue!.length || _trials.isEmpty) return;
-    _recorded = true;
-    AppScope.of(context).progress.add(
-      TaskSession(
-        taskId: RecallCardsScreen.taskId,
-        domain: CognitiveDomain.episodicMemory,
-        startedAt: _startedAt,
-        trials: _trials,
-      ),
-    );
+    if (_index < _queue!.length) return;
+    final session = _takeSession();
+    if (session != null) _progress.add(session);
   }
 
   @override
@@ -179,11 +262,31 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
               child: Text(story.title, style: theme.textTheme.headlineSmall),
             ),
           ),
+        if (card.daily case final daily?)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  const Icon(Icons.event_rounded, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      dayLabel(daily.takenOn),
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
-        Text(switch (card.kind) {
-          RecallCardKind.who => 'Who is this?',
-          RecallCardKind.where => 'Where was this taken?',
-          RecallCardKind.what => 'What happened?',
+        Text(switch (card) {
+          _Card(daily: final daily?) =>
+            'What did you photograph on ${dayLabel(daily.takenOn)}?',
+          _Card(kind: RecallCardKind.who) => 'Who is this?',
+          _Card(kind: RecallCardKind.where) => 'Where was this taken?',
+          _Card(kind: RecallCardKind.what) => 'What happened?',
         }, style: theme.textTheme.headlineMedium),
         const SizedBox(height: 16),
         if (!_revealed) ...[
@@ -194,11 +297,14 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
           const SizedBox(height: 20),
           FilledButton(
             style: _bigButton,
-            onPressed: () => setState(() => _revealed = true),
+            onPressed: () => _reveal(card),
             child: const Text('Show me'),
           ),
         ] else ...[
-          _Answer(card: card),
+          Focus(
+            focusNode: _answerFocus,
+            child: Semantics(container: true, child: _Answer(card: card)),
+          ),
           const SizedBox(height: 20),
           Text('How did you do?', style: theme.textTheme.titleLarge),
           const SizedBox(height: 12),
@@ -229,9 +335,60 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
             label: const Text('Rest this photo'),
           ),
         ],
+        if (card.daily case final daily?) ...[
+          const SizedBox(height: 28),
+          TextButton.icon(
+            style: _bigButton,
+            onPressed: () => _restDaily(daily),
+            icon: const Icon(Icons.bedtime_outlined),
+            label: const Text('Rest this photo'),
+          ),
+        ],
+        if (card.story case final story?) ...[
+          const SizedBox(height: 28),
+          TextButton.icon(
+            style: _bigButton,
+            onPressed: () => _skipStory(story),
+            icon: const Icon(Icons.skip_next_rounded),
+            label: const Text('Skip this story'),
+          ),
+        ],
       ],
     );
   }
+}
+
+/// The answer as one piece of text, for screen reader announcements.
+String _answerText(_Card card) {
+  final (headline, body, _) = _answerParts(card);
+  return [headline, body].where((t) => t.trim().isNotEmpty).join('. ');
+}
+
+/// The answer's headline, body and footer.
+(String, String, String?) _answerParts(_Card card) {
+  final memory = card.memory;
+  final story = card.story;
+  if (card.daily case final daily?) return (daily.note, '', null);
+  return switch (card.kind) {
+    RecallCardKind.who => (
+      '${memory!.personName}, ${memory.relationship}',
+      memory.caption,
+      'Shared by ${memory.addedBy}',
+    ),
+    RecallCardKind.where => (
+      '${memory!.place}, ${memory.year}',
+      memory.caption,
+      'Shared by ${memory.addedBy}',
+    ),
+    RecallCardKind.what => (
+      story!.text,
+      [
+        if (story.who.trim().isNotEmpty) 'With ${story.who}',
+        if (story.where.trim().isNotEmpty) 'At ${story.where}',
+      ].join(' · '),
+      null,
+    ),
+  };
 }
 
 final _bigButton = ButtonStyle(
@@ -248,34 +405,17 @@ class _Answer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final memory = card.memory;
-    final story = card.story;
-    final (String headline, String body, String? footer) = switch (card.kind) {
-      RecallCardKind.who => (
-        '${memory!.personName}, ${memory.relationship}',
-        memory.caption,
-        'Shared by ${memory.addedBy}',
-      ),
-      RecallCardKind.where => (
-        '${memory!.place}, ${memory.year}',
-        memory.caption,
-        'Shared by ${memory.addedBy}',
-      ),
-      RecallCardKind.what => (
-        story!.text,
-        [
-          if (story.who.trim().isNotEmpty) 'With ${story.who}',
-          if (story.where.trim().isNotEmpty) 'At ${story.where}',
-        ].join(' · '),
-        null,
-      ),
-    };
+    final (headline, body, footer) = _answerParts(card);
     return Card(
       child: Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (card.daily case final daily?) ...[
+              MemoryPhoto.daily(imagePath: daily.imagePath, height: 260),
+              const SizedBox(height: 16),
+            ],
             Text(headline, style: theme.textTheme.headlineSmall),
             if (body.isNotEmpty) ...[
               const SizedBox(height: 12),

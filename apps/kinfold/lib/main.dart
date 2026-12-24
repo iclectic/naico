@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'data/daily_photo.dart';
 import 'data/demo_data.dart';
 import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
@@ -30,6 +31,7 @@ Future<void> main() async {
         progress: ProgressStore(initial: demoHistory(), isDemo: true),
         habits: HabitStore(initial: demoHabits()),
         recall: RecallStore(),
+        dailyPhotos: DailyPhotoStore(),
         settings: AppSettings(),
       ),
     );
@@ -46,6 +48,7 @@ Future<void> main() async {
       habits: HabitStore(store: store),
       store: store,
       recall: RecallStore(store: store),
+      dailyPhotos: DailyPhotoStore(store: store),
       settings: AppSettings(store: store),
     ),
   );

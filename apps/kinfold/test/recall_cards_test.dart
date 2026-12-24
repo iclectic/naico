@@ -375,6 +375,108 @@ void main() {
       expect(MemoryRepository(store: store).memories.first.resting, isFalse);
     });
 
+    testWidgets('Skip this story removes its card but keeps the story', (
+      tester,
+    ) async {
+      stories = StoryRepository(store: store, initial: [_story('s1')]);
+      memories = MemoryRepository(store: store);
+      await pump(tester, RecallCardsScreen(clock: () => _today));
+      expect(find.text('What happened?'), findsOneWidget);
+      // Photos have Rest; stories have Skip.
+      expect(find.text('Rest this photo'), findsNothing);
+
+      await tapText(tester, 'Skip this story');
+      expect(
+        find.textContaining('This story will not come up in recall cards'),
+        findsOneWidget,
+      );
+      expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
+      expect(stories.stories.single.skipped, isTrue);
+      expect(recall.cards, isEmpty);
+      expect(progress.sessions, isEmpty);
+
+      // Saved, and not brought back by a later visit.
+      await stories.saved;
+      expect(StoryRepository(store: store).stories.single.skipped, isTrue);
+      await pump(tester, const SizedBox());
+      await pump(
+        tester,
+        RecallCardsScreen(clock: () => DateTime(2026, 6, 12, 9)),
+      );
+      expect(find.text('Nothing to review today.'), findsOneWidget);
+    });
+
+    test('Story.skipped defaults to false and round-trips', () {
+      final json = _story('s1').toJson()..remove('skipped');
+      expect(Story.fromJson(json).skipped, isFalse);
+      final skipped = _story('s1').withSkipped(true);
+      expect(Story.fromJson(skipped.toJson()).skipped, isTrue);
+      expect(skipped.title, 'Lunch with Grace');
+    });
+
+    testWidgets('Show me announces the answer and moves focus to it', (
+      tester,
+    ) async {
+      await pump(tester, RecallCardsScreen(clock: () => _today));
+      tester.takeAnnouncements();
+      await tapText(tester, 'Show me');
+
+      final said = tester.takeAnnouncements();
+      expect(said, hasLength(1));
+      expect(
+        said.single.message,
+        'The answer: Amara, your granddaughter. A sandcastle.',
+      );
+      // Focus is on the answer, not on the Show me button that has gone.
+      expect(
+        tester.binding.focusManager.primaryFocus?.debugLabel,
+        'Recall answer',
+      );
+    });
+
+    testWidgets('leaving part-way saves the cards rated so far, once', (
+      tester,
+    ) async {
+      await pump(tester, RecallCardsScreen(clock: () => _today));
+      await tapText(tester, 'Show me');
+      await tapText(tester, 'Got it');
+      expect(progress.sessions, isEmpty);
+
+      // Leave after one of three cards.
+      await pump(tester, const SizedBox());
+      await tester.pump();
+      final session = progress.sessions.single;
+      expect(session.taskId, RecallCardsScreen.taskId);
+      expect(session.trials, hasLength(1));
+      expect(progress.daysPlayedThisWeek(now: _today), 1);
+
+      // Nothing more is saved afterwards.
+      await tester.pump();
+      expect(progress.sessions, hasLength(1));
+    });
+
+    testWidgets('leaving before rating any card saves nothing', (tester) async {
+      await pump(tester, RecallCardsScreen(clock: () => _today));
+      await tapText(tester, 'Show me');
+      await pump(tester, const SizedBox());
+      await tester.pump();
+      expect(progress.sessions, isEmpty);
+    });
+
+    testWidgets('finishing then leaving saves one session', (tester) async {
+      stories = StoryRepository();
+      await pump(tester, RecallCardsScreen(clock: () => _today));
+      for (var i = 0; i < 2; i++) {
+        await tapText(tester, 'Show me');
+        await tapText(tester, 'Partly');
+      }
+      expect(progress.sessions, hasLength(1));
+      await pump(tester, const SizedBox());
+      await tester.pump();
+      expect(progress.sessions, hasLength(1));
+      expect(progress.sessions.single.trials, hasLength(2));
+    });
+
     testWidgets('buttons are large enough to tap', (tester) async {
       await pump(tester, RecallCardsScreen(clock: () => _today));
       for (final label in ['Show me', 'Rest this photo']) {

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_scope.dart';
+import 'data/daily_photo.dart';
 import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
 import 'data/persistence.dart';
@@ -28,6 +29,7 @@ class KinfoldApp extends StatelessWidget {
     HabitStore? habits,
     KeyValueStore? store,
     this.recall,
+    this.dailyPhotos,
     AppSettings? settings,
   }) : habits = habits ?? HabitStore(),
        store = store ?? InMemoryStore(),
@@ -42,6 +44,9 @@ class KinfoldApp extends StatelessWidget {
 
   /// Recall card progress. Kept in memory only when not given.
   final RecallStore? recall;
+
+  /// Photos of the day. Kept in memory only when not given.
+  final DailyPhotoStore? dailyPhotos;
   final AppSettings settings;
 
   @override
@@ -54,6 +59,7 @@ class KinfoldApp extends StatelessWidget {
       habits: habits,
       store: store,
       recall: recall,
+      dailyPhotos: dailyPhotos,
       child: SettingsScope(
         settings: settings,
         child: ListenableBuilder(
