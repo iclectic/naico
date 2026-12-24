@@ -159,7 +159,12 @@ void main() {
     List<String> ids(Set<PractiseGoal> goals) => [
       for (final g in suggestedGames(goals)) g.taskId,
     ];
-    expect(ids({}), hasLength(3));
+    expect(ids({}), ['speed', 'recall_cards', 'memory_lane']);
+    expect(ids({PractiseGoal.habits}), [
+      'speed',
+      'recall_cards',
+      'memory_lane',
+    ]);
     expect(ids({PractiseGoal.memory}), [
       'recall_cards',
       'memory_lane',

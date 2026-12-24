@@ -171,17 +171,20 @@ class _SessionCardState extends State<SessionCard> {
 }
 
 /// Today's three suggestions, led by what the person chose to practise
-/// during set-up. With no choice, the catalogue order: speed, then memory.
+/// during set-up. With no choice: Quick Look, recall cards, Memory Lane.
 List<GameInfo> suggestedGames(Set<PractiseGoal> goals) {
   const byGoal = {
     PractiseGoal.speed: ['speed', 'challenge_today'],
     PractiseGoal.memory: ['recall_cards', 'memory_lane', 'story_recall'],
   };
   final listed = gameCatalog.where((g) => g.inExercises).toList();
-  final first = [
-    for (final goal in PractiseGoal.values)
-      if (goals.contains(goal)) ...?byGoal[goal],
-  ];
+  final first = goals.any(byGoal.containsKey)
+      ? [
+          for (final goal in PractiseGoal.values)
+            if (goals.contains(goal)) ...?byGoal[goal],
+        ]
+      // As the brief puts it: speed leads, then recall.
+      : ['speed', 'recall_cards', 'memory_lane'];
   final ordered = [
     for (final id in first) ?gameById(id),
     for (final g in listed)

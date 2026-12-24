@@ -92,13 +92,42 @@ pictures.
 <td width="33%" align="center"><img src="docs/screenshots/9-my-week.jpg" width="220" alt="My week screen"><br><b>🌿 My week</b></td>
 </tr>
 <tr>
-<td valign="top">Your weekly goal, a prompt to tell today's story, suggested exercises, and links to <b>What the research says</b>, <b>Worried about your memory?</b> and <b>Your data</b></td>
+<td valign="top">Your weekly goal, <b>Today's session</b>, a prompt to tell today's story, exercises suggested from the goals you chose, and links to <b>What the research says</b>, <b>Worried about your memory?</b> and <b>Your data</b></td>
 <td valign="top">All the exercises, with a tick on the ones you have done today. <b>Family photos and stories</b> at the top is where you add photos from your gallery or camera, or try a sample family.</td>
 <td valign="top">Choose 3 to 5 real-world actions for the week (Move, Learn, Connect, Eat, Check) and tap <b>I did this</b> as you go. Last week's plan can be reused in one tap.</td>
 </tr>
 </table>
 
+### Today's session
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/10-session.jpg" width="220" alt="Today's session card"></td>
+<td width="50%" valign="top">
+<br>
+Pick a <b>short session</b> (about 12 minutes: Quick Look, recall cards, then
+today's challenge) or a <b>standard session</b> (about 30 minutes, six
+exercises).<br><br>
+Between exercises you choose <b>Carry on</b> or <b>Stop for now</b>. What you
+have done is saved, and Today offers to carry on later the same day.
+</td>
+</tr>
+</table>
+
 ### The exercises
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/screenshots/11-quick-look.jpg" width="200" alt="Quick Look start screen"></td>
+<td width="33%" align="center"><img src="docs/screenshots/13-recall-card.jpg" width="200" alt="A recall card"></td>
+<td width="33%" align="center"><img src="docs/screenshots/12-challenge.jpg" width="200" alt="Today's challenge: switching"></td>
+</tr>
+<tr>
+<td valign="top"><b>👁️ Quick Look</b><br>A picture flashes up briefly. Say what it was, and whether a dot appeared at the edge. It adapts so it stays challenging but doable. With <b>Reduce motion</b> on, pictures fade in instead of flashing.</td>
+<td valign="top"><b>🗂️ Recall cards</b><br>Try to remember first, then tap <b>Show me</b>. Cards come back after 1, 3, 7, 14, 30 and 60 days. Any photo can be rested.</td>
+<td valign="top"><b>🎲 Today's challenge</b><br>A different puzzle each day: everyday maths, patterns, words, or switching between two rules.</td>
+</tr>
+</table>
 
 <table>
 <tr>
@@ -144,6 +173,25 @@ Letters appear one at a time. Tap **Same** when a letter matches the one just
 before it. This practises holding something in mind for a few seconds.
 
 </details>
+
+---
+
+### Set-up and settings
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/14-settings.jpg" width="220" alt="Settings: text size and reduce motion"></td>
+<td width="50%" valign="top">
+<br>
+The first time you open Kinfold, a few short steps ask your name, the text
+size you like, what you want to practise, which days suit you, and whether
+you use reading glasses or a hearing aid. You can try a short practice of
+Quick Look. Every step can be changed later.<br><br>
+<b>Settings</b> (top right) changes the text size up to double and turns on
+<b>Reduce motion</b>.
+</td>
+</tr>
+</table>
 
 ---
 
@@ -270,11 +318,11 @@ The full plan is in **[ROADMAP.md](ROADMAP.md)**. In short:
 | Phase | What it adds |
 |---|---|
 | ✅ **0. Review** | Checked the prototype against the product brief |
-| 🚧 **1. Foundations** | Claims register and check, research page, memory concerns page, weekly goal ✅ · new tabs, larger text, onboarding, encrypted storage ⏳ |
-| ⏳ **2. Speed exercise** | An original, adaptive speed and attention exercise with frame-accurate timing |
-| ⏳ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Rest this photo** |
-| ⏳ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan |
-| ⏳ **5. Depth** | Photography course, boosters, export and delete |
+| 🚧 **1. Foundations** | Claims register and check, research page, memory concerns page, weekly goal, new tabs, larger text, set-up ✅ · encrypted storage ⏳ |
+| 🚧 **2. Speed exercise** | Quick Look: adaptive, frame-counted timing, reduce-motion mode ✅ · checks on real phones ⏳ |
+| ✅ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Rest this photo** |
+| ✅ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan |
+| 🚧 **5. Depth** | Copy and delete your data ✅ · photography course, boosters ⏳ |
 | ⏳ **6. Release** | Accessibility pass, privacy checklist, testing with people aged 55+ |
 
 ---
