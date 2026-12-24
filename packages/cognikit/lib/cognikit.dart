@@ -5,6 +5,12 @@
 /// instruments and have not been clinically validated in this form.
 library;
 
+export 'src/challenges/challenge_question.dart';
+export 'src/challenges/maths_generator.dart';
+export 'src/challenges/patterns_generator.dart';
+export 'src/challenges/rotation.dart';
+export 'src/challenges/switching.dart';
+export 'src/challenges/words_generator.dart';
 export 'src/models.dart';
 export 'src/scoring.dart';
 export 'src/sequences.dart';
