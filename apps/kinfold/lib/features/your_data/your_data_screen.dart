@@ -25,6 +25,10 @@ class YourDataScreen extends StatelessWidget {
           {...m.toJson(), 'imagePath': photoName(m.imagePath)},
       ],
       'stories': [for (final s in scope.stories.stories) s.toJson()],
+      'photosOfTheDay': [
+        for (final p in scope.dailyPhotos.photos)
+          {...p.toJson(), 'imagePath': photoName(p.imagePath)},
+      ],
       'sessions': [for (final s in scope.progress.sessions) s.toJson()],
       'weeklyPlans': [for (final h in scope.habits.items) h.toJson()],
       'recallCards': [for (final c in scope.recall.items) c.toJson()],
@@ -53,13 +57,18 @@ class YourDataScreen extends StatelessWidget {
     for (final m in scope.memories.memories) {
       await photoStore.delete(m.imagePath);
     }
+    for (final p in scope.dailyPhotos.photos) {
+      await photoStore.delete(p.imagePath);
+    }
     await photoStore.deleteAll();
     scope.memories.clear();
     scope.stories.clear();
     scope.progress.clear();
     scope.habits.clear();
     scope.recall.clear();
+    scope.dailyPhotos.clear();
     await Future.wait([
+      scope.dailyPhotos.saved,
       scope.recall.saved,
       scope.memories.saved,
       scope.stories.saved,
@@ -81,8 +90,8 @@ class YourDataScreen extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Kinfold keeps your name, family photos and stories, exercise '
-              'results and weekly plans on this device only. It has no '
+              'Kinfold keeps your name, family photos, photos of the day, '
+              'stories, exercise results and weekly plans on this device only. It has no '
               'servers and sends nothing to the internet.',
               style: theme.textTheme.bodyLarge,
             ),

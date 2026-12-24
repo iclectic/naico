@@ -293,6 +293,19 @@ void main() {
       handle.dispose();
     });
 
+    testWidgets('Photo of the day meets the same rules', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      await tapInList(tester, find.text('Photo of the day'));
+      await tester.pumpAndSettle();
+      expect(find.text('What is it, and where?'), findsOneWidget);
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      expectNoSmallText(tester, 'Photo of the day');
+      handle.dispose();
+    });
+
     testWidgets('exercise intros and tasks have no small text', (tester) async {
       await pumpApp(tester);
       await openTab(tester, 'Exercises');
