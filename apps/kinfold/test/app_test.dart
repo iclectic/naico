@@ -33,6 +33,25 @@ Future<void> pumpApp(
 
 Finder get _scrollable => find.byType(Scrollable).last;
 
+/// Taps [label] after scrolling it into view.
+Future<void> tapVisible(WidgetTester tester, String label) async {
+  final finder = find.text(label);
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Goes through set-up with the default choices after the name.
+Future<void> completeSetUp(WidgetTester tester, String name) async {
+  await tester.enterText(find.byType(TextField), name);
+  await tapVisible(tester, 'Let\'s begin');
+  while (find.text('Next').evaluate().isNotEmpty) {
+    await tapVisible(tester, 'Next');
+  }
+  await tapVisible(tester, 'Start using Kinfold');
+}
+
 /// Family photos and stories are reached from the Exercises tab.
 Future<void> openFamily(WidgetTester tester) async {
   await tester.tap(find.widgetWithText(NavigationDestination, 'Exercises'));
@@ -74,9 +93,7 @@ void main() {
     await pumpApp(tester, profile: profile);
     expect(find.text('Welcome to Kinfold'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'Ada');
-    await tester.tap(find.text('Let\'s begin'));
-    await tester.pumpAndSettle();
+    await completeSetUp(tester, 'Ada');
 
     expect(profile.name, 'Ada');
     expect(find.text('Hello, Ada'), findsOneWidget);

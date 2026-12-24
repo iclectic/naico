@@ -317,6 +317,18 @@ void main() {
       await tester.enterText(find.byType(TextField), 'Ngozi');
       await tester.tap(find.text('Let\'s begin'));
       await tester.pumpAndSettle();
+      // Each set-up step, then into the app.
+      while (find.text('Next').evaluate().isNotEmpty) {
+        expectNoSmallText(tester, 'Set-up step');
+        await tester.ensureVisible(find.text('Next'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      await tester.ensureVisible(find.text('Start using Kinfold'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Start using Kinfold'));
+      await tester.pumpAndSettle();
 
       for (final link in [
         'What the research says',
@@ -506,6 +518,20 @@ void main() {
       expect(find.text('Welcome to Kinfold'), findsOneWidget);
       expect(tester.takeException(), isNull);
       await scrollThrough(tester, where: 'Welcome');
+      await tester.enterText(find.byType(TextField), 'Ngozi');
+      await tester.ensureVisible(find.text('Let\'s begin'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Let\'s begin'));
+      await tester.pumpAndSettle();
+      while (find.text('Next').evaluate().isNotEmpty) {
+        expect(tester.takeException(), isNull);
+        await scrollThrough(tester, where: 'Set-up step');
+        await tester.ensureVisible(find.text('Next'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Next'));
+        await tester.pumpAndSettle();
+      }
+      await scrollThrough(tester, where: 'Set-up practice');
     });
 
     testWidgets('Today links, story and Add a memory', (tester) async {

@@ -4,7 +4,6 @@ import '../../app_scope.dart';
 import '../games/game_catalog.dart';
 import '../games/games_screen.dart';
 import '../stories/tell_story_screen.dart';
-import '../../data/progress_store.dart';
 import '../info/info_pages.dart';
 
 /// Today: the weekly goal, today's story and suggested exercises.
@@ -26,7 +25,7 @@ class HomeScreen extends StatelessWidget {
             thisWeek == 0 &&
             progress.daysPlayedLastWeek() == 0 &&
             progress.sessions.isNotEmpty;
-        const goal = ProgressStore.weeklyGoalDays;
+        final goal = scope.profile.preferences.weeklyGoalDays;
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [

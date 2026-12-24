@@ -1,0 +1,156 @@
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinfold/data/persistence.dart';
+import 'package:kinfold/data/profile.dart';
+import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/data/settings.dart';
+import 'package:kinfold/app.dart';
+import 'package:kinfold/data/demo_data.dart';
+import 'package:kinfold/data/memory_repository.dart';
+import 'package:kinfold/data/story.dart';
+import 'package:material_ui/material_ui.dart';
+
+import 'app_test.dart' show tapVisible;
+
+Future<void> pumpSetUp(
+  WidgetTester tester, {
+  required Profile profile,
+  AppSettings? settings,
+}) async {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 2.75;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    KinfoldApp(
+      profile: profile,
+      memories: MemoryRepository(initial: demoMemories),
+      stories: StoryRepository(),
+      progress: ProgressStore(),
+      settings: settings,
+    ),
+  );
+}
+
+void main() {
+  group('Preferences', () {
+    test('defaults to three days and survives a round trip', () {
+      const prefs = Preferences();
+      expect(prefs.weeklyGoalDays, 3);
+      final back = Preferences.fromJson(
+        prefs
+            .copyWith(
+              goals: {PractiseGoal.memory},
+              days: {2, 4},
+              timeOfDay: TimeOfDayChoice.evening,
+              readingGlasses: true,
+            )
+            .toJson(),
+      );
+      expect(back.goals, {PractiseGoal.memory});
+      expect(back.days, {2, 4});
+      expect(back.weeklyGoalDays, 2);
+      expect(back.timeOfDay, TimeOfDayChoice.evening);
+      expect(back.readingGlasses, isTrue);
+      expect(back.hearingAid, isNull);
+    });
+
+    test('damaged values fall back to defaults', () {
+      final prefs = Preferences.fromJson({
+        'goals': ['juggling', 'speed'],
+        'days': [0, 9, 'x'],
+        'timeOfDay': 'midnight',
+      });
+      expect(prefs.goals, {PractiseGoal.speed});
+      expect(prefs.days, Preferences.defaultDays);
+      expect(prefs.timeOfDay, isNull);
+    });
+
+    test('Profile saves preferences and reloads them', () async {
+      final store = InMemoryStore();
+      Profile(store: store).preferences = const Preferences(days: {6, 7});
+      await Future<void>.delayed(Duration.zero);
+      expect(Profile(store: store).preferences.days, {6, 7});
+      expect(
+        Profile(store: InMemoryStore({'profile.preferences': '{bad'}))
+            .preferences
+            .days,
+        Preferences.defaultDays,
+      );
+    });
+  });
+
+  testWidgets('set-up saves choices and sets the weekly goal', (tester) async {
+    final profile = Profile();
+    final settings = AppSettings();
+    await pumpSetUp(tester, profile: profile, settings: settings);
+
+    await tapVisible(tester, 'Let\'s begin');
+    expect(find.text('Please tell us your name'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'Ada');
+    await tapVisible(tester, 'Let\'s begin');
+
+    expect(find.text('Is this text easy to read?'), findsOneWidget);
+    await tapVisible(tester, 'Larger text');
+    expect(settings.textScale, 1.25);
+    await tapVisible(tester, 'Next');
+
+    await tapVisible(tester, PractiseGoal.memory.label);
+    await tapVisible(tester, 'Next');
+
+    // Add Saturday to the default Monday, Wednesday and Friday.
+    expect(find.text('Which days suit you?'), findsOneWidget);
+    await tapVisible(tester, 'Saturday');
+    await tapVisible(tester, 'Evening');
+    await tapVisible(tester, 'Next');
+
+    // Glasses first, then hearing.
+    await tester.tap(find.text('Yes').first);
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Keep them nearby'), findsOneWidget);
+    await tapVisible(tester, 'Next');
+
+    expect(find.text('Try a short practice'), findsOneWidget);
+    expect(profile.name, isNull, reason: 'saved only at the end');
+    await tapVisible(tester, 'Start using Kinfold');
+
+    expect(profile.name, 'Ada');
+    expect(profile.preferences.goals, {PractiseGoal.memory});
+    expect(profile.preferences.days, {1, 3, 5, 6});
+    expect(profile.preferences.timeOfDay, TimeOfDayChoice.evening);
+    expect(profile.preferences.readingGlasses, isTrue);
+    expect(find.text('This week: 0 of 4 sessions.'), findsOneWidget);
+  });
+
+  testWidgets('Back returns to the previous step, keeping choices', (
+    tester,
+  ) async {
+    final profile = Profile();
+    await pumpSetUp(tester, profile: profile);
+    await tester.enterText(find.byType(TextField), 'Ada');
+    await tapVisible(tester, 'Let\'s begin');
+    await tapVisible(tester, 'Next');
+    await tapVisible(tester, PractiseGoal.speed.label);
+    await tapVisible(tester, 'Back');
+    expect(find.text('Is this text easy to read?'), findsOneWidget);
+    await tapVisible(tester, 'Next');
+    expect(find.byIcon(Icons.check_rounded), findsOneWidget);
+  });
+
+  testWidgets('the practice opens and can be left without saving', (
+    tester,
+  ) async {
+    final progress = ProgressStore();
+    final profile = Profile();
+    await pumpSetUp(tester, profile: profile);
+    await tester.enterText(find.byType(TextField), 'Ada');
+    await tapVisible(tester, 'Let\'s begin');
+    for (var i = 0; i < 4; i++) {
+      await tapVisible(tester, 'Next');
+    }
+    await tapVisible(tester, 'Start the practice');
+    expect(find.text('Practice'), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Try a short practice'), findsOneWidget);
+    expect(progress.sessions, isEmpty);
+  });
+}
