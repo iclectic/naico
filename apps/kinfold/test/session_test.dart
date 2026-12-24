@@ -125,6 +125,72 @@ void main() {
         expect(find.byType(expected), findsOneWidget, reason: kind.name);
       }
     });
+
+    testWidgets('the challenge stays the same while it is open', (
+      tester,
+    ) async {
+      var completed = 0;
+      Widget host(Key key) => MaterialApp(
+        home: Scaffold(
+          body: KeyedSubtree(
+            key: key,
+            child: TodaysChallenge(
+              store: InMemoryStore(),
+              onComplete: (_) => completed++,
+            ),
+          ),
+        ),
+      );
+      const key = ValueKey('today');
+      await tester.pumpWidget(host(key));
+      final state = tester.state(find.byType(TodaysChallenge));
+      final child = tester.widget(
+        find.descendant(
+          of: find.byType(TodaysChallenge),
+          matching: find.byWidgetPredicate(
+            (w) =>
+                w is EverydayMathsChallenge ||
+                w is PatternsChallenge ||
+                w is WordsChallenge ||
+                w is SwitchingChallenge,
+          ),
+        ),
+      );
+      // Rebuilding, as a clock tick past midnight would, keeps the same
+      // state and the same challenge.
+      await tester.pumpWidget(host(key));
+      expect(tester.state(find.byType(TodaysChallenge)), same(state));
+      expect(find.byType(child.runtimeType), findsOneWidget);
+      expect(completed, 0);
+    });
+
+    testWidgets('a different day asked for by the caller is followed', (
+      tester,
+    ) async {
+      Widget host(ChallengeKind kind) => MaterialApp(
+        home: Scaffold(
+          body: TodaysChallenge(
+            store: InMemoryStore(),
+            kind: kind,
+            onComplete: (_) {},
+          ),
+        ),
+      );
+      await tester.pumpWidget(host(ChallengeKind.words));
+      expect(find.byType(WordsChallenge), findsOneWidget);
+      await tester.pumpWidget(host(ChallengeKind.maths));
+      expect(find.byType(EverydayMathsChallenge), findsOneWidget);
+    });
+
+    test('a switch cost at or below zero shows as no extra time', () {
+      final metric = gameCatalog
+          .firstWhere((g) => g.taskId == ChallengeKind.switching.taskId)
+          .metric;
+      expect(metric.higherIsBetter, isFalse);
+      expect(metric.format(-120), 'No extra time');
+      expect(metric.format(0), 'No extra time');
+      expect(metric.format(250), '250 ms');
+    });
   });
 
   testWidgets('a session can stop between exercises and carry on later', (
