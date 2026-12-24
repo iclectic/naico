@@ -210,9 +210,9 @@ void main() {
     await tapVisible(tester, 'Let\'s begin');
     await tapVisible(tester, 'Next');
     final speed = find.text(PractiseGoal.speed.label);
-    expect(tester.getSemantics(speed), containsSemantics(isSelected: false));
+    expect(tester.getSemantics(speed), isSemantics(isSelected: false));
     await tapVisible(tester, PractiseGoal.speed.label);
-    expect(tester.getSemantics(speed), containsSemantics(isSelected: true));
+    expect(tester.getSemantics(speed), isSemantics(isSelected: true));
   });
 
   testWidgets('unticking the last day explains why it stays', (tester) async {

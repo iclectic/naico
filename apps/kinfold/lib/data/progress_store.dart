@@ -27,9 +27,6 @@ class ProgressStore extends PersistedList<TaskSession> {
     );
   }
 
-  /// Weekly goal: aim for sessions on this many days a week.
-  static const weeklyGoalDays = 3;
-
   /// Days this week (Monday to Sunday) with at least one session.
   int daysPlayedThisWeek({DateTime? now}) =>
       _daysPlayedInWeekStarting(_weekStart(now ?? DateTime.now()));
@@ -53,19 +50,6 @@ class ProgressStore extends PersistedList<TaskSession> {
 
   static DateTime _weekStart(DateTime now) =>
       DateTime(now.year, now.month, now.day - (now.weekday - 1));
-
-  /// Consecutive days, ending today or yesterday, with at least one session.
-  int streakDays({DateTime? now}) {
-    final days = {for (final s in items) _dateOnly(s.startedAt)};
-    var day = _dateOnly(now ?? DateTime.now());
-    if (!days.contains(day)) day = DateTime(day.year, day.month, day.day - 1);
-    var streak = 0;
-    while (days.contains(day)) {
-      streak++;
-      day = DateTime(day.year, day.month, day.day - 1);
-    }
-    return streak;
-  }
 }
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
