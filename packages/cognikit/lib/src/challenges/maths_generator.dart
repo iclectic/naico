@@ -48,9 +48,11 @@ const _numberWords = [
   'eight',
   'nine',
   'ten',
+  'eleven',
+  'twelve',
 ];
 
-/// The word for a small number, such as "three".
+/// The word for a number up to twelve, such as "three"; digits above.
 String numberWord(int n) =>
     n >= 0 && n < _numberWords.length ? _numberWords[n] : '$n';
 

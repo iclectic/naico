@@ -68,6 +68,10 @@ GameInfo? gameById(String taskId) {
 
 String _percent(double v) => '${(v * 100).round()}%';
 String _ms(double v) => '${v.round()} ms';
+
+/// A switch cost. It can come out below zero by chance (the changed box
+/// answered a little faster), which means no extra time.
+String _switchCost(double v) => v.round() <= 0 ? 'No extra time' : _ms(v);
 String _level(double v) => '${v.round()}';
 
 final gameCatalog = <GameInfo>[
@@ -211,7 +215,7 @@ final gameCatalog = <GameInfo>[
       label: 'Extra time when the box changes',
       score: switchCostMs,
       higherIsBetter: false,
-      format: _ms,
+      format: _switchCost,
     ),
   ),
 ];

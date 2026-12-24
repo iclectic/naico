@@ -19,7 +19,8 @@ import 'trial_interruption.dart';
 /// [switchCostMs] for the extra time taken when the box changes.
 ///
 /// A number not answered within [responseWindow] counts as missed. Leaving
-/// the app hides the number; it is shown again on return.
+/// the app hides the number; it is shown again on return. A brief
+/// `inactive` state on its own (a system dialog) is ignored.
 class SwitchingChallenge extends StatefulWidget {
   const SwitchingChallenge({
     super.key,
@@ -66,6 +67,9 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
 
   @override
   bool get trialsRunning => _started && !_completed;
+
+  @override
+  bool get ignoresInactive => true;
 
   @override
   void interruptTrial() {
@@ -129,6 +133,7 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
   }
 
   void _next() {
+    if (_completed) return;
     if (_trials.length < widget.trialCount) {
       _show();
       return;
@@ -160,6 +165,7 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
             'A number appears in one of two boxes.\n'
             'Top box: is it odd or even?\n'
             'Bottom box: is it lower or higher than 5?\n'
+            'Each number stays for up to five seconds.\n'
             'Answer as quickly as you comfortably can.',
         onStart: _start,
       );
@@ -233,6 +239,12 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
       ),
     );
 
+    // Room for two lines of feedback at the current text size, so "Not this
+    // time. It was higher." is never cut off with large text.
+    final feedbackStyle = theme.textTheme.titleLarge!;
+    final feedbackLine =
+        MediaQuery.textScalerOf(context).scale(feedbackStyle.fontSize ?? 22) *
+        (feedbackStyle.height ?? 1.3);
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -240,10 +252,15 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
           TaskProgress(current: index + 1, total: widget.trialCount),
           box(SwitchingRule.oddEven, 'Odd or even?'),
           box(SwitchingRule.lowHigh, 'Lower or higher than 5?'),
-          SizedBox(
-            height: 40,
+          ConstrainedBox(
+            constraints: BoxConstraints(minHeight: max(40, feedbackLine * 2)),
             child: Center(
-              child: Text(_feedback, style: theme.textTheme.titleLarge),
+              child: Text(
+                _feedback,
+                key: const ValueKey('switching-feedback'),
+                style: feedbackStyle,
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
           Row(

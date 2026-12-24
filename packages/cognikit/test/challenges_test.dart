@@ -77,6 +77,9 @@ void _expectWellFormed(ChallengeQuestion q) {
   expect(q.options, hasLength(4), reason: q.prompt);
   expect(q.options.toSet(), hasLength(4), reason: 'distinct: ${q.options}');
   expect(q.options.where((o) => o == q.answer), hasLength(1));
+  // Only the first letter may change for use mid-sentence.
+  expect(q.answerInSentence.toLowerCase(), q.answer.toLowerCase());
+  expect(q.answerInSentence.substring(1), q.answer.substring(1));
 }
 
 /// The same restricted words the app's claims check uses.
@@ -230,6 +233,8 @@ void main() {
           for (var j = 0; j < 4; j++) {
             expect(q.options[j].toLowerCase(), figures[j].label);
           }
+          // Mid-sentence, the answer starts in lower case.
+          expect(q.answerInSentence, answer.label);
         }
       }
     });
@@ -238,6 +243,17 @@ void main() {
   group('WordList', () {
     test('has no restricted words', () {
       expect(WordList.allWords.where(_restricted.hasMatch), isEmpty);
+    });
+
+    test('ways to travel are clear everyday ones', () {
+      expect(WordList.categories['way to travel'], isNot(contains('lorry')));
+      for (final entry in WordList.looseFits.entries) {
+        expect(WordList.categories, contains(entry.key));
+        for (final w in entry.value) {
+          expect(WordList.allWords, contains(w));
+          expect(WordList.categoryOf(w), isNot(entry.key));
+        }
+      }
     });
 
     test('has no duplicate words', () {
@@ -293,8 +309,60 @@ void main() {
           }
 
           expect(q.options.where(fits), [q.answer], reason: q.prompt);
+          // No wrong option from another category could fairly be said to
+          // be in this one.
+          for (final o in q.options) {
+            if (WordList.categoryOf(o) == category) continue;
+            expect(WordList.couldFit(o, category), isFalse, reason: q.prompt);
+          }
+          // Numbers are written as words.
+          expect(q.prompt, isNot(matches(RegExp(r'\d'))));
         }
       }
+    });
+
+    test('sport clues never offer a horse or a hammer as wrong options', () {
+      final g = WordsGenerator(random: Random(21));
+      var sport = 0;
+      for (var level = 1; level <= 3; level++) {
+        for (var i = 0; i < 400; i++) {
+          final q = g.clue(level);
+          if (!q.prompt.contains('a sport')) continue;
+          sport++;
+          expect(q.options, isNot(contains('horse')), reason: q.prompt);
+          expect(q.options, isNot(contains('hammer')), reason: q.prompt);
+          expect(q.options, isNot(contains('bicycle')), reason: q.prompt);
+        }
+      }
+      expect(sport, greaterThan(0));
+    });
+
+    test('odd one out never mixes in a word that fits both groups', () {
+      final g = WordsGenerator(random: Random(22));
+      for (var level = 1; level <= 3; level++) {
+        for (var i = 0; i < 400; i++) {
+          final q = g.oddOneOut(level);
+          final odd = WordList.categoryOf(q.answer)!;
+          final main = WordList.categoryOf(
+            q.options.firstWhere((o) => o != q.answer),
+          )!;
+          expect(WordList.couldFit(q.answer, main), isFalse);
+          for (final o in q.options) {
+            if (o != q.answer) expect(WordList.couldFit(o, odd), isFalse);
+          }
+        }
+      }
+    });
+
+    test('long words are counted in words, like short ones', () {
+      final g = WordsGenerator(random: Random(23));
+      final seen = <String>{};
+      for (var i = 0; i < 2000; i++) {
+        final m = RegExp(r'has (\w+) letters').firstMatch(g.clue(3).prompt);
+        seen.add(m!.group(1)!);
+      }
+      expect(seen.where((w) => RegExp(r'\d').hasMatch(w)), isEmpty);
+      expect(seen, contains('eleven'));
     });
   });
 
@@ -497,11 +565,23 @@ void main() {
       await tester.pump();
       expect(find.text('${expected[1].number}'), findsOneWidget);
 
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+      for (final state in [
+        AppLifecycleState.inactive,
+        AppLifecycleState.hidden,
+        AppLifecycleState.paused,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
       await tester.pump(const Duration(seconds: 30));
       expect(find.text('Paused'), findsOneWidget);
       expect(find.text('${expected[1].number}'), findsNothing);
-      tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+      for (final state in [
+        AppLifecycleState.hidden,
+        AppLifecycleState.inactive,
+        AppLifecycleState.resumed,
+      ]) {
+        tester.binding.handleAppLifecycleStateChanged(state);
+      }
       await tester.pump(const Duration(seconds: 1));
       await tester.pump();
       expect(find.text('${expected[1].number}'), findsOneWidget);
@@ -575,7 +655,7 @@ void main() {
       expect(levels, [1, 1, 1]);
     });
 
-    testWidgets('leaving the app sets the unanswered question aside', (
+    testWidgets('leaving the app keeps the unanswered question', (
       tester,
     ) async {
       final mirror = WordsGenerator(random: Random(13));
@@ -598,7 +678,7 @@ void main() {
         tester.binding.handleAppLifecycleStateChanged(state);
       }
       await tester.pump();
-      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text(first.prompt), findsOneWidget);
       for (final state in [
         AppLifecycleState.hidden,
         AppLifecycleState.inactive,
@@ -609,12 +689,11 @@ void main() {
       await tester.pump();
       await tester.pump();
 
-      // A fresh question, still the first of one; nothing recorded.
-      final second = mirror.next(1);
-      expect(find.text(second.prompt), findsOneWidget);
+      // The same question, still the first of one; nothing recorded.
+      expect(find.text(first.prompt), findsOneWidget);
       expect(find.text('1 of 1'), findsOneWidget);
       expect(result(), isNull);
-      await tester.tap(find.text(second.answer));
+      await tester.tap(find.text(first.answer));
       await tester.pump();
       await tester.tap(find.text('Finish'));
       await tester.pump();

@@ -11,6 +11,11 @@ import 'package:material_ui/material_ui.dart';
 /// When the app leaves the foreground during a task, [interruptTrial] is
 /// called: cancel timers and discard the unfinished trial. When it returns,
 /// [resumeTrial] is called: carry on from the same trial.
+///
+/// By default any state other than `resumed` counts as leaving, including
+/// `inactive`. A task can set [ignoresInactive] so that only `hidden`,
+/// `paused` and `detached` count: `inactive` alone is brief and leaves the
+/// task on screen (a system dialog, the iOS Control Centre).
 mixin TrialInterruption<T extends StatefulWidget>
     on State<T>, WidgetsBindingObserver {
   bool _interrupted = false;
@@ -21,6 +26,9 @@ mixin TrialInterruption<T extends StatefulWidget>
   void interruptTrial();
 
   void resumeTrial();
+
+  /// Whether `inactive` on its own is ignored. False unless overridden.
+  bool get ignoresInactive => false;
 
   @override
   void initState() {
@@ -41,6 +49,8 @@ mixin TrialInterruption<T extends StatefulWidget>
         _interrupted = false;
         if (trialsRunning) resumeTrial();
       }
+    } else if (state == AppLifecycleState.inactive && ignoresInactive) {
+      return;
     } else if (!_interrupted && trialsRunning) {
       _interrupted = true;
       interruptTrial();
