@@ -1,0 +1,14 @@
+# Root of the Kinfold Dart workspace. Run `flutter pub get` here once to
+# resolve every package below together.
+name: kinfold_workspace
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - apps/kinfold
+  - packages/cognikit
+
+dev_dependencies:
+  flutter_lints: ^6.0.0

@@ -1,0 +1,15 @@
+/// Short, standard cognitive tasks for Flutter, with scoring and
+/// personal-baseline trend analysis.
+///
+/// The tasks are for wellbeing and research use. They are not diagnostic
+/// instruments and have not been clinically validated in this form.
+library;
+
+export 'src/models.dart';
+export 'src/scoring.dart';
+export 'src/sequences.dart';
+export 'src/trend.dart';
+export 'src/widgets/n_back_task.dart';
+export 'src/widgets/reaction_time_task.dart';
+export 'src/widgets/stroop_task.dart';
+export 'src/widgets/task_intro.dart';

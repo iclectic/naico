@@ -1,0 +1,24 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.50.4
+          cache: true
+      - run: flutter pub get
+      - run: dart format --output=none --set-exit-if-changed apps/kinfold/lib apps/kinfold/test packages/cognikit
+      - run: flutter analyze
+      - run: flutter test
+        working-directory: packages/cognikit
+      - run: flutter test
+        working-directory: apps/kinfold

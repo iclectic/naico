@@ -1,0 +1,25 @@
+name: kinfold
+description: >-
+  Family-powered brain health: memory games built from your own family's
+  photos and stories, with gentle long-term tracking.
+publish_to: none
+version: 0.1.0+1
+resolution: workspace
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  material_ui: ^1.14.0
+  cognikit:
+    path: ../../packages/cognikit
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

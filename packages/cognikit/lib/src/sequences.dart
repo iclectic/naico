@@ -1,0 +1,92 @@
+import 'dart:math';
+import 'dart:ui' show Color;
+
+/// Builds stimulus sequences for an n-back task.
+abstract final class NBackSequence {
+  /// Whether position [index] in [sequence] matches the item [n] steps back.
+  static bool isTarget(List<int> sequence, int index, int n) =>
+      index >= n && sequence[index] == sequence[index - n];
+
+  /// Generates [length] item indices in `0..alphabetSize - 1`.
+  ///
+  /// After the first [n] items, each item is a target (a repeat of the item
+  /// [n] back) with probability [targetRate]; otherwise it is guaranteed
+  /// *not* to match, so targets occur only where intended.
+  static List<int> generate({
+    required int n,
+    required int length,
+    required Random random,
+    double targetRate = 0.3,
+    int alphabetSize = 8,
+  }) {
+    if (n < 1) throw ArgumentError.value(n, 'n', 'must be at least 1');
+    if (alphabetSize < 2) {
+      throw ArgumentError.value(alphabetSize, 'alphabetSize', 'must be >= 2');
+    }
+    final sequence = <int>[];
+    for (var i = 0; i < length; i++) {
+      if (i < n) {
+        sequence.add(random.nextInt(alphabetSize));
+      } else if (random.nextDouble() < targetRate) {
+        sequence.add(sequence[i - n]);
+      } else {
+        // Pick from the alphabet minus the n-back item.
+        final pick = random.nextInt(alphabetSize - 1);
+        sequence.add(pick >= sequence[i - n] ? pick + 1 : pick);
+      }
+    }
+    return sequence;
+  }
+}
+
+/// A named colour used by the Stroop task.
+class StroopColor {
+  const StroopColor(this.name, this.color);
+
+  final String name;
+  final Color color;
+
+  /// Red, blue, green and purple: distinct in hue and lightness. Supply your
+  /// own palette if your users include people with colour-vision deficiency.
+  static const defaults = [
+    StroopColor('RED', Color(0xFFC62828)),
+    StroopColor('BLUE', Color(0xFF1565C0)),
+    StroopColor('GREEN', Color(0xFF2E7D32)),
+    StroopColor('PURPLE', Color(0xFF6A1B9A)),
+  ];
+}
+
+/// One Stroop stimulus: a colour word drawn in an ink colour.
+class StroopStimulus {
+  const StroopStimulus({required this.word, required this.ink});
+
+  final StroopColor word;
+  final StroopColor ink;
+
+  bool get congruent => word.name == ink.name;
+}
+
+/// Builds Stroop stimulus lists.
+abstract final class StroopSequence {
+  static List<StroopStimulus> generate({
+    required int count,
+    required Random random,
+    double congruentRate = 0.5,
+    List<StroopColor> palette = StroopColor.defaults,
+  }) {
+    if (palette.length < 2) {
+      throw ArgumentError.value(palette, 'palette', 'needs 2+ colours');
+    }
+    return List.generate(count, (_) {
+      final ink = palette[random.nextInt(palette.length)];
+      if (random.nextDouble() < congruentRate) {
+        return StroopStimulus(word: ink, ink: ink);
+      }
+      final others = palette.where((c) => c.name != ink.name).toList();
+      return StroopStimulus(
+        word: others[random.nextInt(others.length)],
+        ink: ink,
+      );
+    });
+  }
+}
