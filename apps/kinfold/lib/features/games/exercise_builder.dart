@@ -12,8 +12,9 @@ import 'game_catalog.dart';
 /// Builds the widget for one exercise.
 ///
 /// [onComplete] receives the finished session; the caller saves it. Recall
-/// cards save their own session and call [onSelfSavedDone] when the person
-/// is ready to move on (by default they close their page).
+/// cards save their own session, and Quick Look may end with nothing to
+/// save; both call [onSelfSavedDone] when the person is ready to move on
+/// (by default they close their page).
 Widget buildExercise(
   BuildContext context,
   GameInfo game, {
@@ -36,6 +37,7 @@ Widget buildExercise(
     QuickLookGame.taskId => QuickLookGame(
       store: scope.store,
       onComplete: onComplete,
+      onSkip: onSelfSavedDone,
     ),
     ReactionTimeTask.taskId => ReactionTimeTask(
       onComplete: onComplete,

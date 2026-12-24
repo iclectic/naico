@@ -15,6 +15,7 @@ class QuickLookGame extends StatefulWidget {
     required this.store,
     required this.onComplete,
     this.showDebug = _developer,
+    this.onSkip,
   });
 
   static const taskId = SpeedTask.taskId;
@@ -23,6 +24,10 @@ class QuickLookGame extends StatefulWidget {
   final KeyValueStore store;
   final ValueChanged<TaskSession> onComplete;
   final bool showDebug;
+
+  /// Called from the "nothing was saved" message to move on (in a
+  /// session). Without it, the button goes back.
+  final VoidCallback? onSkip;
 
   /// The saved difficulty, or null on the first session or if unreadable.
   static SpeedStaircaseState? savedState(KeyValueStore store) {
@@ -55,7 +60,7 @@ class _QuickLookGameState extends State<QuickLookGame> {
 
   @override
   Widget build(BuildContext context) {
-    if (_endedEarly) return const _EndedEarly();
+    if (_endedEarly) return _EndedEarly(onSkip: widget.onSkip);
     final saved = QuickLookGame.savedState(widget.store);
     final task = SpeedTask(
       onComplete: widget.onComplete,
@@ -94,7 +99,9 @@ class _QuickLookGameState extends State<QuickLookGame> {
 
 /// Shown when no picture could be timed properly. Nothing is saved.
 class _EndedEarly extends StatelessWidget {
-  const _EndedEarly();
+  const _EndedEarly({this.onSkip});
+
+  final VoidCallback? onSkip;
 
   @override
   Widget build(BuildContext context) {
@@ -115,9 +122,9 @@ class _EndedEarly extends StatelessWidget {
             ),
             const SizedBox(height: 24),
             FilledButton(
-              onPressed: () => Navigator.of(context).maybePop(),
+              onPressed: onSkip ?? () => Navigator.of(context).maybePop(),
               style: FilledButton.styleFrom(minimumSize: const Size(160, 56)),
-              child: const Text('Back'),
+              child: Text(onSkip == null ? 'Back' : 'Continue'),
             ),
           ],
         ),

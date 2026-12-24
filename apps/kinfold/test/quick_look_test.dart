@@ -221,4 +221,41 @@ void main() {
     expect(find.text(SpeedTask.endedEarlyMessage), findsNothing);
     expect(progress.sessions, isEmpty);
   });
+
+  testWidgets('in a session, an untimed Quick Look moves on to the next', (
+    tester,
+  ) async {
+    var skipped = 0;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: QuickLookGame(
+            store: InMemoryStore(),
+            onComplete: (_) => fail('nothing should be saved'),
+            onSkip: () => skipped++,
+          ),
+        ),
+      ),
+    );
+    await tester.ensureVisible(find.text('Start'));
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    const frame = Duration(microseconds: 16667);
+    final centre = find.byKey(const ValueKey('speed-centre'));
+    for (var i = 0; i < 11; i++) {
+      await tester.tap(find.byKey(const ValueKey('speed-focus')));
+      await tester.pump();
+      while (centre.evaluate().isEmpty) {
+        await tester.pump(frame);
+      }
+      await tester.pump(frame * 6);
+      for (var f = 0; f < 80; f++) {
+        await tester.pump(frame);
+      }
+      await tester.pump(const Duration(seconds: 1));
+    }
+    expect(find.text(SpeedTask.endedEarlyMessage), findsOneWidget);
+    await tester.tap(find.text('Continue'));
+    expect(skipped, 1);
+  });
 }
