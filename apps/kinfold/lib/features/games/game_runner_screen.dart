@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../memory_lane/memory_lane_game.dart';
 import '../recall_cards/recall_cards_screen.dart';
+import '../speed/quick_look_game.dart';
 import '../stories/story_recall_game.dart';
 import 'game_catalog.dart';
 
@@ -38,6 +39,10 @@ class GameRunnerScreen extends StatelessWidget {
       StoryRecallGame.taskId => StoryRecallGame(
         stories: scope.stories.stories,
         memories: scope.memories.memories,
+        onComplete: finish,
+      ),
+      QuickLookGame.taskId => QuickLookGame(
+        store: scope.store,
         onComplete: finish,
       ),
       ReactionTimeTask.taskId => ReactionTimeTask(onComplete: finish),

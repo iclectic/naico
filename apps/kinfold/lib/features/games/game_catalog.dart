@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../memory_lane/memory_lane_game.dart';
 import '../recall_cards/recall_cards_screen.dart';
+import '../speed/quick_look_game.dart';
 import '../stories/story_recall_game.dart';
 
 /// How a game's sessions turn into one number for the Trends screen.
@@ -41,6 +42,7 @@ class GameInfo {
 
 String _percent(double v) => '${(v * 100).round()}%';
 String _ms(double v) => '${v.round()} ms';
+String _level(double v) => '${v.round()}';
 
 final gameCatalog = <GameInfo>[
   GameInfo(
@@ -67,6 +69,21 @@ final gameCatalog = <GameInfo>[
       score: (s) => s.accuracy,
       higherIsBetter: true,
       format: _percent,
+    ),
+  ),
+  GameInfo(
+    taskId: QuickLookGame.taskId,
+    title: 'Quick Look',
+    description:
+        'See a picture for a moment, then say what it was and where the dot '
+        'appeared.',
+    icon: Icons.visibility_rounded,
+    skill: 'Speed and attention',
+    metric: GameMetric(
+      label: 'Level reached',
+      score: quickLookLevel,
+      higherIsBetter: true,
+      format: _level,
     ),
   ),
   GameInfo(

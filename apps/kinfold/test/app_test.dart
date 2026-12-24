@@ -41,7 +41,11 @@ Future<void> openFamily(WidgetTester tester) async {
 Future<void> openGame(WidgetTester tester, String title) async {
   await tester.tap(find.widgetWithText(NavigationDestination, 'Exercises'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(title));
+  final card = find.text(title);
+  await tester.scrollUntilVisible(card, 200, scrollable: _scrollable);
+  await tester.ensureVisible(card);
+  await tester.pumpAndSettle();
+  await tester.tap(card);
   await tester.pumpAndSettle();
 }
 
