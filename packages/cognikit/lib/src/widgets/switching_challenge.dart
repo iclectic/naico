@@ -1,0 +1,249 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../challenges/rotation.dart';
+import '../challenges/switching.dart';
+import '../models.dart';
+import 'task_intro.dart';
+import 'trial_interruption.dart';
+
+/// Switching practice: a number appears in the top box or the bottom box.
+/// In the top box, say whether it is odd or even; in the bottom box,
+/// whether it is lower or higher than 5.
+///
+/// Each trial's condition is `switch` (the box changed), `repeat` (same box
+/// as before) or `start` (the first number, or the first after a pause).
+/// Its [Trial.data] holds `number` and `box` (`top` or `bottom`). Use
+/// [switchCostMs] for the extra time taken when the box changes.
+///
+/// A number not answered within [responseWindow] counts as missed. Leaving
+/// the app hides the number; it is shown again on return.
+class SwitchingChallenge extends StatefulWidget {
+  const SwitchingChallenge({
+    super.key,
+    required this.onComplete,
+    this.trialCount = 30,
+    this.random,
+    this.responseWindow = const Duration(seconds: 5),
+    this.feedbackDuration = const Duration(milliseconds: 800),
+  }) : assert(trialCount > 0, 'trialCount must be at least 1');
+
+  static const taskId = 'challenge_switching';
+
+  final ValueChanged<TaskSession> onComplete;
+  final int trialCount;
+  final Random? random;
+  final Duration responseWindow;
+
+  /// How long "Right." or "Not this time." shows before the next number.
+  final Duration feedbackDuration;
+
+  @override
+  State<SwitchingChallenge> createState() => _SwitchingChallengeState();
+}
+
+class _SwitchingChallengeState extends State<SwitchingChallenge>
+    with WidgetsBindingObserver, TrialInterruption<SwitchingChallenge> {
+  late final List<SwitchingStimulus> _stimuli = SwitchingSequence.generate(
+    count: widget.trialCount,
+    random: widget.random ?? Random(),
+  );
+  final _stopwatch = Stopwatch();
+  final _trials = <Trial>[];
+  late DateTime _startedAt;
+  bool _started = false;
+  bool _showing = false;
+  bool _afterPause = false;
+  bool _completed = false;
+  String _feedback = '';
+  Timer? _timer;
+
+  /// The rule of the number last shown. The buttons keep its labels between
+  /// numbers, so they give no early hint of the next box.
+  SwitchingRule? _shownRule;
+
+  @override
+  bool get trialsRunning => _started && !_completed;
+
+  @override
+  void interruptTrial() {
+    // The number on screen is shown again later rather than marked missed.
+    _timer?.cancel();
+    _stopwatch.stop();
+    _afterPause = true;
+    setState(() {
+      _showing = false;
+      _feedback = 'Paused';
+    });
+  }
+
+  @override
+  void resumeTrial() {
+    setState(() => _feedback = '');
+    _timer = Timer(const Duration(seconds: 1), _next);
+  }
+
+  void _start() {
+    _startedAt = DateTime.now();
+    setState(() => _started = true);
+    _show();
+  }
+
+  void _show() {
+    setState(() {
+      _showing = true;
+      _feedback = '';
+      _shownRule = _stimuli[_trials.length].rule;
+    });
+    startWhenShown(_stopwatch);
+    _timer = Timer(widget.responseWindow, () => _answer(null));
+  }
+
+  void _answer(SwitchingAnswer? answer) {
+    if (!_showing) return;
+    _timer?.cancel();
+    _stopwatch.stop();
+    final index = _trials.length;
+    final s = _stimuli[index];
+    final correct = answer == s.correctAnswer;
+    _trials.add(
+      Trial(
+        correct: correct,
+        reactionTime: answer == null ? null : _stopwatch.elapsed,
+        condition: _afterPause
+            ? SwitchingCondition.start
+            : SwitchingSequence.conditionAt(_stimuli, index),
+        data: {'number': s.number, 'box': s.inTopBox ? 'top' : 'bottom'},
+      ),
+    );
+    _afterPause = false;
+    setState(() {
+      _showing = false;
+      _feedback = correct
+          ? 'Right.'
+          : 'Not this time. It was ${s.correctLabel.toLowerCase()}.';
+    });
+    _timer = Timer(widget.feedbackDuration, _next);
+  }
+
+  void _next() {
+    if (_trials.length < widget.trialCount) {
+      _show();
+      return;
+    }
+    _completed = true;
+    widget.onComplete(
+      TaskSession(
+        taskId: SwitchingChallenge.taskId,
+        domain: CognitiveDomain.executiveFunction,
+        startedAt: _startedAt,
+        trials: _trials,
+      ),
+    );
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_started) {
+      return TaskIntro(
+        title: ChallengeKind.switching.title,
+        icon: Icons.swap_vert,
+        instructions:
+            'A number appears in one of two boxes.\n'
+            'Top box: is it odd or even?\n'
+            'Bottom box: is it lower or higher than 5?\n'
+            'Answer as quickly as you comfortably can.',
+        onStart: _start,
+      );
+    }
+    final theme = Theme.of(context);
+    final index = _trials.length.clamp(0, widget.trialCount - 1);
+    final s = _stimuli[index];
+    final rule = s.rule;
+    Widget box(SwitchingRule boxRule, String heading) {
+      final active = _showing && rule == boxRule;
+      return Expanded(
+        child: Container(
+          margin: const EdgeInsets.symmetric(vertical: 6),
+          decoration: BoxDecoration(
+            border: Border.all(
+              color: active
+                  ? theme.colorScheme.primary
+                  : theme.colorScheme.outline,
+              width: active ? 3 : 1,
+            ),
+            borderRadius: BorderRadius.circular(16),
+          ),
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(8),
+                child: Text(heading, style: theme.textTheme.titleLarge),
+              ),
+              Expanded(
+                child: Center(
+                  child: active
+                      ? Semantics(
+                          label: '${s.number}. $heading',
+                          liveRegion: true,
+                          excludeSemantics: true,
+                          child: Text(
+                            '${s.number}',
+                            style: theme.textTheme.displayLarge?.copyWith(
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
+    Widget button(SwitchingAnswer a) => Expanded(
+      child: FilledButton.tonal(
+        onPressed: _showing ? () => _answer(a) : null,
+        style: FilledButton.styleFrom(minimumSize: const Size.fromHeight(72)),
+        child: Text(
+          switchingAnswerLabel(_shownRule ?? rule, a),
+          style: theme.textTheme.headlineSmall,
+        ),
+      ),
+    );
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          TaskProgress(current: index + 1, total: widget.trialCount),
+          box(SwitchingRule.oddEven, 'Odd or even?'),
+          box(SwitchingRule.lowHigh, 'Lower or higher than 5?'),
+          SizedBox(
+            height: 40,
+            child: Center(
+              child: Text(_feedback, style: theme.textTheme.titleLarge),
+            ),
+          ),
+          Row(
+            children: [
+              button(SwitchingAnswer.left),
+              const SizedBox(width: 12),
+              button(SwitchingAnswer.right),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}

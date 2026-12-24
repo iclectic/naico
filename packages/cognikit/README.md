@@ -9,6 +9,10 @@ trend maths to make sense of them over time.
 | Stroop colour-word | `StroopTask` | Executive function (inhibition) |
 | N-back (default 1-back) | `NBackTask` | Working memory |
 | Quick look (speed and attention) | `SpeedTask` | Processing speed |
+| Everyday maths | `EverydayMathsChallenge` | Working memory |
+| Patterns | `PatternsChallenge` | Executive function |
+| Words | `WordsChallenge` | Executive function |
+| Switching | `SwitchingChallenge` | Executive function (switching) |
 
 Every task returns a `TaskSession` (trials with correctness, reaction time and
 condition) that serialises to JSON.
@@ -67,6 +71,48 @@ SpeedTask(
 
 Display times depend on the screen's refresh rate, so results from different
 devices are not directly comparable.
+
+## Rotating challenge
+
+Four short practice exercises, each about two to three minutes. Like the
+other tasks, each one returns a `TaskSession`.
+
+| Challenge | Widget | Task id |
+|---|---|---|
+| Everyday maths: change, shopping totals, splitting a bill, journey times | `EverydayMathsChallenge` | `challenge_maths` |
+| Patterns: what comes next in numbers or pictures | `PatternsChallenge` | `challenge_patterns` |
+| Words: odd one out, or the word that fits two clues | `WordsChallenge` | `challenge_words` |
+| Switching: odd or even in the top box, lower or higher than 5 in the bottom box | `SwitchingChallenge` | `challenge_switching` |
+
+- **Untimed choices**: maths, patterns and words have four options and no
+  time limit. Feedback is calm: "Right." or "Not this time. It was …".
+  The time to answer is recorded for information only.
+- **Adaptive**: two right answers in a row move up a level (of three); a
+  wrong answer moves down one (`ChallengeDifficulty`). Save the level from
+  `onLevelChanged` and pass it as `initialLevel` next time.
+- **Testable generators**: `EverydayMathsGenerator`, `PatternsGenerator` and
+  `WordsGenerator` are plain Dart and take a `Random`. The word list
+  (`WordList`) is built in, in British English.
+- **Switching**: each trial is `switch`, `repeat` or `start` (the first
+  number, or the first after a pause). `switchCostMs(session)` is the median
+  reaction time of correct switch trials minus that of correct repeat trials.
+- **Daily rotation**: `ChallengeRotation.forDate(date)` picks the day's
+  challenge from the calendar date alone. The four take turns, so any four
+  days in a row, and every week, include all of them.
+
+```dart
+final kind = ChallengeRotation.forDate(DateTime.now());
+final Widget challenge = switch (kind) {
+  ChallengeKind.maths => EverydayMathsChallenge(
+    initialLevel: savedLevel,
+    onLevelChanged: saveLevel,
+    onComplete: store,
+  ),
+  ChallengeKind.patterns => PatternsChallenge(onComplete: store),
+  ChallengeKind.words => WordsChallenge(onComplete: store),
+  ChallengeKind.switching => SwitchingChallenge(onComplete: store),
+};
+```
 
 ## Design choices
 
