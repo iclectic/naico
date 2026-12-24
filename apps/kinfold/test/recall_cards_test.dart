@@ -19,6 +19,7 @@ FamilyMemory _memory(
   String id, {
   String name = 'Amara',
   bool resting = false,
+  bool photo = true,
 }) => FamilyMemory(
   id: id,
   personName: name,
@@ -28,6 +29,7 @@ FamilyMemory _memory(
   caption: 'A sandcastle.',
   addedBy: 'Tunde',
   resting: resting,
+  imagePath: photo ? 'photo_$id.jpg' : null,
 );
 
 Story _story(String id) => Story(
@@ -42,6 +44,15 @@ Story _story(String id) => Story(
 final _today = DateTime(2026, 6, 10, 10);
 
 void main() {
+  test('memories without a photo get no who or where cards', () {
+    final ids = RecallStore.cardIdsFor([
+      _memory('m1', photo: false),
+      _memory('m2'),
+    ], const []);
+    expect(ids.where((id) => id.contains('m1')), isEmpty);
+    expect(ids.where((id) => id.contains('m2')), hasLength(2));
+  });
+
   group('FamilyMemory.resting', () {
     test('defaults to false and reads older saves without it', () {
       final json = _memory('m1').toJson()..remove('resting');

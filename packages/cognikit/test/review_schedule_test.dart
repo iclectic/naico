@@ -278,4 +278,15 @@ void main() {
       expect(card.dueDate, _day(2026, 6, 11));
     });
   });
+
+  test('due reviews are capped each day, oldest first', () {
+    const schedule = ReviewSchedule(reviewsPerDay: 3);
+    final now = DateTime(2026, 12, 24, 9);
+    final cards = [
+      for (var i = 0; i < 6; i++)
+        CardState(cardId: 'c$i', step: 0, dueDate: DateTime(2026, 12, 10 + i)),
+    ];
+    final today = schedule.pickToday(cards, now);
+    expect(today.map((c) => c.cardId), ['c0', 'c1', 'c2']);
+  });
 }

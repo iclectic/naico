@@ -7,6 +7,8 @@ import 'package:kinfold/data/family_memory.dart';
 import 'package:kinfold/data/habit_store.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/persistence.dart';
+import 'package:kinfold/data/recall_store.dart';
+import 'package:kinfold/data/photo_store.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/story.dart';
@@ -277,4 +279,68 @@ void main() {
     expect(json, contains(demoStories().first.title));
     expect(json, isNot(contains('base64')));
   });
+
+  test(
+    'Delete everything removes photos, cards, sessions and all keys',
+    () async {
+      final store = InMemoryStore({
+        'speed.staircase.v1': '{}',
+        'memories.v1.unreadable': '[oops',
+      });
+      final photos = _FakePhotos();
+      final scope = AppScope(
+        memories: MemoryRepository(store: store)
+          ..add(
+            FamilyMemory.fromJson({
+              ...demoMemories.first.toJson(),
+              'imagePath': 'photo_1.jpg',
+            }),
+          ),
+        progress: ProgressStore(store: store),
+        stories: StoryRepository(store: store, initial: demoStories()),
+        profile: Profile(store: store)..setName('Ngozi'),
+        habits: HabitStore(store: store)..plan(['move.walk']),
+        store: store,
+        recall: RecallStore(store: store)..sync(demoMemories, demoStories()),
+        child: const SizedBox(),
+      );
+      await YourDataScreen.deleteEverything(scope, photos: photos);
+      expect(photos.deleted, ['photo_1.jpg']);
+      expect(photos.deletedAll, isTrue);
+      expect(scope.recall.items, isEmpty);
+      expect(scope.stories.stories, isEmpty);
+      expect(store.read('speed.staircase.v1'), isNull);
+      expect(store.read('memories.v1.unreadable'), isNull);
+      expect(store.read('recall.v1'), isNull);
+    },
+  );
+
+  test('a plan card from last week still updates its own week', () {
+    final habits = HabitStore()..plan(['move.walk'], now: now);
+    // Monday morning: the card from last week is still on screen.
+    habits.markDone('move.walk', weekStart: monday);
+    final nextMonday = DateTime(2026, 12, 28, 8);
+    expect(habits.lastWeek(now: nextMonday).single.timesDone, 1);
+  });
+
+  test('exercises leave out resting photos', () {
+    final repo = MemoryRepository(initial: demoMemories);
+    repo.setResting(demoMemories.first.id, resting: true);
+    expect(
+      repo.active.map((m) => m.id),
+      isNot(contains(demoMemories.first.id)),
+    );
+    expect(repo.active, hasLength(demoMemories.length - 1));
+  });
+}
+
+class _FakePhotos extends PhotoStore {
+  final deleted = <String?>[];
+  var deletedAll = false;
+
+  @override
+  Future<void> delete(String? saved) async => deleted.add(saved);
+
+  @override
+  Future<void> deleteAll() async => deletedAll = true;
 }

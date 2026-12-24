@@ -76,7 +76,11 @@ class RecallStore extends PersistedList<CardState> {
     Iterable<FamilyMemory> memories,
     Iterable<Story> stories,
   ) {
-    final active = memories.where((m) => !m.resting).toList();
+    // "Who is this?" and "Where was this taken?" need the photo itself.
+    final active = [
+      for (final m in memories)
+        if (!m.resting && (m.imagePath?.isNotEmpty ?? false)) m,
+    ];
     String id(bool story, String source, RecallCardKind kind) =>
         RecallCardRef(fromStory: story, sourceId: source, kind: kind).cardId;
     return [

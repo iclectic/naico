@@ -41,7 +41,8 @@ class _MemoryLaneGameState extends State<MemoryLaneGame> {
     questions: _questions,
     onComplete: widget.onComplete,
     emptyMessage:
-        'Ask a family member to add a memory in the Family tab to start '
+        'Ask a family member to add a memory in Family photos and stories, '
+        'under Exercises, to start '
         'playing Memory Lane.',
     headerBuilder: (context, q) => MemoryPhoto(memory: q.source),
     revealBuilder: (context, q, correct) => RevealCard(

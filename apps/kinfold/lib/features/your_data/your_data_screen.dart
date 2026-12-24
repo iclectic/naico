@@ -28,7 +28,20 @@ class YourDataScreen extends StatelessWidget {
       'sessions': [for (final s in scope.progress.sessions) s.toJson()],
       'weeklyPlans': [for (final h in scope.habits.items) h.toJson()],
       'recallCards': [for (final c in scope.recall.items) c.toJson()],
+      'preferences': scope.profile.preferences.toJson(),
+      'quickLookDifficulty': _decodeOrNull(
+        scope.store.read('speed.staircase.v1'),
+      ),
     });
+  }
+
+  static Object? _decodeOrNull(String? raw) {
+    if (raw == null) return null;
+    try {
+      return jsonDecode(raw);
+    } on FormatException {
+      return raw;
+    }
   }
 
   /// Deletes every memory, photo, story, result, plan and the name.
@@ -40,6 +53,7 @@ class YourDataScreen extends StatelessWidget {
     for (final m in scope.memories.memories) {
       await photoStore.delete(m.imagePath);
     }
+    await photoStore.deleteAll();
     scope.memories.clear();
     scope.stories.clear();
     scope.progress.clear();

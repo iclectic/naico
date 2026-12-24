@@ -109,7 +109,8 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     ScaffoldMessenger.maybeOf(context)?.showSnackBar(
       const SnackBar(
         content: Text(
-          'This photo is resting. You can use it again from the Family tab.',
+          'This photo is resting. You can use it again from Family photos '
+          'and stories, under Exercises.',
         ),
       ),
     );
@@ -311,7 +312,7 @@ class _EndMessage extends StatelessWidget {
             FilledButton(
               style: _bigButton,
               onPressed: () => Navigator.of(context).maybePop(),
-              child: const Text('Back to Today'),
+              child: const Text('Back'),
             ),
           ],
         ),

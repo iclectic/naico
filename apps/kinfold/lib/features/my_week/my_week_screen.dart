@@ -5,11 +5,26 @@ import '../../content/habit_suggestions.dart';
 import '../../data/habit_store.dart';
 
 /// The weekly plan: a few real-world actions, ticked off as they happen.
-class MyWeekScreen extends StatelessWidget {
+class MyWeekScreen extends StatefulWidget {
   const MyWeekScreen({super.key});
 
   @override
+  State<MyWeekScreen> createState() => _MyWeekScreenState();
+}
+
+class _MyWeekScreenState extends State<MyWeekScreen> {
+  /// Rebuilds when the app comes back, so a new week shows its own plan.
+  late final _lifecycle = AppLifecycleListener(onResume: () => setState(() {}));
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    _lifecycle; // Created on first build.
     final habits = AppScope.of(context).habits;
     return ListenableBuilder(
       listenable: habits,
@@ -80,7 +95,10 @@ class _WeekPlan extends StatelessWidget {
                           style: FilledButton.styleFrom(
                             minimumSize: const Size(48, 52),
                           ),
-                          onPressed: () => habits.markDone(h.habitId),
+                          onPressed: () => habits.markDone(
+                            h.habitId,
+                            weekStart: h.weekStart,
+                          ),
                           icon: const Icon(Icons.check_rounded),
                           label: const Text('I did this'),
                         ),
@@ -89,7 +107,8 @@ class _WeekPlan extends StatelessWidget {
                           style: TextButton.styleFrom(
                             minimumSize: const Size(48, 52),
                           ),
-                          onPressed: () => habits.undo(h.habitId),
+                          onPressed: () =>
+                              habits.undo(h.habitId, weekStart: h.weekStart),
                           child: const Text('Undo'),
                         ),
                     ],

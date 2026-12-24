@@ -81,13 +81,16 @@ class HabitStore extends PersistedList<PlannedHabit> {
     ]);
   }
 
-  void markDone(String habitId, {DateTime? now}) =>
-      _adjust(habitId, 1, now: now);
+  /// Counts one more time for [habitId]. [weekStart] picks the week, so a
+  /// card still on screen after midnight on Sunday updates its own week.
+  void markDone(String habitId, {DateTime? now, DateTime? weekStart}) =>
+      _adjust(habitId, 1, now: now, weekStart: weekStart);
 
-  void undo(String habitId, {DateTime? now}) => _adjust(habitId, -1, now: now);
+  void undo(String habitId, {DateTime? now, DateTime? weekStart}) =>
+      _adjust(habitId, -1, now: now, weekStart: weekStart);
 
-  void _adjust(String habitId, int by, {DateTime? now}) {
-    final start = weekStartOf(now ?? DateTime.now());
+  void _adjust(String habitId, int by, {DateTime? now, DateTime? weekStart}) {
+    final start = weekStart ?? weekStartOf(now ?? DateTime.now());
     final current = weekOf(start).where((h) => h.habitId == habitId);
     if (current.isEmpty) return;
     final h = current.first;

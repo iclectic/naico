@@ -35,12 +35,12 @@ class GameRunnerScreen extends StatelessWidget {
 
     final Widget body = switch (game.taskId) {
       MemoryLaneGame.taskId => MemoryLaneGame(
-        memories: scope.memories.memories,
+        memories: scope.memories.active,
         onComplete: finish,
       ),
       StoryRecallGame.taskId => StoryRecallGame(
         stories: scope.stories.stories,
-        memories: scope.memories.memories,
+        memories: scope.memories.active,
         onComplete: finish,
       ),
       QuickLookGame.taskId => QuickLookGame(
@@ -110,7 +110,7 @@ class _ResultScreen extends StatelessWidget {
               const SizedBox(height: 32),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Back to Today'),
+                child: const Text('Back'),
               ),
             ],
           ),

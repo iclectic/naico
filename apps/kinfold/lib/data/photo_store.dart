@@ -78,6 +78,35 @@ class PhotoStore {
     return fileName;
   }
 
+  /// Deletes every photo file Kinfold has kept, including copies no memory
+  /// refers to any more, and the photo picker's temporary copies. Never
+  /// throws.
+  Future<void> deleteAll() async {
+    // No folders are known on the web, or before [init] (as in tests).
+    if (kIsWeb || documentsPath == null) return;
+    final folders = <String?>[documentsPath];
+    try {
+      folders.add((await getTemporaryDirectory()).path);
+    } on Object catch (error) {
+      debugPrint('Could not find the temporary folder: $error');
+    }
+    for (final path in folders.nonNulls) {
+      try {
+        final dir = Directory(path);
+        if (!dir.existsSync()) continue;
+        for (final f in dir.listSync().whereType<File>()) {
+          final name = f.uri.pathSegments.last;
+          final isPhoto =
+              name.startsWith('photo_') ||
+              (path != documentsPath && name.startsWith('image_picker'));
+          if (isPhoto) await f.delete();
+        }
+      } on Object catch (error) {
+        debugPrint('Could not delete photos in $path: $error');
+      }
+    }
+  }
+
   /// Deletes the app's copy of a photo. Never throws: a photo that cannot be
   /// deleted only wastes a little space.
   Future<void> delete(String? saved) async {

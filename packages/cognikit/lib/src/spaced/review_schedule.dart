@@ -22,7 +22,9 @@ class ReviewSchedule {
   const ReviewSchedule({
     this.intervalDays = defaultIntervalDays,
     this.newCardsPerDay = defaultNewCardsPerDay,
-  }) : assert(newCardsPerDay >= 0);
+    this.reviewsPerDay = defaultReviewsPerDay,
+  }) : assert(newCardsPerDay >= 0),
+       assert(reviewsPerDay > 0);
 
   /// Days until the next review, by step: after the first try the card
   /// comes back in 1 day, then 3, 7, 14, 30 and then every 60 days.
@@ -31,9 +33,14 @@ class ReviewSchedule {
   /// At most this many cards are seen for the first time each day.
   static const defaultNewCardsPerDay = 5;
 
+  /// At most this many due reviews are shown in one day, oldest first, so a
+  /// long break never ends in a pile of cards. The rest wait for later days.
+  static const defaultReviewsPerDay = 20;
+
   /// Must not be empty.
   final List<int> intervalDays;
   final int newCardsPerDay;
+  final int reviewsPerDay;
 
   int get lastStep => intervalDays.length - 1;
 
@@ -98,7 +105,7 @@ class ReviewSchedule {
     final startedToday = cards.where((c) => c.firstSeen == today).length;
     final room = limit - startedToday;
     return [
-      ...due(cards, now),
+      ...due(cards, now).take(reviewsPerDay),
       if (room > 0) ...cards.where((c) => c.isNew).take(room),
     ];
   }
