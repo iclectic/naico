@@ -278,6 +278,8 @@ void main() {
     expect(json, contains('move.walk'));
     expect(json, contains(demoStories().first.title));
     expect(json, isNot(contains('base64')));
+    expect(json, contains('"challenge_maths": 1'));
+    expect(json, contains('"reduceMotion"'));
   });
 
   test(
