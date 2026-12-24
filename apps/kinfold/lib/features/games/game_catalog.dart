@@ -1,0 +1,96 @@
+import 'package:cognikit/cognikit.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../memory_lane/memory_lane_game.dart';
+
+/// How a game's sessions turn into one number for the Trends screen.
+class GameMetric {
+  const GameMetric({
+    required this.label,
+    required this.score,
+    required this.higherIsBetter,
+    required this.format,
+  });
+
+  final String label;
+  final double? Function(TaskSession) score;
+  final bool higherIsBetter;
+  final String Function(double) format;
+}
+
+/// Everything the app knows about one game.
+class GameInfo {
+  const GameInfo({
+    required this.taskId,
+    required this.title,
+    required this.description,
+    required this.icon,
+    required this.skill,
+    required this.metric,
+  });
+
+  final String taskId;
+  final String title;
+  final String description;
+  final IconData icon;
+  final String skill;
+  final GameMetric metric;
+}
+
+String _percent(double v) => '${(v * 100).round()}%';
+String _ms(double v) => '${v.round()} ms';
+
+final gameCatalog = <GameInfo>[
+  GameInfo(
+    taskId: MemoryLaneGame.taskId,
+    title: 'Memory Lane',
+    description: 'Who, where and when: questions about your family photos.',
+    icon: Icons.photo_album_rounded,
+    skill: 'Memory',
+    metric: GameMetric(
+      label: 'Answers remembered',
+      score: (s) => s.accuracy,
+      higherIsBetter: true,
+      format: _percent,
+    ),
+  ),
+  GameInfo(
+    taskId: ReactionTimeTask.taskId,
+    title: 'Quick Reactions',
+    description: 'Tap as soon as the circle appears.',
+    icon: Icons.touch_app_rounded,
+    skill: 'Speed',
+    metric: GameMetric(
+      label: 'Typical reaction time',
+      score: medianReactionTimeMs,
+      higherIsBetter: false,
+      format: _ms,
+    ),
+  ),
+  GameInfo(
+    taskId: StroopTask.taskId,
+    title: 'Colour Words',
+    description: 'Name the ink colour, not the word.',
+    icon: Icons.palette_rounded,
+    skill: 'Focus',
+    metric: GameMetric(
+      label: 'Speed and accuracy combined',
+      score: inverseEfficiencyMs,
+      higherIsBetter: false,
+      format: _ms,
+    ),
+  ),
+  GameInfo(
+    taskId: NBackTask.taskId,
+    title: 'Remember the Letter',
+    description: 'Spot when a letter repeats.',
+    icon: Icons.abc_rounded,
+    skill: 'Working memory',
+    metric: GameMetric(
+      label: 'Correct judgements',
+      score: (s) => s.accuracy,
+      higherIsBetter: true,
+      format: _percent,
+    ),
+  ),
+];

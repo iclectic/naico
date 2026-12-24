@@ -1,0 +1,165 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../models.dart';
+import 'task_intro.dart';
+
+/// Simple reaction time: tap anywhere as soon as the circle appears.
+///
+/// Measures processing speed. The whole screen is the tap target, so it works
+/// for people with limited dexterity.
+class ReactionTimeTask extends StatefulWidget {
+  const ReactionTimeTask({
+    super.key,
+    required this.onComplete,
+    this.trialCount = 8,
+    this.random,
+    this.responseWindow = const Duration(seconds: 3),
+  });
+
+  static const taskId = 'reaction_time';
+
+  final ValueChanged<TaskSession> onComplete;
+  final int trialCount;
+  final Random? random;
+  final Duration responseWindow;
+
+  @override
+  State<ReactionTimeTask> createState() => _ReactionTimeTaskState();
+}
+
+enum _Phase { intro, waiting, go, feedback }
+
+class _ReactionTimeTaskState extends State<ReactionTimeTask> {
+  late final Random _random = widget.random ?? Random();
+  final _stopwatch = Stopwatch();
+  final _trials = <Trial>[];
+  late DateTime _startedAt;
+  _Phase _phase = _Phase.intro;
+  String _feedback = '';
+  Timer? _timer;
+
+  void _start() {
+    _startedAt = DateTime.now();
+    _startTrial();
+  }
+
+  void _startTrial() {
+    setState(() => _phase = _Phase.waiting);
+    final delay = Duration(milliseconds: 1500 + _random.nextInt(2000));
+    _timer = Timer(delay, () {
+      setState(() => _phase = _Phase.go);
+      _stopwatch
+        ..reset()
+        ..start();
+      _timer = Timer(widget.responseWindow, () {
+        _record(const Trial(correct: false), 'Missed that one. Ready?');
+      });
+    });
+  }
+
+  void _onTap() {
+    switch (_phase) {
+      case _Phase.waiting:
+        _timer?.cancel();
+        _record(
+          const Trial(correct: false, condition: 'false_start'),
+          'A little early. Wait for the circle.',
+        );
+      case _Phase.go:
+        _timer?.cancel();
+        _stopwatch.stop();
+        final rt = _stopwatch.elapsed;
+        _record(
+          Trial(correct: true, reactionTime: rt),
+          '${rt.inMilliseconds} ms',
+        );
+      case _Phase.intro || _Phase.feedback:
+        break;
+    }
+  }
+
+  void _record(Trial trial, String feedback) {
+    _trials.add(trial);
+    setState(() {
+      _phase = _Phase.feedback;
+      _feedback = feedback;
+    });
+    _timer = Timer(const Duration(milliseconds: 1000), () {
+      if (_trials.length >= widget.trialCount) {
+        widget.onComplete(
+          TaskSession(
+            taskId: ReactionTimeTask.taskId,
+            domain: CognitiveDomain.processingSpeed,
+            startedAt: _startedAt,
+            trials: _trials,
+          ),
+        );
+      } else {
+        _startTrial();
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_phase == _Phase.intro) {
+      return TaskIntro(
+        title: 'Quick Reactions',
+        icon: Icons.touch_app,
+        instructions:
+            'A circle will appear. Tap anywhere on the screen '
+            'as soon as you see it.',
+        onStart: _start,
+      );
+    }
+    final theme = Theme.of(context);
+    return GestureDetector(
+      behavior: HitTestBehavior.opaque,
+      onTapDown: (_) => _onTap(),
+      child: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: TaskProgress(
+              current: (_trials.length + 1).clamp(1, widget.trialCount),
+              total: widget.trialCount,
+            ),
+          ),
+          Expanded(
+            child: Center(
+              child: switch (_phase) {
+                _Phase.go => Semantics(
+                  label: 'Tap now',
+                  liveRegion: true,
+                  child: Container(
+                    width: 200,
+                    height: 200,
+                    decoration: BoxDecoration(
+                      color: theme.colorScheme.primary,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                ),
+                _Phase.feedback => Text(
+                  _feedback,
+                  style: theme.textTheme.headlineSmall,
+                  textAlign: TextAlign.center,
+                ),
+                _ => Text('Wait for it…', style: theme.textTheme.headlineSmall),
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

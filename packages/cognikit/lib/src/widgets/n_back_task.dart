@@ -1,0 +1,179 @@
+import 'dart:async';
+import 'dart:math';
+
+import 'package:material_ui/material_ui.dart';
+
+import '../models.dart';
+import '../sequences.dart';
+import 'task_intro.dart';
+
+/// N-back: tap "Same" when the letter matches the one [n] steps earlier.
+///
+/// Measures working memory. The default 1-back suits older adults; raise [n]
+/// for a harder version.
+class NBackTask extends StatefulWidget {
+  const NBackTask({
+    super.key,
+    required this.onComplete,
+    this.n = 1,
+    this.length = 20,
+    this.random,
+    this.stimulusDuration = const Duration(milliseconds: 2000),
+    this.gapDuration = const Duration(milliseconds: 500),
+  });
+
+  static const taskId = 'n_back';
+  static const letters = ['A', 'B', 'C', 'D', 'E', 'H', 'K', 'M'];
+
+  final ValueChanged<TaskSession> onComplete;
+  final int n;
+  final int length;
+  final Random? random;
+  final Duration stimulusDuration;
+  final Duration gapDuration;
+
+  @override
+  State<NBackTask> createState() => _NBackTaskState();
+}
+
+class _NBackTaskState extends State<NBackTask> {
+  late final List<int> _sequence = NBackSequence.generate(
+    n: widget.n,
+    length: widget.length,
+    random: widget.random ?? Random(),
+    alphabetSize: NBackTask.letters.length,
+  );
+  final _stopwatch = Stopwatch();
+  final _trials = <Trial>[];
+  late DateTime _startedAt;
+  bool _started = false;
+  int _index = -1;
+  bool _visible = false;
+  Duration? _response;
+  Timer? _timer;
+
+  void _start() {
+    _startedAt = DateTime.now();
+    setState(() => _started = true);
+    _advance();
+  }
+
+  void _advance() {
+    _index++;
+    if (_index >= _sequence.length) {
+      widget.onComplete(
+        TaskSession(
+          taskId: NBackTask.taskId,
+          domain: CognitiveDomain.workingMemory,
+          startedAt: _startedAt,
+          trials: _trials,
+        ),
+      );
+      return;
+    }
+    setState(() {
+      _visible = true;
+      _response = null;
+    });
+    _stopwatch
+      ..reset()
+      ..start();
+    _timer = Timer(widget.stimulusDuration, _endStimulus);
+  }
+
+  void _endStimulus() {
+    _stopwatch.stop();
+    // The first n letters have nothing to compare against, so are not scored.
+    if (_index >= widget.n) {
+      final target = NBackSequence.isTarget(_sequence, _index, widget.n);
+      final responded = _response != null;
+      _trials.add(
+        Trial(
+          // Hit or correct rejection.
+          correct: target == responded,
+          reactionTime: _response,
+          condition: target ? 'target' : 'nontarget',
+        ),
+      );
+    }
+    setState(() => _visible = false);
+    _timer = Timer(widget.gapDuration, _advance);
+  }
+
+  void _onSame() {
+    if (!_visible || _response != null || _index < widget.n) return;
+    setState(() => _response = _stopwatch.elapsed);
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (!_started) {
+      final steps = widget.n == 1
+          ? 'the one just before it'
+          : 'the one '
+                '${widget.n} letters back';
+      return TaskIntro(
+        title: 'Remember the Letter',
+        icon: Icons.abc,
+        instructions:
+            'Letters will appear one at a time. Tap "Same" when a '
+            'letter is the same as $steps.',
+        onStart: _start,
+      );
+    }
+    final theme = Theme.of(context);
+    final scoredTotal = widget.length - widget.n;
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          TaskProgress(
+            current: (_index + 1).clamp(1, widget.length),
+            total: widget.length,
+          ),
+          Expanded(
+            child: Center(
+              child: _visible && _index < _sequence.length
+                  ? Semantics(
+                      liveRegion: true,
+                      child: Text(
+                        NBackTask.letters[_sequence[_index]],
+                        style: theme.textTheme.displayLarge?.copyWith(
+                          fontSize: 120,
+                        ),
+                      ),
+                    )
+                  : const SizedBox.shrink(),
+            ),
+          ),
+          FilledButton(
+            onPressed: _visible && _index >= widget.n ? _onSame : null,
+            style: FilledButton.styleFrom(
+              minimumSize: const Size.fromHeight(80),
+              backgroundColor: _response != null
+                  ? theme.colorScheme.tertiary
+                  : null,
+            ),
+            child: Text(
+              _response != null ? 'Got it' : 'Same',
+              style: theme.textTheme.headlineSmall?.copyWith(
+                color: theme.colorScheme.onPrimary,
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            '$scoredTotal letters to judge',
+            style: theme.textTheme.bodyMedium,
+          ),
+        ],
+      ),
+    );
+  }
+}
