@@ -1,41 +1,166 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Designed for older eyes and hands: larger type, strong contrast and big
-/// touch targets (at least 56 dp, above the 48 dp guideline).
-ThemeData kinfoldTheme(Brightness brightness) {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: const Color(0xFF2E6B5E), // deep, calm green
+/// The smallest text size used anywhere, in logical pixels, before the
+/// player's own text size setting is applied.
+const kMinFontSize = 18.0;
+
+/// The colours, built for at least 7:1 contrast (WCAG AAA) between every
+/// text colour and the background it sits on. See accessibility_test.dart.
+///
+/// Uses Material's high-contrast tones for text and accents, with the
+/// standard (lighter) container tones so cards stay calm rather than heavy.
+/// Both still give at least 7:1.
+ColorScheme kinfoldColorScheme(Brightness brightness) {
+  const seed = Color(0xFF2E6B5E); // deep, calm green
+  final high = ColorScheme.fromSeed(
+    seedColor: seed,
+    brightness: brightness,
+    contrastLevel: 1,
+  );
+  final standard = ColorScheme.fromSeed(
+    seedColor: seed,
     brightness: brightness,
   );
+  return high.copyWith(
+    primaryContainer: standard.primaryContainer,
+    onPrimaryContainer: standard.onPrimaryContainer,
+    secondaryContainer: standard.secondaryContainer,
+    onSecondaryContainer: standard.onSecondaryContainer,
+    tertiaryContainer: standard.tertiaryContainer,
+    onTertiaryContainer: standard.onTertiaryContainer,
+  );
+}
+
+/// Designed for older eyes and hands: large type (18 pt at the smallest),
+/// strong contrast and big touch targets (at least 56 dp, above the 48 dp
+/// guideline).
+///
+/// With [reduceMotion], pages change without sliding and buttons show no
+/// ripple.
+ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
+  final scheme = kinfoldColorScheme(brightness);
   final base = ThemeData(colorScheme: scheme, useMaterial3: true);
   const bigTarget = Size(64, 56);
 
+  // Material's type scale, resized so nothing is below 18 pt. The base text
+  // theme has colours but no sizes yet, so merge in the sized scale first.
+  final t = base.typography.englishLike.merge(base.textTheme);
+  TextStyle? size(TextStyle? s, double px) => s?.copyWith(fontSize: px);
+  final textTheme = t
+      .copyWith(
+        displayLarge: size(t.displayLarge, 57),
+        displayMedium: size(t.displayMedium, 48),
+        displaySmall: size(t.displaySmall, 40),
+        headlineLarge: size(t.headlineLarge, 34),
+        headlineMedium: size(t.headlineMedium, 30),
+        headlineSmall: size(t.headlineSmall, 27),
+        titleLarge: size(t.titleLarge, 24),
+        titleMedium: size(t.titleMedium, 21),
+        titleSmall: size(t.titleSmall, 20),
+        bodyLarge: size(t.bodyLarge, 20),
+        bodyMedium: size(t.bodyMedium, 19),
+        bodySmall: size(t.bodySmall, kMinFontSize),
+        labelLarge: size(t.labelLarge, 20),
+        labelMedium: size(t.labelMedium, kMinFontSize),
+        labelSmall: size(t.labelSmall, kMinFontSize),
+      )
+      .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
+
+  // Disabled buttons keep readable labels (the Material default fades them
+  // to 38%, far below 7:1); the background shows they cannot be pressed.
+  final disabledText = scheme.onSurfaceVariant;
+  final disabledFill = scheme.surfaceContainerHighest;
+
   return base.copyWith(
-    // The base text theme has colours but no sizes yet; merge in the
-    // Material type scale so it can be enlarged.
-    textTheme: base.typography.englishLike
-        .merge(base.textTheme)
-        .apply(
-          fontSizeFactor: 1.15,
-          bodyColor: scheme.onSurface,
-          displayColor: scheme.onSurface,
-        ),
-    visualDensity: VisualDensity.comfortable,
+    textTheme: textTheme,
+    visualDensity: VisualDensity.standard,
+    materialTapTargetSize: MaterialTapTargetSize.padded,
+    splashFactory: reduceMotion ? NoSplash.splashFactory : null,
+    pageTransitionsTheme: reduceMotion
+        ? PageTransitionsTheme(
+            builders: {
+              for (final p in TargetPlatform.values)
+                p: const _NoTransitionBuilder(),
+            },
+          )
+        : null,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         minimumSize: bigTarget,
-        textStyle: const TextStyle(fontSize: 20, fontWeight: FontWeight.w600),
+        textStyle: textTheme.labelLarge?.copyWith(
+          fontSize: 21,
+          fontWeight: FontWeight.w600,
+        ),
+        disabledForegroundColor: disabledText,
+        disabledBackgroundColor: disabledFill,
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-      style: OutlinedButton.styleFrom(minimumSize: bigTarget),
+      style: OutlinedButton.styleFrom(
+        minimumSize: bigTarget,
+        textStyle: textTheme.labelLarge,
+        disabledForegroundColor: disabledText,
+        disabledIconColor: disabledText,
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        minimumSize: const Size(48, 48),
+        textStyle: textTheme.labelLarge,
+        disabledForegroundColor: disabledText,
+      ),
+    ),
+    floatingActionButtonTheme: FloatingActionButtonThemeData(
+      extendedTextStyle: textTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+    ),
+    chipTheme: ChipThemeData(labelStyle: textTheme.labelLarge),
+    listTileTheme: ListTileThemeData(
+      titleTextStyle: textTheme.titleMedium,
+      subtitleTextStyle: textTheme.bodyLarge?.copyWith(
+        color: scheme.onSurfaceVariant,
+      ),
+    ),
+    // Floating labels are drawn at 75% of this size: 24 keeps them at 18.
+    inputDecorationTheme: InputDecorationTheme(
+      labelStyle: textTheme.bodyLarge?.copyWith(fontSize: 24),
+      hintStyle: textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+      helperStyle: textTheme.bodySmall,
+      errorStyle: textTheme.bodySmall?.copyWith(color: scheme.error),
+      counterStyle: textTheme.bodySmall,
+    ),
+    snackBarTheme: SnackBarThemeData(
+      contentTextStyle: textTheme.bodyLarge?.copyWith(
+        color: scheme.onInverseSurface,
+      ),
+    ),
+    tooltipTheme: TooltipThemeData(
+      textStyle: textTheme.bodySmall?.copyWith(color: scheme.onInverseSurface),
     ),
     cardTheme: const CardThemeData(elevation: 0),
     navigationBarTheme: NavigationBarThemeData(
-      height: 76,
+      height: 80,
       labelTextStyle: WidgetStateProperty.all(
-        const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+        textTheme.labelLarge?.copyWith(
+          fontSize: kMinFontSize,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     ),
   );
+}
+
+/// Shows the new page straight away, with no slide or fade.
+class _NoTransitionBuilder extends PageTransitionsBuilder {
+  const _NoTransitionBuilder();
+
+  @override
+  Widget buildTransitions<T>(
+    PageRoute<T> route,
+    BuildContext context,
+    Animation<double> animation,
+    Animation<double> secondaryAnimation,
+    Widget child,
+  ) => child;
 }

@@ -92,18 +92,28 @@ class GameCard extends StatelessWidget {
                         color: theme.colorScheme.primary,
                       ),
                     ),
+                    if (playedToday) ...[
+                      const SizedBox(height: 4),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.check_circle_rounded,
+                            size: 28,
+                            color: theme.colorScheme.primary,
+                          ),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              'Played today',
+                              style: theme.textTheme.labelLarge,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),
-              if (playedToday)
-                Semantics(
-                  label: 'Played today',
-                  child: Icon(
-                    Icons.check_circle_rounded,
-                    size: 32,
-                    color: theme.colorScheme.primary,
-                  ),
-                ),
             ],
           ),
         ),
