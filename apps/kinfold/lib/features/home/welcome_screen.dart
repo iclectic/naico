@@ -11,7 +11,7 @@ import '../settings/settings_scope.dart';
 ///
 /// Name, text size, what to practise, which days suit, glasses and hearing,
 /// then an optional practice. Everything after the name can be skipped, and
-/// nothing is final: Settings and My week can change it later. The name is
+/// nothing is final: Settings, under Your plan, can change it later. The name is
 /// saved last, so leaving part-way starts set-up again next time.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
@@ -25,6 +25,9 @@ enum _Step { name, textSize, goals, days, sightAndHearing, practice }
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final _name = TextEditingController();
   String? _error;
+
+  /// Shown after trying to untick the last day.
+  bool _keepADay = false;
   var _step = _Step.name;
   var _prefs = const Preferences();
 
@@ -77,45 +80,52 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final last = _step == _Step.values.last;
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 520),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (_step != _Step.name)
-                    Text(
-                      'Step ${_step.index + 1} of ${_Step.values.length}',
-                      style: theme.textTheme.bodyLarge,
-                    ),
-                  ..._content(theme),
-                  const SizedBox(height: 24),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      minimumSize: const Size(48, 56),
-                    ),
-                    onPressed: _next,
-                    child: Text(switch (_step) {
-                      _Step.name => 'Let\'s begin',
-                      _ when last => 'Start using Kinfold',
-                      _ => 'Next',
-                    }),
-                  ),
-                  if (_step != _Step.name) ...[
-                    const SizedBox(height: 8),
-                    TextButton(
-                      style: TextButton.styleFrom(
-                        minimumSize: const Size(48, 52),
+    // The phone's back button goes to the previous step, not out of the app.
+    return PopScope(
+      canPop: _step == _Step.name,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _back();
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Center(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.all(24),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 520),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (_step != _Step.name)
+                      Text(
+                        'Step ${_step.index + 1} of ${_Step.values.length}',
+                        style: theme.textTheme.bodyLarge,
                       ),
-                      onPressed: _back,
-                      child: const Text('Back'),
+                    ..._content(theme),
+                    const SizedBox(height: 24),
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        minimumSize: const Size(48, 56),
+                      ),
+                      onPressed: _next,
+                      child: Text(switch (_step) {
+                        _Step.name => 'Let\'s begin',
+                        _ when last => 'Start using Kinfold',
+                        _ => 'Next',
+                      }),
                     ),
+                    if (_step != _Step.name) ...[
+                      const SizedBox(height: 8),
+                      TextButton(
+                        style: TextButton.styleFrom(
+                          minimumSize: const Size(48, 52),
+                        ),
+                        onPressed: _back,
+                        child: const Text('Back'),
+                      ),
+                    ],
                   ],
-                ],
+                ),
               ),
             ),
           ),
@@ -139,24 +149,30 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       required VoidCallback onTap,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 8),
-      child: selected
-          ? FilledButton.tonalIcon(
-              style: FilledButton.styleFrom(
-                minimumSize: const Size(48, 56),
-                alignment: Alignment.centerLeft,
-              ),
-              onPressed: onTap,
-              icon: const Icon(Icons.check_rounded),
-              label: Text(label),
-            )
-          : OutlinedButton(
-              style: OutlinedButton.styleFrom(
-                minimumSize: const Size(48, 56),
-                alignment: Alignment.centerLeft,
-              ),
-              onPressed: onTap,
-              child: Text(label),
-            ),
+      // Screen readers say "selected" as well as showing the tick.
+      child: MergeSemantics(
+        child: Semantics(
+          selected: selected,
+          child: selected
+              ? FilledButton.tonalIcon(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 56),
+                    alignment: Alignment.centerLeft,
+                  ),
+                  onPressed: onTap,
+                  icon: const Icon(Icons.check_rounded),
+                  label: Text(label),
+                )
+              : OutlinedButton(
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size(48, 56),
+                    alignment: Alignment.centerLeft,
+                  ),
+                  onPressed: onTap,
+                  child: Text(label),
+                ),
+        ),
+      ),
     );
 
     switch (_step) {
@@ -273,12 +289,21 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               onTap: () => setState(() {
                 final days = {..._prefs.days};
                 days.contains(d) ? days.remove(d) : days.add(d);
+                _keepADay = days.isEmpty;
                 if (days.isNotEmpty) _prefs = _prefs.copyWith(days: days);
               }),
             ),
+          if (_keepADay)
+            Semantics(
+              liveRegion: true,
+              child: body('Choose at least one day.'),
+            ),
           const SizedBox(height: 12),
-          Text('What time of day?', style: theme.textTheme.titleLarge),
-          const SizedBox(height: 8),
+          Text(
+            'What time of day suits you?',
+            style: theme.textTheme.titleLarge,
+          ),
+          body('Kinfold does not send reminders yet.'),
           for (final t in TimeOfDayChoice.values)
             choice(
               label: t.label,
@@ -290,7 +315,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
       case _Step.sightAndHearing:
         return [
           heading('Glasses and hearing'),
-          body('Optional. This helps Kinfold give you useful tips.'),
+          body('Optional. You can change this later in Settings.'),
           Text(
             'Do you use glasses for reading?',
             style: theme.textTheme.titleLarge,

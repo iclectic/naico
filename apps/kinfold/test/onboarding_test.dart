@@ -190,4 +190,61 @@ void main() {
     );
     expect(find.text('Choose a few things to do this week.'), findsOneWidget);
   });
+
+  testWidgets('the phone\'s back button steps back through set-up', (
+    tester,
+  ) async {
+    await pumpSetUp(tester, profile: Profile());
+    await tester.enterText(find.byType(TextField), 'Ada');
+    await tapVisible(tester, 'Let\'s begin');
+    await tapVisible(tester, 'Next');
+    expect(find.text('Is this text easy to read?'), findsNothing);
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.text('Is this text easy to read?'), findsOneWidget);
+  });
+
+  testWidgets('choices say whether they are selected', (tester) async {
+    await pumpSetUp(tester, profile: Profile());
+    await tester.enterText(find.byType(TextField), 'Ada');
+    await tapVisible(tester, 'Let\'s begin');
+    await tapVisible(tester, 'Next');
+    final speed = find.text(PractiseGoal.speed.label);
+    expect(tester.getSemantics(speed), containsSemantics(isSelected: false));
+    await tapVisible(tester, PractiseGoal.speed.label);
+    expect(tester.getSemantics(speed), containsSemantics(isSelected: true));
+  });
+
+  testWidgets('unticking the last day explains why it stays', (tester) async {
+    await pumpSetUp(tester, profile: Profile());
+    await tester.enterText(find.byType(TextField), 'Ada');
+    await tapVisible(tester, 'Let\'s begin');
+    await tapVisible(tester, 'Next');
+    await tapVisible(tester, 'Next');
+    for (final day in ['Monday', 'Wednesday', 'Friday']) {
+      await tapVisible(tester, day);
+    }
+    expect(find.text('Choose at least one day.'), findsOneWidget);
+  });
+
+  testWidgets('Your plan in Settings changes goals and days', (tester) async {
+    final profile = Profile(name: 'Ada');
+    await pumpSetUp(tester, profile: profile);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    Future<void> scrollTo(String text) => tester.scrollUntilVisible(
+      find.text(text),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await scrollTo('What to practise, days and time');
+    await tapVisible(tester, 'What to practise, days and time');
+    await tapVisible(tester, PractiseGoal.memory.label);
+    await scrollTo('Sunday');
+    await tapVisible(tester, 'Sunday');
+    await scrollTo('Kinfold does not send reminders yet.');
+    expect(profile.preferences.goals, {PractiseGoal.memory});
+    expect(profile.preferences.days, {1, 3, 5, 7});
+    expect(find.text('Kinfold does not send reminders yet.'), findsOneWidget);
+  });
 }

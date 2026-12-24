@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/settings.dart';
 import 'settings_scope.dart';
+import 'your_plan_screen.dart';
 
 /// Text size and motion, with a preview that changes as you choose.
 class SettingsScreen extends StatelessWidget {
@@ -98,6 +99,19 @@ class SettingsScreen extends StatelessWidget {
               subtitle: const Text(
                 'Pages appear without sliding, and buttons do not ripple '
                 'when tapped.',
+              ),
+            ),
+            const SizedBox(height: 24),
+            Text('Your plan', style: theme.textTheme.titleLarge),
+            const SizedBox(height: 4),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 56,
+              title: const Text('What to practise, days and time'),
+              subtitle: const Text('The choices you made when you began.'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const YourPlanScreen()),
               ),
             ),
           ],
