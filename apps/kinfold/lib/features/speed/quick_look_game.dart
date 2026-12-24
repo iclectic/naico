@@ -45,6 +45,7 @@ class QuickLookGame extends StatefulWidget {
 class _QuickLookGameState extends State<QuickLookGame> {
   static const _config = SpeedConfig();
   final _debug = ValueNotifier<SpeedTaskDebug?>(null);
+  bool _endedEarly = false;
 
   @override
   void dispose() {
@@ -54,9 +55,12 @@ class _QuickLookGameState extends State<QuickLookGame> {
 
   @override
   Widget build(BuildContext context) {
+    if (_endedEarly) return const _EndedEarly();
     final saved = QuickLookGame.savedState(widget.store);
     final task = SpeedTask(
       onComplete: widget.onComplete,
+      // Nothing could be timed properly: save nothing and say so.
+      onEndedEarly: () => setState(() => _endedEarly = true),
       config: _config,
       initialState: saved?.forNextSession(_config),
       reduceMotion: MediaQuery.of(context).disableAnimations,
@@ -88,24 +92,75 @@ class _QuickLookGameState extends State<QuickLookGame> {
   }
 }
 
+/// Shown when no picture could be timed properly. Nothing is saved.
+class _EndedEarly extends StatelessWidget {
+  const _EndedEarly();
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Semantics(
+              liveRegion: true,
+              child: Text(
+                SpeedTask.endedEarlyMessage,
+                style: theme.textTheme.headlineSmall,
+                textAlign: TextAlign.center,
+              ),
+            ),
+            const SizedBox(height: 24),
+            FilledButton(
+              onPressed: () => Navigator.of(context).maybePop(),
+              style: FilledButton.styleFrom(minimumSize: const Size(160, 56)),
+              child: const Text('Back'),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+/// Trials at the end of a session that the level is based on.
+const _levelTrials = 6;
+
 /// One number per session for Progress: higher stages and shorter display
-/// times both count as further along. Stage 1 at the slowest setting is 1.
+/// times both count as further along.
+///
+/// It uses the stage of the session's last trial and the mean display time
+/// of up to its last [_levelTrials] trials at that stage, in milliseconds,
+/// so one late mistake barely moves it and it means the same on 60 Hz and
+/// 120 Hz screens. Each 60 Hz frame (about 16.7 ms) shorter adds 1 and each
+/// stage adds 30; stage 1 at the slowest setting is 1. Sessions saved
+/// before display times were kept in milliseconds are read as 60 Hz frames.
 double? quickLookLevel(TaskSession session) {
   const config = SpeedConfig();
-  SpeedTrial? last;
+  final trials = <SpeedTrial>[];
   for (final t in session.trials) {
     final data = t.data;
     if (data == null) continue;
     try {
-      last = SpeedTrial.fromJson(data);
+      // Unreadable trials are skipped, never counted over readable ones.
+      if (SpeedTrial.fromJson(data) case final trial?) trials.add(trial);
     } on Object {
       continue;
     }
   }
-  if (last == null) return null;
-  final range = config.maxFrames - config.minFrames + 1;
-  return ((last.stage - 1) * range +
-          (config.maxFrames - last.displayFrames) +
-          1)
-      .toDouble();
+  if (trials.isEmpty) return null;
+  final stage = trials.last.stage;
+  final recent = trials.reversed
+      .takeWhile((t) => t.stage == stage)
+      .take(_levelTrials)
+      .map((t) => t.displayMs.clamp(config.minMs, config.maxMs))
+      .toList();
+  final meanMs = recent.reduce((a, b) => a + b) / recent.length;
+  final stageRange = (config.maxMs - config.minMs) / msPer60HzFrame + 1;
+  return (stage - 1) * stageRange +
+      (config.maxMs - meanMs) / msPer60HzFrame +
+      1;
 }
