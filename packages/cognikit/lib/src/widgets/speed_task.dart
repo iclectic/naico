@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:collection';
 import 'dart:math';
 
 import 'package:flutter/scheduler.dart';
@@ -15,6 +16,7 @@ import 'trial_interruption.dart';
 class SpeedTaskDebug {
   const SpeedTaskDebug({
     required this.stage,
+    required this.displayMs,
     required this.displayFrames,
     required this.measuredFrames,
     required this.measuredDuration,
@@ -23,12 +25,16 @@ class SpeedTaskDebug {
     required this.thresholdEstimate,
     required this.validTrials,
     required this.repeatedTrials,
+    this.lateRaster = false,
   });
 
   /// Stage of the presentation, from 1.
   final int stage;
 
-  /// Frames the pictures were meant to be shown for.
+  /// How long, in milliseconds, the pictures were meant to be shown for.
+  final double displayMs;
+
+  /// Whole frames that time came to at [frameInterval].
   final int displayFrames;
 
   /// Frames they were shown for, estimated from frame timestamps.
@@ -40,10 +46,16 @@ class SpeedTaskDebug {
   /// Whether a frame took too long, so the presentation will be repeated.
   final bool droppedFrames;
 
-  /// The frame interval the timing checks expect.
+  /// Whether the platform reported a picture frame drawn late. Frame
+  /// timings arrive in batches, so this may only become known after the
+  /// debug report for a presentation; see [SpeedTask].
+  final bool lateRaster;
+
+  /// The frame interval measured on the device before the presentation.
   final Duration frameInterval;
 
-  /// Current staircase threshold estimate, in frames, if there is one.
+  /// Current staircase threshold estimate, in milliseconds, if there is
+  /// one.
   final double? thresholdEstimate;
 
   /// Scored trials so far this session.
@@ -54,11 +66,50 @@ class SpeedTaskDebug {
 
   @override
   String toString() =>
-      'stage $stage, frames $displayFrames (measured $measuredFrames, '
+      'stage $stage, ${displayMs.toStringAsFixed(1)} ms = $displayFrames '
+      'frames (measured $measuredFrames, '
       '${(measuredDuration.inMicroseconds / 1000).toStringAsFixed(1)} ms), '
       'dropped $droppedFrames, interval '
       '${(frameInterval.inMicroseconds / 1000).toStringAsFixed(2)} ms, '
-      'threshold ${thresholdEstimate?.toStringAsFixed(1) ?? '-'}';
+      'threshold ${thresholdEstimate?.toStringAsFixed(1) ?? '-'} ms';
+}
+
+/// Where [SpeedTask] learns which frame is being drawn and how long frames
+/// took to reach the screen.
+///
+/// The default, [PlatformSpeedFrameTimings], uses the engine's frame
+/// numbers and [SchedulerBinding.addTimingsCallback]. Tests pass a fake.
+abstract class SpeedFrameTimings {
+  const SpeedFrameTimings();
+
+  /// The number of the frame being drawn, matching [FrameTiming.frameNumber],
+  /// or null if unknown. Read after the frame's build (in a post-frame
+  /// callback).
+  int? get currentFrameNumber;
+
+  void addListener(TimingsCallback callback);
+
+  void removeListener(TimingsCallback callback);
+}
+
+/// Frame numbers and timings from the Flutter engine.
+class PlatformSpeedFrameTimings extends SpeedFrameTimings {
+  const PlatformSpeedFrameTimings();
+
+  @override
+  int? get currentFrameNumber {
+    final n =
+        SchedulerBinding.instance.platformDispatcher.frameData.frameNumber;
+    return n >= 0 ? n : null;
+  }
+
+  @override
+  void addListener(TimingsCallback callback) =>
+      SchedulerBinding.instance.addTimingsCallback(callback);
+
+  @override
+  void removeListener(TimingsCallback callback) =>
+      SchedulerBinding.instance.removeTimingsCallback(callback);
 }
 
 /// Speed and divided-attention practice.
@@ -69,15 +120,36 @@ class SpeedTaskDebug {
 /// the dot was. The display time adapts with a [SpeedStaircase] so that
 /// about four answers in five are right.
 ///
-/// The display time is counted in screen frames with a [Ticker]. If a frame
-/// arrives late while the pictures are showing, the presentation was longer
-/// than intended: it is shown again and not scored.
+/// Timing works like this:
 ///
-/// Leaving the app during a trial discards that trial.
+/// * While the person looks at the focus cross, a [Ticker] runs and the
+///   time between frames is measured; the median of the latest gaps is the
+///   frame interval for the next presentation. The screen's reported
+///   refresh rate is only a fallback, because phones often run slower (in
+///   low power mode, when warm) or faster than they report.
+/// * The display time, set in milliseconds, becomes the nearest whole
+///   number of those frames (at least one), and the picture is counted on
+///   and off by frames.
+/// * If a frame arrives late while the picture is showing, the presentation
+///   was longer than intended: it is shown again and not scored.
+/// * Where the platform reports [FrameTiming]s, a picture frame that
+///   finished drawing more than [SpeedConfig.lateRasterFactor] frame
+///   intervals after its vsync also counts as late. Timings arrive in
+///   batches, so this is checked when the mask ends and again when the
+///   answer is given; the untimed questions never wait for it. Timings that
+///   have not arrived by the answer are not checked.
+///
+/// These checks are done in the app; nothing can confirm when light
+/// actually left the screen, so the timing is frame-counted, not exact.
+///
+/// Leaving the app during a trial discards that trial. If no trial could be
+/// scored (frames kept dropping), [onEndedEarly] is called instead of
+/// [onComplete].
 class SpeedTask extends StatefulWidget {
   const SpeedTask({
     super.key,
     required this.onComplete,
+    this.onEndedEarly,
     this.trialCount = 20,
     this.config = const SpeedConfig(),
     this.initialState,
@@ -87,15 +159,27 @@ class SpeedTask extends StatefulWidget {
     this.focusDelay = const Duration(milliseconds: 500),
     this.feedbackDuration = const Duration(milliseconds: 900),
     this.frameInterval,
+    this.frameTimings = const PlatformSpeedFrameTimings(),
     this.maxRepeats = 10,
     this.onDebug,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
   static const taskId = 'speed';
 
-  /// Called once with the scored trials. Each trial's condition is
-  /// `stage_<n>`; its [Trial.data] holds the [SpeedTrial] details.
+  /// Shown when the session ends without a single scored trial.
+  static const endedEarlyMessage =
+      'The screen was too busy to time the pictures properly, so nothing '
+      'was saved. Please try again later.';
+
+  /// Called once with the scored trials, if there is at least one. Each
+  /// trial's condition is `stage_<n>`; its [Trial.data] holds the
+  /// [SpeedTrial] details.
   final ValueChanged<TaskSession> onComplete;
+
+  /// Called instead of [onComplete] when the session ends with no scored
+  /// trials, because presentations kept being repeated. Nothing should be
+  /// saved. Without it, the task shows [endedEarlyMessage] itself.
+  final VoidCallback? onEndedEarly;
 
   /// Scored trials per session. Repeated presentations do not count.
   final int trialCount;
@@ -113,19 +197,25 @@ class SpeedTask extends StatefulWidget {
 
   final Random? random;
 
-  /// Calmer presentation: softer colours and a plain grey card instead of
-  /// the patterned mask.
+  /// A gentler presentation with no flash: the field keeps one calm colour
+  /// throughout, the picture fades in over its first frames and fades out
+  /// under a plain card instead of the patterned mask. The fades make the
+  /// display time a little less exact.
   final bool reduceMotion;
 
-  /// Pause between tapping the focus cross and the pictures appearing.
+  /// How long the focus cross is shown, after it is tapped, before the
+  /// pictures appear. The frame interval is measured during this time, so
+  /// keep it to a few hundred milliseconds.
   final Duration focusDelay;
 
   /// How long feedback is shown after each answer.
   final Duration feedbackDuration;
 
-  /// Expected time between frames. Defaults to the display's refresh rate,
-  /// or 60 Hz if that is unknown.
+  /// Fixed time between frames, instead of measuring it. For tests.
   final Duration? frameInterval;
+
+  /// Source of frame numbers and timings, for the late-drawing check.
+  final SpeedFrameTimings frameTimings;
 
   /// Presentations that may be repeated because of dropped frames before
   /// the session ends early with the trials scored so far.
@@ -150,7 +240,20 @@ enum _Phase {
   positionQuestion,
   feedback,
   paused,
+  ended,
 }
+
+/// Frame gaps kept for measuring the frame interval.
+const _maxGapSamples = 30;
+
+/// Fewer gaps than this and the reported refresh rate is used instead.
+const _minGapSamples = 8;
+
+/// Longest fade-in of the picture with reduce motion on.
+const _fadeInMs = 50.0;
+
+/// Fade-out of the picture under the card with reduce motion on.
+const _fadeOutMs = 100.0;
 
 class _SpeedTaskState extends State<SpeedTask>
     with
@@ -163,20 +266,40 @@ class _SpeedTaskState extends State<SpeedTask>
     state: widget.initialState,
   );
   late final Ticker _ticker = createTicker(_onTick);
+  late final SpeedFrameTimings _frameTimings = widget.frameTimings;
   final _scored = <SpeedTrial>[];
-  final _ticks = <Duration>[];
+
+  /// Recent gaps between frames, in microseconds, newest last.
+  final _gaps = ListQueue<int>();
+
+  /// Tick times from the first picture frame to the first mask frame.
+  final _stimulusTicks = <Duration>[];
+
+  /// Frame numbers that showed the pictures, and the first mask frame.
+  final _watchedFrames = <int>{};
+  final _timings = <int, FrameTiming>{};
+
   late DateTime _startedAt;
-  late Duration _interval;
+  Duration _interval = const Duration(microseconds: 16667);
+  Duration? _lastTick;
   SpeedTrial? _current;
   _Phase _phase = _Phase.intro;
   String _message = '';
   Timer? _timer;
-  int _maskStartTick = 0;
+  int _phaseFrame = 0;
+  int _maskFrames = 1;
   int _repeats = 0;
   bool _completed = false;
 
   @override
-  bool get trialsRunning => _phase != _Phase.intro && !_completed;
+  void initState() {
+    super.initState();
+    _frameTimings.addListener(_onTimings);
+  }
+
+  @override
+  bool get trialsRunning =>
+      _phase != _Phase.intro && _phase != _Phase.ended && !_completed;
 
   @override
   void interruptTrial() {
@@ -199,8 +322,18 @@ class _SpeedTaskState extends State<SpeedTask>
     _next();
   }
 
-  Duration _expectedInterval() {
+  /// The time between frames for the next presentation: measured, or the
+  /// reported refresh rate if there are too few measurements.
+  Duration _frameInterval() {
     if (widget.frameInterval case final interval?) return interval;
+    if (_gaps.length >= _minGapSamples) {
+      final sorted = _gaps.toList()..sort();
+      final mid = sorted.length ~/ 2;
+      final median = sorted.length.isOdd
+          ? sorted[mid]
+          : (sorted[mid - 1] + sorted[mid]) ~/ 2;
+      return Duration(microseconds: median);
+    }
     final rate = View.maybeOf(context)?.display.refreshRate ?? 0;
     final hz = rate > 1 ? rate : 60.0;
     return Duration(microseconds: (1e6 / hz).round());
@@ -215,7 +348,7 @@ class _SpeedTaskState extends State<SpeedTask>
       _current = SpeedTrial.generate(
         stage: _staircase.stage,
         stageConfig: _staircase.stageConfig,
-        displayFrames: _staircase.displayFrames,
+        displayMs: _staircase.displayMs,
         random: _random,
       );
       _phase = _Phase.ready;
@@ -225,16 +358,12 @@ class _SpeedTaskState extends State<SpeedTask>
   void _onFocusTap() {
     if (_phase != _Phase.ready) return;
     setState(() => _phase = _Phase.focusing);
-    _timer = Timer(widget.focusDelay, _present);
-  }
-
-  void _present() {
-    _interval = _expectedInterval();
-    _ticks.clear();
-    _ticker.stop();
-    setState(() => _phase = _Phase.stimulus);
-    // The first tick comes in the same frame that first draws the pictures.
-    _ticker.start();
+    // Frames run from now, so the gaps between them can be measured while
+    // the person looks at the cross.
+    _lastTick = null;
+    _ticker
+      ..stop()
+      ..start();
   }
 
   void _onTick(Duration elapsed) {
@@ -243,45 +372,122 @@ class _SpeedTaskState extends State<SpeedTask>
       _ticker.stop();
       return;
     }
-    _ticks.add(elapsed);
-    final frame = _ticks.length - 1;
-    if (_phase == _Phase.stimulus && frame >= trial.displayFrames) {
-      // This frame replaces the pictures with the mask: the pictures were
-      // on screen from the first tick until now.
-      final limit = _interval * widget.config.droppedFrameFactor;
-      var dropped = false;
-      for (var i = 1; i < _ticks.length; i++) {
-        if (_ticks[i] - _ticks[i - 1] > limit) dropped = true;
-      }
-      trial
-        ..measuredDuration = elapsed
-        ..measuredFrames = (elapsed.inMicroseconds / _interval.inMicroseconds)
-            .round()
-        ..droppedFrames = dropped;
-      _maskStartTick = frame;
-      widget.onDebug?.call(
-        SpeedTaskDebug(
-          stage: trial.stage,
-          displayFrames: trial.displayFrames,
-          measuredFrames: trial.measuredFrames!,
-          measuredDuration: elapsed,
-          droppedFrames: dropped,
-          frameInterval: _interval,
-          thresholdEstimate: _staircase.thresholdEstimate,
-          validTrials: _scored.length,
-          repeatedTrials: _repeats + (dropped ? 1 : 0),
-        ),
-      );
-      setState(() => _phase = _Phase.mask);
-    } else if (_phase == _Phase.mask &&
-        frame - _maskStartTick >= widget.config.maskFrames) {
-      _ticker.stop();
-      if (trial.droppedFrames) {
-        _repeatPresentation(trial);
-      } else {
-        setState(() => _phase = _Phase.pictureQuestion);
+    if (_lastTick case final last?) {
+      _gaps.add((elapsed - last).inMicroseconds);
+      while (_gaps.length > _maxGapSamples) {
+        _gaps.removeFirst();
       }
     }
+    _lastTick = elapsed;
+    switch (_phase) {
+      case _Phase.focusing:
+        if (elapsed >= widget.focusDelay) _present(trial, elapsed);
+      case _Phase.stimulus:
+        _phaseFrame++;
+        _stimulusTicks.add(elapsed);
+        _watchThisFrame();
+        if (_phaseFrame >= trial.displayFrames!) {
+          _showMask(trial);
+        } else if (widget.reduceMotion) {
+          setState(() {}); // Next step of the fade-in.
+        }
+      case _Phase.mask:
+        _phaseFrame++;
+        if (_phaseFrame >= _maskFrames) {
+          _ticker.stop();
+          if (trial.droppedFrames || _drawnLate(trial)) {
+            _repeatPresentation(trial);
+          } else {
+            setState(() => _phase = _Phase.pictureQuestion);
+          }
+        } else if (widget.reduceMotion) {
+          setState(() {}); // Next step of the fade-out.
+        }
+      default:
+        _ticker.stop();
+    }
+  }
+
+  /// Shows the pictures from this frame on.
+  void _present(SpeedTrial trial, Duration elapsed) {
+    _interval = _frameInterval();
+    trial
+      ..frameInterval = _interval
+      ..displayFrames = SpeedConfig.framesFor(trial.displayMs, _interval);
+    _maskFrames = SpeedConfig.framesFor(widget.config.maskMs, _interval);
+    _stimulusTicks
+      ..clear()
+      ..add(elapsed);
+    _watchedFrames.clear();
+    _timings.clear();
+    _watchThisFrame();
+    _phaseFrame = 0;
+    // This frame is the first to draw the pictures.
+    setState(() => _phase = _Phase.stimulus);
+  }
+
+  /// Notes the number of the frame being drawn, once it is known.
+  void _watchThisFrame() {
+    SchedulerBinding.instance.addPostFrameCallback((_) {
+      if (_frameTimings.currentFrameNumber case final n?) {
+        _watchedFrames.add(n);
+      }
+    });
+  }
+
+  void _onTimings(List<FrameTiming> timings) {
+    for (final t in timings) {
+      if (_watchedFrames.contains(t.frameNumber)) _timings[t.frameNumber] = t;
+    }
+  }
+
+  /// Whether the platform reported a picture frame that finished drawing
+  /// too long after its vsync. Marks [trial] if so.
+  bool _drawnLate(SpeedTrial trial) {
+    final limit = _interval.inMicroseconds * widget.config.lateRasterFactor;
+    for (final t in _timings.values) {
+      // From vsync start to raster finish.
+      final span = t.totalSpan.inMicroseconds;
+      if (span > limit) {
+        trial
+          ..lateRaster = true
+          ..droppedFrames = true;
+        return true;
+      }
+    }
+    return false;
+  }
+
+  /// This frame replaces the pictures with the mask: the pictures were on
+  /// screen from the first stimulus tick until now.
+  void _showMask(SpeedTrial trial) {
+    final limit = _interval * widget.config.droppedFrameFactor;
+    var dropped = false;
+    for (var i = 1; i < _stimulusTicks.length; i++) {
+      if (_stimulusTicks[i] - _stimulusTicks[i - 1] > limit) dropped = true;
+    }
+    final shown = _stimulusTicks.last - _stimulusTicks.first;
+    trial
+      ..measuredDuration = shown
+      ..measuredFrames = (shown.inMicroseconds / _interval.inMicroseconds)
+          .round()
+      ..droppedFrames = dropped;
+    widget.onDebug?.call(
+      SpeedTaskDebug(
+        stage: trial.stage,
+        displayMs: trial.displayMs,
+        displayFrames: trial.displayFrames!,
+        measuredFrames: trial.measuredFrames!,
+        measuredDuration: shown,
+        droppedFrames: dropped,
+        frameInterval: _interval,
+        thresholdEstimate: _staircase.thresholdEstimate,
+        validTrials: _scored.length,
+        repeatedTrials: _repeats + (dropped ? 1 : 0),
+      ),
+    );
+    _phaseFrame = 0;
+    setState(() => _phase = _Phase.mask);
   }
 
   void _repeatPresentation(SpeedTrial trial) {
@@ -321,6 +527,11 @@ class _SpeedTaskState extends State<SpeedTask>
   }
 
   void _score(SpeedTrial trial) {
+    // Late frame timings may have arrived while the person was answering.
+    if (_drawnLate(trial)) {
+      _repeatPresentation(trial);
+      return;
+    }
     _scored.add(trial);
     final change = _staircase.record(correct: trial.correct);
     widget.onStaircaseChanged?.call(_staircase.state);
@@ -340,6 +551,16 @@ class _SpeedTaskState extends State<SpeedTask>
   void _finish() {
     if (_completed) return;
     _completed = true;
+    _ticker.stop();
+    if (_scored.isEmpty) {
+      setState(() {
+        _current = null;
+        _phase = _Phase.ended;
+        _message = SpeedTask.endedEarlyMessage;
+      });
+      widget.onEndedEarly?.call();
+      return;
+    }
     widget.onComplete(
       TaskSession(
         taskId: SpeedTask.taskId,
@@ -352,21 +573,53 @@ class _SpeedTaskState extends State<SpeedTask>
 
   @override
   void dispose() {
+    _frameTimings.removeListener(_onTimings);
     _timer?.cancel();
     _ticker.dispose();
     super.dispose();
   }
 
+  /// Opacity of the picture with reduce motion on: it fades in over its
+  /// first frames and out under the card.
+  double get _pictureOpacity {
+    if (!widget.reduceMotion) return 1;
+    final trial = _current;
+    if (trial == null) return 1;
+    if (_phase == _Phase.stimulus) {
+      final frames = trial.displayFrames ?? 1;
+      final ramp = min(
+        SpeedConfig.framesFor(_fadeInMs, _interval),
+        (frames + 1) ~/ 2,
+      ).clamp(1, frames);
+      return min(1, (_phaseFrame + 1) / ramp);
+    }
+    return 1 - _cardOpacity;
+  }
+
+  /// Opacity of the plain card that covers the picture with reduce motion.
+  double get _cardOpacity {
+    final ramp = min(
+      SpeedConfig.framesFor(_fadeOutMs, _interval),
+      _maskFrames,
+    ).clamp(1, _maskFrames);
+    return min(1, (_phaseFrame + 1) / ramp);
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_phase == _Phase.intro) {
+      final comfort = widget.reduceMotion
+          ? 'Reduce motion is on, so the pictures fade in and out gently '
+                'instead of flashing.'
+          : 'If flashing images bother you, turn on Reduce motion in '
+                'Settings or skip this exercise.';
       return TaskIntro(
         title: 'Quick Look',
         icon: Icons.center_focus_strong,
         instructions:
             'Look at the cross in the middle. A picture will flash up '
             'briefly, sometimes with a dot around the edge. Afterwards, '
-            'take your time to say what you saw.',
+            'take your time to say what you saw.\n\n$comfort',
         onStart: _start,
       );
     }
@@ -389,9 +642,14 @@ class _SpeedTaskState extends State<SpeedTask>
                 _StimulusLayer(
                   trial: _current!,
                   reduceMotion: widget.reduceMotion,
+                  opacity: _pictureOpacity,
                 ),
               ),
-              _Phase.mask => _field(_Mask(reduceMotion: widget.reduceMotion)),
+              _Phase.mask => _field(
+                widget.reduceMotion
+                    ? _GentleMask(trial: _current!, cardOpacity: _cardOpacity)
+                    : const _Mask(),
+              ),
               _Phase.pictureQuestion => _pictureQuestion(theme),
               _Phase.positionQuestion => _positionQuestion(theme),
               _ => Center(
@@ -582,10 +840,17 @@ class _FieldBackground extends StatelessWidget {
 }
 
 class _StimulusLayer extends StatelessWidget {
-  const _StimulusLayer({required this.trial, required this.reduceMotion});
+  const _StimulusLayer({
+    required this.trial,
+    required this.reduceMotion,
+    this.opacity = 1,
+  });
 
   final SpeedTrial trial;
   final bool reduceMotion;
+
+  /// Opacity of the picture and dot; the field behind them stays put.
+  final double opacity;
 
   @override
   Widget build(BuildContext context) {
@@ -597,19 +862,23 @@ class _StimulusLayer extends StatelessWidget {
         // Screen readers cannot follow a picture shown for a fraction of a
         // second; the questions afterwards carry full labels.
         excludeSemantics: true,
-        child: CustomPaint(
-          painter: _RingPainter(
-            position: trial.outerPosition,
-            distractors: trial.distractors,
-            dotColour: scheme.primary,
-            shapeColour: ink,
-          ),
-          child: Center(
-            child: Icon(
-              trial.centre.icon,
-              key: const ValueKey('speed-centre'),
-              size: 88,
-              color: ink,
+        child: Opacity(
+          key: const ValueKey('speed-picture-opacity'),
+          opacity: opacity.clamp(0, 1),
+          child: CustomPaint(
+            painter: _RingPainter(
+              position: trial.outerPosition,
+              distractors: trial.distractors,
+              dotColour: scheme.primary,
+              shapeColour: ink,
+            ),
+            child: Center(
+              child: Icon(
+                trial.centre.icon,
+                key: const ValueKey('speed-centre'),
+                size: 88,
+                color: ink,
+              ),
             ),
           ),
         ),
@@ -676,12 +945,9 @@ class _RingPainter extends CustomPainter {
       old.shapeColour != shapeColour;
 }
 
-/// Covers the field after the pictures. One fixed pattern, never animated;
-/// a plain grey card when [reduceMotion] is on.
+/// Covers the field after the pictures. One fixed pattern, never animated.
 class _Mask extends StatelessWidget {
-  const _Mask({required this.reduceMotion});
-
-  final bool reduceMotion;
+  const _Mask();
 
   @override
   Widget build(BuildContext context) {
@@ -689,23 +955,67 @@ class _Mask extends StatelessWidget {
     return Semantics(
       key: const ValueKey('speed-mask'),
       label: 'Picture hidden',
-      child: reduceMotion
-          ? DecoratedBox(
-              decoration: BoxDecoration(
-                color: Colors.grey.shade500,
-                borderRadius: BorderRadius.circular(16),
-              ),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(16),
+        child: CustomPaint(
+          painter: _MaskPainter(
+            background: scheme.surface,
+            ink: scheme.onSurface,
+          ),
+          size: Size.infinite,
+        ),
+      ),
+    );
+  }
+}
+
+/// The mask with reduce motion on: the field keeps its calm colour, the
+/// picture fades out and a plain card fades in over the middle. Nothing
+/// changes the brightness of the whole field at once.
+class _GentleMask extends StatelessWidget {
+  const _GentleMask({required this.trial, required this.cardOpacity});
+
+  final SpeedTrial trial;
+  final double cardOpacity;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Semantics(
+      key: const ValueKey('speed-mask'),
+      label: 'Picture hidden',
+      child: Stack(
+        fit: StackFit.expand,
+        children: [
+          if (cardOpacity < 1)
+            _StimulusLayer(
+              trial: trial,
+              reduceMotion: true,
+              opacity: 1 - cardOpacity,
             )
-          : ClipRRect(
-              borderRadius: BorderRadius.circular(16),
-              child: CustomPaint(
-                painter: _MaskPainter(
-                  background: scheme.surface,
-                  ink: scheme.onSurface,
+          else
+            const _FieldBackground(
+              reduceMotion: true,
+              child: SizedBox.expand(),
+            ),
+          Center(
+            child: FractionallySizedBox(
+              widthFactor: 0.5,
+              heightFactor: 0.5,
+              child: Opacity(
+                opacity: cardOpacity.clamp(0, 1),
+                child: DecoratedBox(
+                  key: const ValueKey('speed-mask-card'),
+                  decoration: BoxDecoration(
+                    color: scheme.surfaceContainerHigh,
+                    borderRadius: BorderRadius.circular(16),
+                  ),
                 ),
-                size: Size.infinite,
               ),
             ),
+          ),
+        ],
+      ),
     );
   }
 }
