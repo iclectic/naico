@@ -40,10 +40,7 @@ class GamesScreen extends StatelessWidget {
             ),
           ),
           for (final game in gameCatalog.where((g) => g.inExercises))
-            GameCard(
-              game: game,
-              playedToday: progress.playedToday(game.taskId),
-            ),
+            GameCard(game: game, playedToday: playedToday(progress, game)),
         ],
       ),
     );

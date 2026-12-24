@@ -38,7 +38,11 @@ class RecallQuizView<T> extends StatefulWidget {
     required this.revealBuilder,
     this.headerBuilder,
     this.emptyMessage = 'There is nothing to ask about yet.',
+    this.onSkip,
   });
+
+  /// With nothing to ask, a Continue button calls this (in a session).
+  final VoidCallback? onSkip;
 
   final String taskId;
   final CognitiveDomain domain;
@@ -129,10 +133,25 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            widget.emptyMessage,
-            style: theme.textTheme.titleLarge,
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.emptyMessage,
+                style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              if (widget.onSkip case final skip?) ...[
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: skip,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(160, 56),
+                  ),
+                  child: const Text('Continue'),
+                ),
+              ],
+            ],
           ),
         ),
       );

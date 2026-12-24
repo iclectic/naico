@@ -16,6 +16,7 @@ class MemoryLaneGame extends StatefulWidget {
     required this.onComplete,
     this.questionCount = 5,
     this.random,
+    this.onSkip,
   });
 
   static const taskId = 'memory_lane';
@@ -24,6 +25,9 @@ class MemoryLaneGame extends StatefulWidget {
   final ValueChanged<TaskSession> onComplete;
   final int questionCount;
   final Random? random;
+
+  /// See [RecallQuizView.onSkip].
+  final VoidCallback? onSkip;
 
   @override
   State<MemoryLaneGame> createState() => _MemoryLaneGameState();
@@ -36,6 +40,7 @@ class _MemoryLaneGameState extends State<MemoryLaneGame> {
 
   @override
   Widget build(BuildContext context) => RecallQuizView<FamilyMemory>(
+    onSkip: widget.onSkip,
     taskId: MemoryLaneGame.taskId,
     domain: CognitiveDomain.episodicMemory,
     questions: _questions,

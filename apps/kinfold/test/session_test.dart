@@ -57,6 +57,18 @@ void main() {
           ),
           isNull,
         );
+        // Saved by a version whose short session had a different order.
+        expect(
+          SessionProgress.unfinishedToday(
+            InMemoryStore({
+              SessionProgress.storageKey:
+                  '{"kind": "short", "day": "2026-12-24", "nextIndex": 1, '
+                  '"next": "stroop"}',
+            }),
+            now: now,
+          ),
+          isNull,
+        );
       },
     );
 
@@ -176,5 +188,51 @@ void main() {
     );
     await tapVisible(tester, 'Stop for now');
     expect(find.text('Carry on: 2 of 3 done'), findsOneWidget);
+  });
+
+  testWidgets('with no family photos, Memory Lane in a session moves on', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final store = InMemoryStore();
+    SessionProgress(
+      kind: SessionKind.standard,
+      day: SessionProgress.dayOf(DateTime.now()),
+      nextIndex: 4,
+    ).save(store);
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: Profile(name: 'Ngozi'),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+        progress: ProgressStore(),
+        store: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapVisible(tester, 'Carry on: 4 of 6 done');
+    expect(find.text('5 of 6: Memory Lane'), findsOneWidget);
+    await tapVisible(tester, 'Continue');
+    expect(
+      find.text('That\'s 5 of 6 done. Next: Colour Words.'),
+      findsOneWidget,
+    );
+  });
+
+  test('Today\'s challenge counts as done after any challenge', () {
+    final progress = ProgressStore();
+    final card = gameById(TodaysChallenge.taskId)!;
+    expect(playedToday(progress, card), isFalse);
+    progress.add(
+      TaskSession(
+        taskId: ChallengeKind.words.taskId,
+        domain: CognitiveDomain.executiveFunction,
+        startedAt: DateTime.now(),
+        trials: const [],
+      ),
+    );
+    expect(playedToday(progress, card), isTrue);
   });
 }

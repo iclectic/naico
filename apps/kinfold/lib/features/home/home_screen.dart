@@ -85,10 +85,7 @@ class HomeScreen extends StatelessWidget {
             Text('Today\'s exercises', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             for (final game in suggestedGames(scope.profile.preferences.goals))
-              GameCard(
-                game: game,
-                playedToday: progress.playedToday(game.taskId),
-              ),
+              GameCard(game: game, playedToday: playedToday(progress, game)),
             const SizedBox(height: 24),
             const InfoLinks(),
           ],

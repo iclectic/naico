@@ -28,11 +28,13 @@ Widget buildExercise(
     MemoryLaneGame.taskId => MemoryLaneGame(
       memories: scope.memories.active,
       onComplete: onComplete,
+      onSkip: onSelfSavedDone,
     ),
     StoryRecallGame.taskId => StoryRecallGame(
       stories: scope.stories.stories,
       memories: scope.memories.active,
       onComplete: onComplete,
+      onSkip: onSelfSavedDone,
     ),
     QuickLookGame.taskId => QuickLookGame(
       store: scope.store,

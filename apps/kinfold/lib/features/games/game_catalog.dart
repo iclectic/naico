@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../memory_lane/memory_lane_game.dart';
 import '../recall_cards/recall_cards_screen.dart';
+import '../../data/progress_store.dart';
 import '../challenges/todays_challenge.dart';
 import '../speed/quick_look_game.dart';
 import '../stories/story_recall_game.dart';
@@ -50,6 +51,13 @@ class GameInfo {
   /// own: each challenge's sessions are shown under its own name.
   final bool inProgress;
 }
+
+/// Whether [game] was done today. Today's challenge counts any of the
+/// rotating challenges, since each saves under its own name.
+bool playedToday(ProgressStore progress, GameInfo game) =>
+    game.taskId == TodaysChallenge.taskId
+    ? ChallengeKind.values.any((k) => progress.playedToday(k.taskId))
+    : progress.playedToday(game.taskId);
 
 GameInfo? gameById(String taskId) {
   for (final g in gameCatalog) {

@@ -92,7 +92,8 @@ class ReviewSchedule {
         return byDate != 0 ? byDate : a.cardId.compareTo(b.cardId);
       });
 
-  /// Today's cards: every due review first, then new cards in the order
+  /// Today's cards: due reviews first (up to [reviewsPerDay] a day, less
+  /// any already done today), then new cards in the order
   /// given, up to [newLimit] (defaults to [newCardsPerDay]) less any new
   /// cards already started today.
   List<CardState> pickToday(
@@ -104,8 +105,14 @@ class ReviewSchedule {
     final limit = newLimit ?? newCardsPerDay;
     final startedToday = cards.where((c) => c.firstSeen == today).length;
     final room = limit - startedToday;
+    // Reviews already done today (not counting cards first seen today)
+    // use up today's allowance, so a second visit doesn't bring 20 more.
+    final reviewedToday = cards
+        .where((c) => c.lastSeen == today && c.firstSeen != today)
+        .length;
+    final reviewRoom = reviewsPerDay - reviewedToday;
     return [
-      ...due(cards, now).take(reviewsPerDay),
+      if (reviewRoom > 0) ...due(cards, now).take(reviewRoom),
       if (room > 0) ...cards.where((c) => c.isNew).take(room),
     ];
   }

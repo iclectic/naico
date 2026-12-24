@@ -289,4 +289,32 @@ void main() {
     final today = schedule.pickToday(cards, now);
     expect(today.map((c) => c.cardId), ['c0', 'c1', 'c2']);
   });
+
+  test('a second visit the same day does not bring more reviews', () {
+    const schedule = ReviewSchedule(reviewsPerDay: 3);
+    final now = DateTime(2026, 12, 24, 9);
+    var cards = [
+      for (var i = 0; i < 6; i++)
+        CardState(
+          cardId: 'c$i',
+          step: 0,
+          dueDate: DateTime(2026, 12, 10 + i),
+          firstSeen: DateTime(2026, 12, 1),
+        ),
+    ];
+    final first = schedule.pickToday(cards, now);
+    expect(first, hasLength(3));
+    final rated = {
+      for (final c in first)
+        c.cardId: schedule.rate(c, RecallRating.gotIt, now),
+    };
+    cards = [for (final c in cards) rated[c.cardId] ?? c];
+    final later = now.add(const Duration(hours: 3));
+    expect(schedule.pickToday(cards, later), isEmpty);
+    // Tomorrow the rest are offered.
+    expect(
+      schedule.pickToday(cards, DateTime(2026, 12, 25, 9)).map((c) => c.cardId),
+      ['c3', 'c4', 'c5'],
+    );
+  });
 }

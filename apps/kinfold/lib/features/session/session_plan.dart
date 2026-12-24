@@ -85,6 +85,11 @@ class SessionProgress {
       final today = dayOf(now ?? DateTime.now());
       if (progress.day != today || progress.finished) return null;
       if (progress.nextIndex <= 0) return null;
+      // After an update that changed the session's exercises, the saved
+      // place may point somewhere else: start again instead.
+      if (json['next'] != progress.kind.taskIds[progress.nextIndex]) {
+        return null;
+      }
       return progress;
     } on Object {
       return null;
@@ -101,6 +106,7 @@ class SessionProgress {
           '${day.month.toString().padLeft(2, '0')}-'
           '${day.day.toString().padLeft(2, '0')}',
       'nextIndex': nextIndex,
+      if (!finished) 'next': kind.taskIds[nextIndex],
     }),
   );
 }
