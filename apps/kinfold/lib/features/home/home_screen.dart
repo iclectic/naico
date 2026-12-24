@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../games/game_catalog.dart';
 import '../games/games_screen.dart';
+import '../stories/tell_story_screen.dart';
 import 'mind_garden.dart';
 
 /// Today: the garden, a streak, and three suggested games.
@@ -16,14 +17,15 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return ListenableBuilder(
-      listenable: progress,
+      listenable: Listenable.merge([progress, scope.stories, scope.profile]),
       builder: (context, _) {
+        final toldToday = scope.stories.toldToday();
         final streak = progress.streakDays();
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'Hello, ${scope.playerName}',
+              'Hello, ${scope.profile.name ?? 'there'}',
               style: theme.textTheme.headlineMedium,
             ),
             const SizedBox(height: 4),
@@ -39,6 +41,34 @@ class HomeScreen extends StatelessWidget {
             Text(
               '${progress.gardenPoints} flowers in your garden',
               style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 24),
+            Card(
+              color: theme.colorScheme.tertiaryContainer,
+              clipBehavior: Clip.antiAlias,
+              child: ListTile(
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
+                ),
+                leading: Icon(
+                  toldToday ? Icons.check_circle_rounded : Icons.mic_rounded,
+                  size: 36,
+                ),
+                title: Text(
+                  toldToday ? 'Story told today' : 'Tell today\'s story',
+                  style: theme.textTheme.titleLarge,
+                ),
+                subtitle: Text(
+                  toldToday
+                      ? 'Tell another, or come back tomorrow to recall it.'
+                      : 'A few sentences about anything. Tomorrow, see what '
+                            'you remember.',
+                ),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const TellStoryScreen()),
+                ),
+              ),
             ),
             const SizedBox(height: 24),
             Text('Today\'s games', style: theme.textTheme.titleLarge),

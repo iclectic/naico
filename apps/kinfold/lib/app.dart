@@ -2,10 +2,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'app_scope.dart';
 import 'data/memory_repository.dart';
+import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/story.dart';
 import 'features/family/family_screen.dart';
 import 'features/games/games_screen.dart';
 import 'features/home/home_screen.dart';
+import 'features/home/welcome_screen.dart';
 import 'features/trends/trends_screen.dart';
 import 'theme.dart';
 
@@ -14,25 +17,33 @@ class KinfoldApp extends StatelessWidget {
     super.key,
     required this.memories,
     required this.progress,
-    this.playerName = 'Ngozi',
+    required this.stories,
+    required this.profile,
   });
 
   final MemoryRepository memories;
   final ProgressStore progress;
-  final String playerName;
+  final StoryRepository stories;
+  final Profile profile;
 
   @override
   Widget build(BuildContext context) {
     return AppScope(
       memories: memories,
       progress: progress,
-      playerName: playerName,
+      stories: stories,
+      profile: profile,
       child: MaterialApp(
         title: 'Kinfold',
         debugShowCheckedModeBanner: false,
         theme: kinfoldTheme(Brightness.light),
         darkTheme: kinfoldTheme(Brightness.dark),
-        home: const HomeShell(),
+        // Ask for the player's name once, then go straight to the app.
+        home: ListenableBuilder(
+          listenable: profile,
+          builder: (context, _) =>
+              profile.name == null ? const WelcomeScreen() : const HomeShell(),
+        ),
       ),
     );
   }

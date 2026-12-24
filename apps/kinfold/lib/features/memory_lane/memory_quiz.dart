@@ -1,31 +1,18 @@
 import 'dart:math';
 
 import '../../data/family_memory.dart';
+import '../recall/recall_quiz.dart';
 
-enum QuestionKind { who, where, when }
+typedef MemoryQuestion = RecallQuestion<FamilyMemory>;
 
-class MemoryQuestion {
-  const MemoryQuestion({
-    required this.memory,
-    required this.kind,
-    required this.prompt,
-    required this.options,
-    required this.answer,
-  });
-
-  final FamilyMemory memory;
-  final QuestionKind kind;
-  final String prompt;
-  final List<String> options;
-  final String answer;
-}
-
-/// Turns family memories into multiple-choice recall questions.
+/// Turns family memories into "who, where, when" recall questions.
 ///
 /// Wrong options come from the family's *other* memories where possible, so
 /// they are plausible (real names, real places) rather than obvious fakes.
 class MemoryQuizGenerator {
   MemoryQuizGenerator(this._random, {this.optionCount = 3});
+
+  static const kinds = ['who', 'where', 'when'];
 
   final Random _random;
   final int optionCount;
@@ -36,8 +23,7 @@ class MemoryQuizGenerator {
     final questions = <MemoryQuestion>[];
     for (var i = 0; questions.length < count && i < count * 3; i++) {
       final memory = pool[i % pool.length];
-      final kinds = [...QuestionKind.values]..shuffle(_random);
-      for (final kind in kinds) {
+      for (final kind in [...kinds]..shuffle(_random)) {
         final q = _question(memory, kind, memories);
         if (q != null) {
           questions.add(q);
@@ -50,35 +36,35 @@ class MemoryQuizGenerator {
 
   MemoryQuestion? _question(
     FamilyMemory memory,
-    QuestionKind kind,
+    String kind,
     List<FamilyMemory> all,
   ) {
     final (prompt, answer, candidates) = switch (kind) {
-      QuestionKind.who => (
+      'who' => (
         'Who is in this photo from ${memory.place}?',
         memory.personName,
         all.map((m) => m.personName),
       ),
-      QuestionKind.where => (
+      'where' => (
         'Where was this photo of ${memory.personName} taken?',
         memory.place,
         all.map((m) => m.place),
       ),
-      QuestionKind.when => (
+      _ => (
         'Around what year was this photo of ${memory.personName} taken?',
         '${memory.year}',
         _nearbyYears(memory.year),
       ),
     };
-
-    final distractors = candidates.toSet().where((c) => c != answer).toList()
-      ..shuffle(_random);
-    if (distractors.isEmpty) return null;
-
-    final options = [answer, ...distractors.take(optionCount - 1)]
-      ..shuffle(_random);
+    final options = buildOptions(
+      answer,
+      candidates,
+      _random,
+      count: optionCount,
+    );
+    if (options == null) return null;
     return MemoryQuestion(
-      memory: memory,
+      source: memory,
       kind: kind,
       prompt: prompt,
       options: options,

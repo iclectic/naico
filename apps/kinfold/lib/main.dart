@@ -3,19 +3,38 @@ import 'package:material_ui/material_ui.dart';
 import 'app.dart';
 import 'data/demo_data.dart';
 import 'data/memory_repository.dart';
+import 'data/persistence.dart';
+import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/story.dart';
 
-/// Seed sample memories and history so the app is explorable straight away.
-/// Turn off with `--dart-define=KINFOLD_DEMO=false`.
-const _useDemoData = bool.fromEnvironment('KINFOLD_DEMO', defaultValue: true);
+/// `--dart-define=KINFOLD_DEMO=true` starts with a sample family, stories and
+/// three weeks of made-up history. Demo mode keeps everything in memory, so
+/// it never mixes with, or overwrites, real saved data.
+const _demo = bool.fromEnvironment('KINFOLD_DEMO');
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  if (_demo) {
+    runApp(
+      KinfoldApp(
+        profile: Profile(name: 'Ngozi'),
+        memories: MemoryRepository(initial: demoMemories),
+        stories: StoryRepository(initial: demoStories()),
+        progress: ProgressStore(initial: demoHistory(), isDemo: true),
+      ),
+    );
+    return;
+  }
+
+  final store = await PrefsStore.open();
   runApp(
     KinfoldApp(
-      memories: MemoryRepository(_useDemoData ? demoMemories : const []),
-      progress: _useDemoData
-          ? ProgressStore(initial: demoHistory(), isDemo: true)
-          : ProgressStore(),
+      profile: Profile(store: store),
+      memories: MemoryRepository(store: store),
+      stories: StoryRepository(store: store),
+      progress: ProgressStore(store: store),
     ),
   );
 }

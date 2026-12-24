@@ -1,0 +1,61 @@
+import 'dart:math';
+
+import 'package:cognikit/cognikit.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../data/family_memory.dart';
+import '../../data/story.dart';
+import '../recall/recall_quiz.dart';
+import 'story_quiz.dart';
+
+/// Delayed recall of details from the player's own earlier stories.
+class StoryRecallGame extends StatefulWidget {
+  const StoryRecallGame({
+    super.key,
+    required this.stories,
+    required this.onComplete,
+    this.memories = const [],
+    this.questionCount = 4,
+    this.random,
+  });
+
+  static const taskId = 'story_recall';
+
+  final List<Story> stories;
+
+  /// Family names make plausible wrong answers for "who" questions.
+  final List<FamilyMemory> memories;
+  final ValueChanged<TaskSession> onComplete;
+  final int questionCount;
+  final Random? random;
+
+  @override
+  State<StoryRecallGame> createState() => _StoryRecallGameState();
+}
+
+class _StoryRecallGameState extends State<StoryRecallGame> {
+  late final _questions = StoryQuizGenerator(widget.random ?? Random()).build(
+    widget.stories,
+    count: widget.questionCount,
+    // Family names make good wrong answers. Family photo places do not:
+    // they are worded for the player ("your living room") while stories are
+    // in the player's own words ("my kitchen"), which would give it away.
+    extraNames: widget.memories.map((m) => m.personName),
+  );
+
+  @override
+  Widget build(BuildContext context) => RecallQuizView<Story>(
+    taskId: StoryRecallGame.taskId,
+    domain: CognitiveDomain.episodicMemory,
+    questions: _questions,
+    onComplete: widget.onComplete,
+    emptyMessage:
+        'Tell a story on the Today screen. Tomorrow, come back here to see '
+        'how much you remember.',
+    revealBuilder: (context, q, correct) => RevealCard(
+      headline: correct ? 'You remembered!' : 'It was ${q.answer}.',
+      body: q.source.text,
+      footer: '"${q.source.title}", ${q.source.who}, ${q.source.where}',
+    ),
+  );
+}

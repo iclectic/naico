@@ -33,7 +33,7 @@ void main() {
     // so every question must be about the year.
     final questions = MemoryQuizGenerator(Random(1)).build([only], count: 3);
     expect(questions, hasLength(3));
-    expect(questions.every((q) => q.kind == QuestionKind.when), isTrue);
+    expect(questions.every((q) => q.kind == 'when'), isTrue);
   });
 
   test('returns nothing without memories', () {

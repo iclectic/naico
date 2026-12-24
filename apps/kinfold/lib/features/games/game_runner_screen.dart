@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../memory_lane/memory_lane_game.dart';
+import '../stories/story_recall_game.dart';
 import 'game_catalog.dart';
 
 /// Hosts one game full screen, saves the result and shows a kind summary.
@@ -30,6 +31,11 @@ class GameRunnerScreen extends StatelessWidget {
 
     final Widget body = switch (game.taskId) {
       MemoryLaneGame.taskId => MemoryLaneGame(
+        memories: scope.memories.memories,
+        onComplete: finish,
+      ),
+      StoryRecallGame.taskId => StoryRecallGame(
+        stories: scope.stories.stories,
         memories: scope.memories.memories,
         onComplete: finish,
       ),
