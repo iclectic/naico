@@ -86,6 +86,9 @@ class StoryQuizGenerator {
             : others.map((s) => s.title),
       ),
     };
+    // A title like "Video call with Amara" would give away "who was there?",
+    // and "The church harvest" would hint at "St Peter's church".
+    if (kind != 'which' && _sharesKeyWord(story.title, answer)) return null;
     final options = buildOptions(
       answer,
       candidates,
@@ -103,6 +106,17 @@ class StoryQuizGenerator {
   }
 
   int _daysAgo(DateTime d) => _dayNumber(_now) - _dayNumber(d);
+}
+
+/// Whether any word of four or more letters in [answer] appears in [title].
+bool _sharesKeyWord(String title, String answer) {
+  Set<String> words(String s) => s
+      .toLowerCase()
+      .split(RegExp(r"[^a-z0-9\u00C0-\u024F']+"))
+      .map((w) => w.replaceAll(RegExp(r"'s$"), ''))
+      .where((w) => w.length >= 4)
+      .toSet();
+  return words(answer).intersection(words(title)).isNotEmpty;
 }
 
 bool _sameDay(DateTime a, DateTime b) => _dayNumber(a) == _dayNumber(b);
