@@ -4,6 +4,7 @@ import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +15,7 @@ Future<void> pumpApp(
   MemoryRepository? memories,
   StoryRepository? stories,
   ProgressStore? progress,
+  AppSettings? settings,
 }) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 2.75;
@@ -24,6 +26,7 @@ Future<void> pumpApp(
       memories: memories ?? MemoryRepository(initial: demoMemories),
       stories: stories ?? StoryRepository(initial: demoStories()),
       progress: progress ?? ProgressStore(),
+      settings: settings ?? AppSettings(),
     ),
   );
 }

@@ -4,11 +4,14 @@ import 'app_scope.dart';
 import 'data/memory_repository.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/settings.dart';
 import 'data/story.dart';
 import 'features/family/family_screen.dart';
 import 'features/games/games_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/welcome_screen.dart';
+import 'features/settings/settings_scope.dart';
+import 'features/settings/settings_screen.dart';
 import 'features/trends/trends_screen.dart';
 import 'theme.dart';
 
@@ -19,12 +22,14 @@ class KinfoldApp extends StatelessWidget {
     required this.progress,
     required this.stories,
     required this.profile,
+    required this.settings,
   });
 
   final MemoryRepository memories;
   final ProgressStore progress;
   final StoryRepository stories;
   final Profile profile;
+  final AppSettings settings;
 
   @override
   Widget build(BuildContext context) {
@@ -33,16 +38,34 @@ class KinfoldApp extends StatelessWidget {
       progress: progress,
       stories: stories,
       profile: profile,
-      child: MaterialApp(
-        title: 'Kinfold',
-        debugShowCheckedModeBanner: false,
-        theme: kinfoldTheme(Brightness.light),
-        darkTheme: kinfoldTheme(Brightness.dark),
-        // Ask for the player's name once, then go straight to the app.
-        home: ListenableBuilder(
-          listenable: profile,
-          builder: (context, _) =>
-              profile.name == null ? const WelcomeScreen() : const HomeShell(),
+      child: SettingsScope(
+        settings: settings,
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) => MaterialApp(
+            title: 'Kinfold',
+            debugShowCheckedModeBanner: false,
+            theme: kinfoldTheme(
+              Brightness.light,
+              reduceMotion: settings.reduceMotion,
+            ),
+            darkTheme: kinfoldTheme(
+              Brightness.dark,
+              reduceMotion: settings.reduceMotion,
+            ),
+            themeAnimationDuration: settings.reduceMotion
+                ? Duration.zero
+                : kThemeAnimationDuration,
+            builder: (context, child) =>
+                ApplySettings(settings: settings, child: child!),
+            // Ask for the player's name once, then go straight to the app.
+            home: ListenableBuilder(
+              listenable: profile,
+              builder: (context, _) => profile.name == null
+                  ? const WelcomeScreen()
+                  : const HomeShell(),
+            ),
+          ),
         ),
       ),
     );
@@ -68,10 +91,32 @@ class _HomeShellState extends State<HomeShell> {
     (title: 'Your progress', label: 'Progress', icon: Icons.insights_rounded),
   ];
 
+  /// The app bar has room for 150% text at most beside the Settings button.
+  /// That is still well above the 18 pt minimum, and the page below grows
+  /// to the full 200%.
+  static Widget _clampText(Widget child) =>
+      MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child);
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_tabs[_index].title)),
+      appBar: AppBar(
+        title: _clampText(Text(_tabs[_index].title)),
+        actions: [
+          // Labelled, not just a cog: icons alone are hard to recognise.
+          if (_index == 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _clampText(
+                TextButton.icon(
+                  onPressed: () => SettingsScreen.open(context),
+                  icon: const Icon(Icons.settings_rounded),
+                  label: const Text('Settings'),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: IndexedStack(
           index: _index,

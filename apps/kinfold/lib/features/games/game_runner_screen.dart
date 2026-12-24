@@ -19,6 +19,8 @@ class GameRunnerScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scope = AppScope.of(context);
+    // Set from the Settings screen or the phone's own setting.
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
 
     void finish(TaskSession session) {
       scope.progress.add(session);
@@ -39,9 +41,18 @@ class GameRunnerScreen extends StatelessWidget {
         memories: scope.memories.memories,
         onComplete: finish,
       ),
-      ReactionTimeTask.taskId => ReactionTimeTask(onComplete: finish),
-      StroopTask.taskId => StroopTask(onComplete: finish),
-      NBackTask.taskId => NBackTask(onComplete: finish),
+      ReactionTimeTask.taskId => ReactionTimeTask(
+        onComplete: finish,
+        reduceMotion: reduceMotion,
+      ),
+      StroopTask.taskId => StroopTask(
+        onComplete: finish,
+        reduceMotion: reduceMotion,
+      ),
+      NBackTask.taskId => NBackTask(
+        onComplete: finish,
+        reduceMotion: reduceMotion,
+      ),
       _ => Center(child: Text('Unknown game ${game.taskId}')),
     };
 

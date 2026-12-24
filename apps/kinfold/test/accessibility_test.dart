@@ -1,0 +1,555 @@
+// Checks the Phase 1 accessibility rules: 7:1 text contrast, text no smaller
+// than 18 pt, 48 dp touch targets, and screens that still fit at 200% text.
+import 'package:cognikit/cognikit.dart';
+import 'package:flutter/rendering.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:kinfold/app.dart';
+import 'package:kinfold/data/demo_data.dart';
+import 'package:kinfold/data/memory_repository.dart';
+import 'package:kinfold/data/persistence.dart';
+import 'package:kinfold/data/profile.dart';
+import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/data/settings.dart';
+import 'package:kinfold/data/story.dart';
+import 'package:kinfold/theme.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// WCAG contrast ratio between two opaque colours.
+double contrast(Color a, Color b) {
+  final la = a.computeLuminance();
+  final lb = b.computeLuminance();
+  final (hi, lo) = la > lb ? (la, lb) : (lb, la);
+  return (hi + 0.05) / (lo + 0.05);
+}
+
+/// Every text-on-background pairing the app uses.
+Map<String, (Color, Color)> textPairs(ColorScheme s) => {
+  'onSurface on surface': (s.onSurface, s.surface),
+  'onSurfaceVariant on surface': (s.onSurfaceVariant, s.surface),
+  'onSurface on surfaceContainerLow (cards)': (
+    s.onSurface,
+    s.surfaceContainerLow,
+  ),
+  'onSurfaceVariant on surfaceContainerLow': (
+    s.onSurfaceVariant,
+    s.surfaceContainerLow,
+  ),
+  'onSurface on surfaceContainer (navigation bar)': (
+    s.onSurface,
+    s.surfaceContainer,
+  ),
+  'onSurfaceVariant on surfaceContainer (nav labels)': (
+    s.onSurfaceVariant,
+    s.surfaceContainer,
+  ),
+  'onSurface on surfaceContainerHigh (dialogs)': (
+    s.onSurface,
+    s.surfaceContainerHigh,
+  ),
+  'onSurfaceVariant on surfaceContainerHighest (disabled buttons)': (
+    s.onSurfaceVariant,
+    s.surfaceContainerHighest,
+  ),
+  'onSurface on surfaceContainerHighest': (
+    s.onSurface,
+    s.surfaceContainerHighest,
+  ),
+  'primary on surface (text buttons, links)': (s.primary, s.surface),
+  'primary on surfaceContainerLow (skill labels)': (
+    s.primary,
+    s.surfaceContainerLow,
+  ),
+  'primary on primaryContainer (answered option)': (
+    s.primary,
+    s.primaryContainer,
+  ),
+  'onPrimary on primary (filled buttons)': (s.onPrimary, s.primary),
+  'onPrimaryContainer on primaryContainer': (
+    s.onPrimaryContainer,
+    s.primaryContainer,
+  ),
+  'onSecondaryContainer on secondaryContainer (chips, nav pill)': (
+    s.onSecondaryContainer,
+    s.secondaryContainer,
+  ),
+  'onSurface on secondaryContainer (reveal card)': (
+    s.onSurface,
+    s.secondaryContainer,
+  ),
+  'onTertiary on tertiary': (s.onTertiary, s.tertiary),
+  'onTertiaryContainer on tertiaryContainer': (
+    s.onTertiaryContainer,
+    s.tertiaryContainer,
+  ),
+  'onSurface on tertiaryContainer (Today story card)': (
+    s.onSurface,
+    s.tertiaryContainer,
+  ),
+  'error on surface (form errors)': (s.error, s.surface),
+  'onError on error': (s.onError, s.error),
+  'onErrorContainer on errorContainer': (s.onErrorContainer, s.errorContainer),
+  'onInverseSurface on inverseSurface (snack bars)': (
+    s.onInverseSurface,
+    s.inverseSurface,
+  ),
+  'inversePrimary on inverseSurface (snack bar actions)': (
+    s.inversePrimary,
+    s.inverseSurface,
+  ),
+};
+
+const phone = Size(390, 844);
+
+Future<AppSettings> pumpApp(
+  WidgetTester tester, {
+  double textScale = 1,
+  Profile? profile,
+  MemoryRepository? memories,
+  ProgressStore? progress,
+}) async {
+  tester.view.physicalSize = phone * 3;
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
+  final settings = AppSettings(textScale: textScale);
+  await tester.pumpWidget(
+    KinfoldApp(
+      profile: profile ?? Profile(name: 'Ngozi'),
+      memories: memories ?? MemoryRepository(initial: demoMemories),
+      stories: StoryRepository(initial: demoStories()),
+      progress: progress ?? ProgressStore(initial: demoHistory(), isDemo: true),
+      settings: settings,
+    ),
+  );
+  await tester.pumpAndSettle();
+  return settings;
+}
+
+const tabs = ['Today', 'Exercises', 'Family', 'Progress'];
+
+Future<void> openTab(WidgetTester tester, String tab) async {
+  await tester.tap(find.widgetWithText(NavigationDestination, tab));
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls [finder] into view in the page's list and taps it.
+Future<void> tapInList(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    300,
+    scrollable: find.byType(Scrollable).first,
+  );
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+}
+
+/// Font sizes, in logical pixels after text scaling, of every visible piece
+/// of text that is not an icon.
+List<(String, double)> renderedFontSizes(WidgetTester tester) {
+  final found = <(String, double)>[];
+  for (final p in tester.renderObjectList<RenderParagraph>(
+    find.byType(RichText),
+  )) {
+    if (!p.attached || !p.hasSize || p.size.isEmpty) continue;
+    void visit(InlineSpan span, double? inherited) {
+      final style = span.style;
+      final size = style?.fontSize ?? inherited;
+      final isIcon = style?.fontFamily?.contains('Icons') ?? false;
+      if (span is TextSpan) {
+        final text = span.text;
+        if (!isIcon && text != null && text.trim().isNotEmpty) {
+          found.add((text, p.textScaler.scale(size ?? 14)));
+        }
+        for (final child in span.children ?? const <InlineSpan>[]) {
+          visit(child, size);
+        }
+      }
+    }
+
+    visit(p.text, null);
+  }
+  return found;
+}
+
+void expectNoSmallText(WidgetTester tester, String where) {
+  final sizes = renderedFontSizes(tester);
+  expect(sizes, isNotEmpty, reason: 'No text found on $where');
+  final small = [
+    for (final (text, size) in sizes)
+      if (size < kMinFontSize - 0.01) '"$text" at ${size.toStringAsFixed(1)}',
+  ];
+  expect(small, isEmpty, reason: 'Text under 18 pt on $where');
+}
+
+/// Scrolls every scrollable on screen to the end, a step at a time, so
+/// that lazily built content is laid out and checked too.
+Future<void> scrollThrough(WidgetTester tester, {String? where}) async {
+  final scrollables = find.byType(Scrollable).hitTestable();
+  if (scrollables.evaluate().isEmpty) return;
+  for (var i = 0; i < 30; i++) {
+    final state = tester.state<ScrollableState>(scrollables.first);
+    final position = state.position;
+    if (position.pixels >= position.maxScrollExtent) break;
+    position.jumpTo(
+      (position.pixels + 300).clamp(0, position.maxScrollExtent).toDouble(),
+    );
+    await tester.pump();
+    expect(tester.takeException(), isNull, reason: where);
+  }
+}
+
+void main() {
+  group('colour contrast is at least 7:1 (WCAG AAA)', () {
+    for (final brightness in Brightness.values) {
+      test('${brightness.name} theme', () {
+        final scheme = kinfoldTheme(brightness).colorScheme;
+        final ratios = {
+          for (final MapEntry(:key, :value) in textPairs(scheme).entries)
+            key: contrast(value.$1, value.$2),
+        };
+        // Printed so the measured values can be quoted in reviews.
+        // ignore: avoid_print
+        print(
+          '${brightness.name}:\n${[for (final e in ratios.entries) '  ${e.value.toStringAsFixed(2)}  ${e.key}'].join('\n')}',
+        );
+        final failing = {
+          for (final e in ratios.entries)
+            if (e.value < 7) e.key: e.value.toStringAsFixed(2),
+        };
+        expect(failing, isEmpty);
+      });
+    }
+
+    test('Colour Words inks on their panel', () {
+      for (final c in StroopColor.defaults) {
+        expect(
+          contrast(c.color, StroopColor.background),
+          greaterThanOrEqualTo(7),
+          reason: c.name,
+        );
+      }
+    });
+  });
+
+  testWidgets('theme type scale has nothing under 18 pt', (tester) async {
+    final theme = kinfoldTheme(Brightness.light).textTheme;
+    final styles = {
+      'displayLarge': theme.displayLarge,
+      'displayMedium': theme.displayMedium,
+      'displaySmall': theme.displaySmall,
+      'headlineLarge': theme.headlineLarge,
+      'headlineMedium': theme.headlineMedium,
+      'headlineSmall': theme.headlineSmall,
+      'titleLarge': theme.titleLarge,
+      'titleMedium': theme.titleMedium,
+      'titleSmall': theme.titleSmall,
+      'bodyLarge': theme.bodyLarge,
+      'bodyMedium': theme.bodyMedium,
+      'bodySmall': theme.bodySmall,
+      'labelLarge': theme.labelLarge,
+      'labelMedium': theme.labelMedium,
+      'labelSmall': theme.labelSmall,
+    };
+    for (final MapEntry(:key, :value) in styles.entries) {
+      expect(value?.fontSize, greaterThanOrEqualTo(kMinFontSize), reason: key);
+    }
+  });
+
+  group('main tabs', () {
+    for (final tab in tabs) {
+      testWidgets('$tab: 48 dp targets, readable text, 18 pt minimum', (
+        tester,
+      ) async {
+        final handle = tester.ensureSemantics();
+        await pumpApp(tester);
+        await openTab(tester, tab);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        // Flutter's own check uses the 4.5:1 AA level; the 7:1 check of
+        // the colour pairs is above.
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        expectNoSmallText(tester, tab);
+        handle.dispose();
+      });
+    }
+
+    testWidgets('Settings screen meets the same rules', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      expectNoSmallText(tester, 'Settings');
+      handle.dispose();
+    });
+
+    testWidgets('exercise intros and tasks have no small text', (tester) async {
+      await pumpApp(tester);
+      await openTab(tester, 'Exercises');
+      for (final title in ['Colour Words', 'Remember the Letter']) {
+        await tapInList(tester, find.text(title));
+        await tester.pumpAndSettle();
+        expectNoSmallText(tester, '$title intro');
+        await tester.tap(find.text('Start'));
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 100));
+        expectNoSmallText(tester, title);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+    });
+    testWidgets('Welcome, Add a memory and the info pages', (tester) async {
+      await pumpApp(tester, profile: Profile());
+      expectNoSmallText(tester, 'Welcome');
+      await tester.tap(find.text('Let\'s begin'));
+      await tester.pumpAndSettle();
+      // The error message under the name field.
+      expectNoSmallText(tester, 'Welcome with error');
+      await tester.enterText(find.byType(TextField), 'Ngozi');
+      await tester.tap(find.text('Let\'s begin'));
+      await tester.pumpAndSettle();
+
+      for (final link in [
+        'What the research says',
+        'Worried about your memory?',
+      ]) {
+        await tapInList(tester, find.text(link));
+        await tester.pumpAndSettle();
+        expectNoSmallText(tester, link);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+
+      await openTab(tester, 'Family');
+      await tester.tap(find.text('Add a memory'));
+      await tester.pumpAndSettle();
+      final handle = tester.ensureSemantics();
+      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      handle.dispose();
+      await tester.enterText(find.byType(TextFormField).first, 'Kemi');
+      await tester.pumpAndSettle();
+      expectNoSmallText(tester, 'Add a memory');
+    });
+  });
+
+  group('text size setting', () {
+    testWidgets('Settings is reachable from Today and changes text size', (
+      tester,
+    ) async {
+      final settings = await pumpApp(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      expect(find.text('Standard (100%)'), findsOneWidget);
+
+      double previewScale() => tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.textContaining('This is how text will look'),
+              matching: find.byType(RichText),
+            ),
+          )
+          .textScaler
+          .scale(1);
+      expect(previewScale(), 1);
+
+      await tester.tap(find.text('Larger text'));
+      await tester.pumpAndSettle();
+      expect(settings.textScale, 1.25);
+      expect(find.text('125%'), findsOneWidget);
+      expect(previewScale(), 1.25);
+
+      for (var i = 0; i < 5; i++) {
+        final larger = find.widgetWithText(OutlinedButton, 'Larger text');
+        if (tester.widget<OutlinedButton>(larger).onPressed == null) break;
+        await tester.tap(larger);
+        await tester.pumpAndSettle();
+      }
+      expect(settings.textScale, 2);
+      expect(
+        tester
+            .widget<OutlinedButton>(
+              find.widgetWithText(OutlinedButton, 'Larger text'),
+            )
+            .onPressed,
+        isNull,
+      );
+
+      await tester.tap(find.text('Smaller text'));
+      await tester.pumpAndSettle();
+      expect(settings.textScale, 1.75);
+    });
+
+    testWidgets('the larger of the phone and app text size is used', (
+      tester,
+    ) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester, textScale: 1.25);
+      final scaler = MediaQuery.textScalerOf(
+        tester.element(find.text('Hello, Ngozi')),
+      );
+      expect(scaler.scale(10), closeTo(16, 0.01));
+    });
+
+    testWidgets('phone text size above 200% is held at 200%', (tester) async {
+      tester.platformDispatcher.textScaleFactorTestValue = 3;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await pumpApp(tester);
+      final scaler = MediaQuery.textScalerOf(
+        tester.element(find.text('Hello, Ngozi')),
+      );
+      expect(scaler.scale(10), closeTo(20, 0.01));
+    });
+
+    test('is saved and read back, and bad values fall back', () {
+      final store = InMemoryStore();
+      AppSettings(store: store)
+        ..textScale = 1.5
+        ..reduceMotion = true;
+      final reloaded = AppSettings(store: store);
+      expect(reloaded.textScale, 1.5);
+      expect(reloaded.reduceMotion, isTrue);
+
+      // Installs from before settings existed get the defaults.
+      final fresh = AppSettings(store: InMemoryStore());
+      expect(fresh.textScale, 1);
+      expect(fresh.reduceMotion, isFalse);
+
+      final odd = AppSettings(
+        store: InMemoryStore({
+          'settings.textScale': 'huge',
+          'settings.reduceMotion': 'maybe',
+        }),
+      );
+      expect(odd.textScale, 1);
+      expect(odd.reduceMotion, isFalse);
+      expect(
+        AppSettings(store: InMemoryStore({'settings.textScale': '9'}))
+            .textScale,
+        2,
+      );
+    });
+  });
+
+  group('reduce motion', () {
+    testWidgets('turns off page transitions and reaches exercises', (
+      tester,
+    ) async {
+      final settings = await pumpApp(tester);
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Reduce motion'));
+      await tester.pumpAndSettle();
+      expect(settings.reduceMotion, isTrue);
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      await openTab(tester, 'Exercises');
+      await tapInList(tester, find.text('Colour Words'));
+      // No slide: the new page is fully in place on its first frame.
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(StroopTask)).dx, 0);
+      expect(
+        tester.widget<StroopTask>(find.byType(StroopTask)).reduceMotion,
+        isTrue,
+      );
+    });
+
+    testWidgets('pages slide in as usual when it is off', (tester) async {
+      await pumpApp(tester);
+      await openTab(tester, 'Exercises');
+      await tapInList(tester, find.text('Colour Words'));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(StroopTask)).dx, greaterThan(0));
+      expect(
+        tester.widget<StroopTask>(find.byType(StroopTask)).reduceMotion,
+        isFalse,
+      );
+      await tester.pumpAndSettle();
+      expect(tester.getTopLeft(find.byType(StroopTask)).dx, 0);
+    });
+  });
+
+  group('everything fits at 200% text on a phone', () {
+    for (final tab in tabs) {
+      testWidgets(tab, (tester) async {
+        await pumpApp(tester, textScale: 2);
+        await openTab(tester, tab);
+        expect(tester.takeException(), isNull);
+        await scrollThrough(tester, where: tab);
+        expectNoSmallText(tester, tab);
+      });
+    }
+
+    testWidgets('Settings', (tester) async {
+      await pumpApp(tester, textScale: 2);
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await scrollThrough(tester, where: 'Settings');
+    });
+
+    testWidgets('Welcome', (tester) async {
+      await pumpApp(tester, textScale: 2, profile: Profile());
+      expect(find.text('Welcome to Kinfold'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await scrollThrough(tester, where: 'Welcome');
+    });
+
+    testWidgets('Today links, story and Add a memory', (tester) async {
+      await pumpApp(tester, textScale: 2);
+      for (final link in [
+        // Top to bottom: the list stays scrolled when coming back.
+        'Tell today\'s story',
+        'What the research says',
+        'Worried about your memory?',
+      ]) {
+        await tapInList(tester, find.text(link));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: link);
+        await scrollThrough(tester, where: link);
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      }
+      await openTab(tester, 'Family');
+      await tester.tap(find.text('Add a memory'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await scrollThrough(tester, where: 'Add a memory');
+    });
+
+    for (final title in [
+      'Memory Lane',
+      'Story Recall',
+      'Quick Reactions',
+      'Colour Words',
+      'Remember the Letter',
+    ]) {
+      testWidgets('exercise: $title', (tester) async {
+        await pumpApp(tester, textScale: 2);
+        await openTab(tester, 'Exercises');
+        await tapInList(tester, find.text(title));
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: '$title intro');
+        await scrollThrough(tester, where: '$title intro');
+        final start = find.text('Start');
+        if (start.evaluate().isNotEmpty) {
+          await tester.ensureVisible(start);
+          await tester.tap(start);
+          // Long enough for the first stimulus of every task to appear.
+          for (var i = 0; i < 8; i++) {
+            await tester.pump(const Duration(milliseconds: 500));
+            expect(tester.takeException(), isNull, reason: title);
+          }
+          expect(find.text('Start'), findsNothing, reason: 'task started');
+        }
+        await tester.pageBack();
+        await tester.pumpAndSettle();
+      });
+    }
+  });
+}
