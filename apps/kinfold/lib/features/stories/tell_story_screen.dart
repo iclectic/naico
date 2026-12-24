@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
@@ -74,6 +75,7 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
       String label, {
       String? hint,
       int maxLines = 1,
+      int maxLength = 80,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
@@ -85,6 +87,8 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
         ),
         validator: _required,
         maxLines: maxLines,
+        // Keeps saved data and quiz options a sensible size.
+        inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
         textCapitalization: TextCapitalization.sentences,
       ),
     );
@@ -111,6 +115,7 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
               'What happened?',
               hint: 'Tell it in a few sentences',
               maxLines: 5,
+              maxLength: 2000,
             ),
             field(_who, 'Who was there?', hint: 'Grace'),
             field(_where, 'Where was it?', hint: 'The café on the high street'),

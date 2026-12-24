@@ -55,6 +55,12 @@ Future<void> _pump(
   );
 }
 
+class _BrokenPhotos extends PhotoStore {
+  @override
+  Future<String?> pick(ImageSource source) async =>
+      throw StateError('PlatformException(photo_access_denied)');
+}
+
 void main() {
   testWidgets('removing a memory deletes its photo', (tester) async {
     final photos = _FakePhotos();
@@ -141,5 +147,27 @@ void main() {
 
     expect(memories.memories.single.imagePath, 'photo_0.jpg');
     expect(photos.deleted, isEmpty);
+  });
+
+  testWidgets('a failed photo pick shows a friendly message', (tester) async {
+    await _pump(
+      tester,
+      AddMemoryScreen(photos: _BrokenPhotos()),
+      MemoryRepository(),
+    );
+    await tester.tap(find.text('Choose photo'));
+    await tester.pump();
+    expect(find.textContaining('could not be added'), findsOneWidget);
+    expect(find.textContaining('PlatformException'), findsNothing);
+  });
+
+  testWidgets('free-text fields are limited in length', (tester) async {
+    await _pump(tester, const AddMemoryScreen(), MemoryRepository());
+    final person = find.byType(TextFormField).first;
+    await tester.enterText(person, 'x' * 500);
+    expect(
+      tester.widget<TextFormField>(person).controller!.text,
+      hasLength(80),
+    );
   });
 }

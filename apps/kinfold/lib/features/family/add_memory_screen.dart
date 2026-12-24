@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -49,8 +50,14 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       if (replaced != null) await _photos.delete(replaced);
     } on Object catch (error) {
       if (!mounted) return;
+      debugPrint('Could not add photo: $error');
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Could not add that photo ($error)')),
+        const SnackBar(
+          content: Text(
+            'Sorry, that photo could not be added. Please try another, or '
+            'check that Kinfold may use your photos or camera.',
+          ),
+        ),
       );
     } finally {
       if (mounted) setState(() => _picking = false);
@@ -113,6 +120,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       String? Function(String?)? validator,
       TextInputType? keyboard,
       int maxLines = 1,
+      int maxLength = 80,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: TextFormField(
@@ -125,6 +133,8 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
         validator: validator ?? _required,
         keyboardType: keyboard,
         maxLines: maxLines,
+        // Keeps saved data and quiz options a sensible size.
+        inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
         textCapitalization: TextCapitalization.sentences,
       ),
     );
@@ -187,12 +197,14 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
               'What year?',
               validator: _validYear,
               keyboard: TextInputType.number,
+              maxLength: 4,
             ),
             field(
               _caption,
               'What\'s the story?',
               hint: 'What happened that day?',
               maxLines: 3,
+              maxLength: 1000,
             ),
             field(_addedBy, 'Your name'),
             Text(
