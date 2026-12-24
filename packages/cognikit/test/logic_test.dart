@@ -100,6 +100,28 @@ void main() {
       ]);
       expect(report.status, TrendStatus.steady);
     });
+
+    test('minSpread stops one miss after a perfect baseline reading as a '
+        'decline', () {
+      // Perfect accuracy throughout the baseline, then one missed answer
+      // out of four in a single recent session.
+      final scores = [for (var i = 0; i < 7; i++) 1.0, 0.75];
+      expect(analyzer.analyze(scores).status, TrendStatus.declining);
+
+      const floored = TrendAnalyzer(
+        baselineSize: 5,
+        recentSize: 3,
+        minSpread: 0.1,
+      );
+      final report = floored.analyze(scores);
+      expect(report.status, TrendStatus.steady);
+      expect(report.effectSize, closeTo(-0.83, 0.01));
+      // A sustained drop is still reported.
+      expect(
+        floored.analyze([1, 1, 1, 1, 1, 0.75, 0.75, 0.75]).status,
+        TrendStatus.declining,
+      );
+    });
   });
 
   group('sequences', () {

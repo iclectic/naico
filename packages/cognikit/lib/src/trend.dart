@@ -32,16 +32,18 @@ class TrendReport {
 /// Comparing a person with themselves, not with population norms, makes the
 /// signal far less sensitive to age, education and familiarity with phones.
 ///
-/// This is a wellbeing signal, not a diagnosis. A `declining` result should
-/// only ever prompt a gentle suggestion to talk to a health professional.
+/// This describes practice data only. It is not a diagnosis or a health
+/// measure, and should not be presented as one.
 class TrendAnalyzer {
   const TrendAnalyzer({
     this.baselineSize = 10,
     this.recentSize = 5,
     this.threshold = 1.0,
+    this.minSpread = 0,
   }) : assert(baselineSize >= 2),
        assert(recentSize >= 1),
-       assert(threshold > 0);
+       assert(threshold > 0),
+       assert(minSpread >= 0);
 
   /// Number of earliest sessions that form the personal baseline. Early
   /// sessions include a practice effect, so keep this generous.
@@ -52,6 +54,15 @@ class TrendAnalyzer {
 
   /// Effect size (in baseline standard deviations) needed to call a change.
   final double threshold;
+
+  /// Smallest spread, in score units, used to scale changes.
+  ///
+  /// Guards against ceiling effects: when every baseline session scored the
+  /// same (say 100% accuracy) the baseline spread is near zero, and a single
+  /// missed answer would otherwise look like a large change. For scores
+  /// between 0 and 1, about 0.1 is a reasonable choice; for reaction times in
+  /// milliseconds, a few tens. Defaults to 0 (no absolute floor).
+  final double minSpread;
 
   int get sessionsNeeded => baselineSize + recentSize;
 
@@ -72,10 +83,12 @@ class TrendAnalyzer {
 
     // Floor the spread so a perfectly consistent baseline does not turn a
     // trivial change into a huge effect.
-    final spread = math.max(
+    final spread = [
       sampleStandardDeviation(baseline),
-      math.max(baselineMean.abs() * 0.02, 1e-9),
-    );
+      baselineMean.abs() * 0.02,
+      minSpread,
+      1e-9,
+    ].reduce(math.max);
     var effect = (recentMean - baselineMean) / spread;
     if (!higherIsBetter) effect = -effect;
 
