@@ -42,9 +42,19 @@ storage permission on current Android versions. Check this on a real device.
   own temporary folder, including subfolders. *Check on a real Android
   and iOS phone* that no copies remain elsewhere.
 - **Rectification:** set-up choices can be changed in Settings → Your
-  plan. Editing a family photo's details or a story is being added on
-  branch `claude/edit-memories`; until it lands, the only way to correct
-  them is to delete and add again.
+  plan. In Family, each family photo has **Edit**, which opens the same
+  form used to add it, filled in: who is in it, how they are related,
+  where, the year, the story, who shared it and the kind of moment can all
+  be corrected, and the photo itself can be replaced (the old photo file is
+  deleted once the change is saved, unless another memory uses it). Each
+  family photo also has **Remove memory**, which after a confirmation
+  deletes the memory, its photo file and its recall cards. In Family →
+  Your stories, each story has **Edit** (title, what happened, who and
+  where; it keeps the day it was told) and **Delete**, which after a
+  confirmation removes the story and its recall card. Edits keep the
+  record's id, so recall card progress carries over. Photos of the day can
+  be deleted but their notes cannot yet be edited; the person's name is
+  not yet editable after set-up except through Delete everything.
 
 ## Backups
 

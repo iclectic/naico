@@ -1,0 +1,413 @@
+// Correcting and deleting what the person added: family photos and stories.
+import 'package:cognikit/cognikit.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:kinfold/app_scope.dart';
+import 'package:kinfold/data/family_memory.dart';
+import 'package:kinfold/data/memory_repository.dart';
+import 'package:kinfold/data/photo_store.dart';
+import 'package:kinfold/data/profile.dart';
+import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/data/recall_store.dart';
+import 'package:kinfold/data/story.dart';
+import 'package:kinfold/features/family/family_screen.dart';
+import 'package:kinfold/features/family/your_stories_screen.dart';
+import 'package:material_ui/material_ui.dart';
+
+/// Hands out numbered photos and records which ones are deleted.
+class _FakePhotos extends PhotoStore {
+  var _next = 0;
+  final deleted = <String>[];
+
+  @override
+  Future<String?> pick(ImageSource source) async => 'photo_${_next++}.jpg';
+
+  @override
+  Future<void> delete(String? saved) async {
+    if (saved != null) deleted.add(saved);
+  }
+}
+
+const _memory = FamilyMemory(
+  id: 'm1',
+  personName: 'Kemi',
+  relationship: 'your niece',
+  place: 'Abuja',
+  year: 2010,
+  caption: 'Her first bike.',
+  addedBy: 'Tola',
+  scene: MemoryScene.garden,
+  imagePath: 'photo_kemi.jpg',
+);
+
+final _story = Story(
+  id: 's1',
+  toldAt: DateTime(2026, 6, 8, 11),
+  title: 'Lunch with Grace',
+  text: 'We had jollof rice and talked about the garden.',
+  who: 'Grace',
+  where: 'The café',
+);
+
+final _day = DateTime(2026, 6, 10, 9);
+
+/// A recall store with every card for [memories] and [stories], and the
+/// first card rated, so it has a schedule worth keeping.
+RecallStore _recallFor(MemoryRepository memories, StoryRepository stories) {
+  final recall = RecallStore();
+  recall.sync(memories.memories, stories.stories, dailyPhotos: const []);
+  for (final c in [...recall.cards]) {
+    recall.rate(c.cardId, RecallRating.gotIt, _day);
+  }
+  return recall;
+}
+
+Future<void> _pump(
+  WidgetTester tester,
+  Widget home, {
+  required MemoryRepository memories,
+  required StoryRepository stories,
+  required RecallStore recall,
+}) async {
+  tester.view.physicalSize = const Size(1080, 2340);
+  tester.view.devicePixelRatio = 2.75;
+  addTearDown(tester.view.reset);
+  await tester.pumpWidget(
+    AppScope(
+      memories: memories,
+      progress: ProgressStore(),
+      stories: stories,
+      profile: Profile(name: 'Ngozi'),
+      recall: recall,
+      child: MaterialApp(home: home),
+    ),
+  );
+  await tester.pumpAndSettle();
+}
+
+/// Scrolls [finder] into view in the page's list and taps it.
+Future<void> _tap(WidgetTester tester, Finder finder) async {
+  await tester.scrollUntilVisible(
+    finder,
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Replaces the text of the form field labelled [label].
+Future<void> _enter(WidgetTester tester, String label, String text) async {
+  final field = find.widgetWithText(TextFormField, label);
+  await tester.scrollUntilVisible(
+    field,
+    200,
+    scrollable: find.byType(Scrollable).last,
+  );
+  await tester.enterText(field, text);
+}
+
+String _value(WidgetTester tester, String label) => tester
+    .widget<TextFormField>(find.widgetWithText(TextFormField, label))
+    .controller!
+    .text;
+
+void main() {
+  group('repositories', () {
+    test('replacing a memory keeps its id and place in the list', () {
+      const other = FamilyMemory(
+        id: 'm2',
+        personName: 'Ada',
+        relationship: 'your sister',
+        place: 'Lagos',
+        year: 1980,
+        caption: 'A wedding.',
+        addedBy: 'Tola',
+      );
+      final repo = MemoryRepository(initial: [_memory, other]);
+      repo.replace(
+        const FamilyMemory(
+          id: 'm1',
+          personName: 'Kemi A.',
+          relationship: 'your niece',
+          place: 'Kano',
+          year: 2011,
+          caption: 'Her first red bike.',
+          addedBy: 'Tola',
+        ),
+      );
+      expect(repo.memories.map((m) => m.id), ['m1', 'm2']);
+      expect(repo.memories.first.place, 'Kano');
+      expect(repo.memories.first.year, 2011);
+    });
+
+    test('replacing an unknown memory changes nothing', () {
+      final repo = MemoryRepository(initial: [_memory]);
+      var notified = false;
+      repo.addListener(() => notified = true);
+      repo.replace(
+        const FamilyMemory(
+          id: 'nope',
+          personName: 'X',
+          relationship: 'X',
+          place: 'X',
+          year: 2000,
+          caption: 'X',
+          addedBy: 'X',
+        ),
+      );
+      expect(repo.memories.single.personName, 'Kemi');
+      expect(notified, isFalse);
+    });
+
+    test('stories can be replaced and removed by id', () {
+      final repo = StoryRepository(initial: [_story]);
+      repo.replace(
+        Story(
+          id: 's1',
+          toldAt: _story.toldAt,
+          title: 'Lunch with Grace and Ama',
+          text: _story.text,
+          who: 'Grace and Ama',
+          where: _story.where,
+        ),
+      );
+      expect(repo.stories.single.title, 'Lunch with Grace and Ama');
+      repo.remove('s1');
+      expect(repo.stories, isEmpty);
+    });
+  });
+
+  group('editing a family photo', () {
+    testWidgets('keeps the id and schedule, and updates the details', (
+      tester,
+    ) async {
+      final photos = _FakePhotos();
+      final memories = MemoryRepository(initial: [_memory]);
+      final stories = StoryRepository();
+      final recall = _recallFor(memories, stories);
+      final before = {for (final c in recall.cards) c.cardId: c.dueDate};
+      expect(before, hasLength(2));
+
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: photos)),
+        memories: memories,
+        stories: stories,
+        recall: recall,
+      );
+      await _tap(tester, find.byTooltip('Edit this memory'));
+
+      expect(find.text('Edit this memory'), findsOneWidget);
+      expect(_value(tester, 'Who is in the photo?'), 'Kemi');
+      expect(_value(tester, 'How are they related?'), 'your niece');
+      expect(_value(tester, 'Where was it?'), 'Abuja');
+      expect(_value(tester, 'What year?'), '2010');
+      expect(_value(tester, 'What\'s the story?'), 'Her first bike.');
+      expect(_value(tester, 'Your name'), 'Tola');
+
+      await _enter(tester, 'Where was it?', 'Kano');
+      await _enter(tester, 'What year?', '2011');
+      await _enter(tester, 'What\'s the story?', 'Her first red bike.');
+      await _tap(tester, find.text('Save changes'));
+
+      final saved = memories.memories.single;
+      expect(saved.id, 'm1');
+      expect(saved.personName, 'Kemi');
+      expect(saved.place, 'Kano');
+      expect(saved.year, 2011);
+      expect(saved.caption, 'Her first red bike.');
+      expect(saved.scene, MemoryScene.garden);
+      expect(saved.imagePath, 'photo_kemi.jpg');
+      expect(photos.deleted, isEmpty);
+      // The same cards, with the same schedule.
+      expect({for (final c in recall.cards) c.cardId: c.dueDate}, before);
+      expect(find.text('Kemi, your niece'), findsOneWidget);
+      expect(find.text('Kano · 2011'), findsOneWidget);
+    });
+
+    testWidgets('replacing the photo deletes the old file on save', (
+      tester,
+    ) async {
+      final photos = _FakePhotos();
+      final memories = MemoryRepository(initial: [_memory]);
+      final stories = StoryRepository();
+      final recall = _recallFor(memories, stories);
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: photos)),
+        memories: memories,
+        stories: stories,
+        recall: recall,
+      );
+      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.text('Choose photo'));
+      // The saved photo is kept until the change is saved.
+      expect(photos.deleted, isEmpty);
+      await _tap(tester, find.text('Take photo'));
+      // A photo picked and then replaced on this screen is removed.
+      expect(photos.deleted, ['photo_0.jpg']);
+      await _tap(tester, find.text('Save changes'));
+
+      expect(memories.memories.single.id, 'm1');
+      expect(memories.memories.single.imagePath, 'photo_1.jpg');
+      expect(photos.deleted, ['photo_0.jpg', 'photo_kemi.jpg']);
+      expect(recall.cards, hasLength(2));
+    });
+
+    testWidgets('leaving without saving keeps the old photo', (tester) async {
+      final photos = _FakePhotos();
+      final memories = MemoryRepository(initial: [_memory]);
+      final stories = StoryRepository();
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: photos)),
+        memories: memories,
+        stories: stories,
+        recall: _recallFor(memories, stories),
+      );
+      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.text('Choose photo'));
+      await _enter(tester, 'Where was it?', 'Kano');
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+
+      expect(memories.memories.single.imagePath, 'photo_kemi.jpg');
+      expect(memories.memories.single.place, 'Abuja');
+      expect(photos.deleted, ['photo_0.jpg']);
+    });
+
+    testWidgets('a resting photo stays resting after an edit', (tester) async {
+      final memories = MemoryRepository(initial: [_memory.withResting(true)]);
+      final stories = StoryRepository();
+      final recall = RecallStore();
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: _FakePhotos())),
+        memories: memories,
+        stories: stories,
+        recall: recall,
+      );
+      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _enter(tester, 'Your name', 'Tola A.');
+      await _tap(tester, find.text('Save changes'));
+
+      expect(memories.memories.single.resting, isTrue);
+      expect(memories.memories.single.addedBy, 'Tola A.');
+      expect(recall.cards, isEmpty);
+    });
+  });
+
+  group('deleting a family photo', () {
+    Future<(MemoryRepository, RecallStore, _FakePhotos)> open(
+      WidgetTester tester,
+    ) async {
+      final photos = _FakePhotos();
+      final memories = MemoryRepository(initial: [_memory]);
+      final stories = StoryRepository(initial: [_story]);
+      final recall = _recallFor(memories, stories);
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: photos)),
+        memories: memories,
+        stories: stories,
+        recall: recall,
+      );
+      await _tap(tester, find.byTooltip('Remove this memory'));
+      return (memories, recall, photos);
+    }
+
+    testWidgets('removes the file, the memory and its cards', (tester) async {
+      final (memories, recall, photos) = await open(tester);
+      await tester.tap(find.text('Remove'));
+      await tester.pumpAndSettle();
+
+      expect(memories.memories, isEmpty);
+      expect(photos.deleted, ['photo_kemi.jpg']);
+      // Only the story's card is left.
+      expect(recall.cards.map((c) => c.cardId), ['story:s1:what']);
+    });
+
+    testWidgets('"Keep it" changes nothing', (tester) async {
+      final (memories, recall, photos) = await open(tester);
+      final cards = [...recall.cards];
+      await tester.tap(find.text('Keep it'));
+      await tester.pumpAndSettle();
+
+      expect(memories.memories.single, same(_memory));
+      expect(recall.cards, cards);
+      expect(photos.deleted, isEmpty);
+    });
+  });
+
+  group('your stories', () {
+    Future<(StoryRepository, RecallStore)> open(WidgetTester tester) async {
+      final memories = MemoryRepository(initial: [_memory]);
+      final stories = StoryRepository(initial: [_story]);
+      final recall = _recallFor(memories, stories);
+      await _pump(
+        tester,
+        const YourStoriesScreen(),
+        memories: memories,
+        stories: stories,
+        recall: recall,
+      );
+      return (stories, recall);
+    }
+
+    testWidgets('editing keeps the id, told-on date and schedule', (
+      tester,
+    ) async {
+      final (stories, recall) = await open(tester);
+      final before = [...recall.cards];
+
+      await _tap(tester, find.widgetWithText(TextButton, 'Edit'));
+      expect(find.text('Edit your story'), findsOneWidget);
+      expect(_value(tester, 'Give it a short title'), 'Lunch with Grace');
+      expect(_value(tester, 'Who was there?'), 'Grace');
+
+      await _enter(tester, 'Who was there?', 'Grace and Ama');
+      await _enter(tester, 'Where was it?', 'The café on the high street');
+      await _tap(tester, find.text('Save changes'));
+
+      final saved = stories.stories.single;
+      expect(saved.id, 's1');
+      expect(saved.toldAt, _story.toldAt);
+      expect(saved.title, 'Lunch with Grace');
+      expect(saved.who, 'Grace and Ama');
+      expect(saved.where, 'The café on the high street');
+      expect(recall.cards, before);
+      expect(find.text('Your stories'), findsOneWidget);
+      expect(find.text('Who: Grace and Ama'), findsOneWidget);
+    });
+
+    testWidgets('deleting removes the story and its card', (tester) async {
+      final (stories, recall) = await open(tester);
+      await _tap(tester, find.widgetWithText(TextButton, 'Delete'));
+      expect(find.text('Delete this story?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+
+      expect(stories.stories, isEmpty);
+      expect(
+        recall.cards.map((c) => c.cardId),
+        isNot(contains('story:s1:what')),
+      );
+      expect(recall.cards, hasLength(2));
+      expect(find.text('No stories yet'), findsOneWidget);
+    });
+
+    testWidgets('"Keep it" changes nothing', (tester) async {
+      final (stories, recall) = await open(tester);
+      final cards = [...recall.cards];
+      await _tap(tester, find.widgetWithText(TextButton, 'Delete'));
+      await tester.tap(find.text('Keep it'));
+      await tester.pumpAndSettle();
+
+      expect(stories.stories.single, same(_story));
+      expect(stories.stories.single.title, 'Lunch with Grace');
+      expect(recall.cards, cards);
+    });
+  });
+}

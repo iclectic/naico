@@ -20,6 +20,10 @@ class FamilyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).memories;
     final theme = Theme.of(context);
+    final actionStyle = TextButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+    );
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
@@ -106,14 +110,38 @@ class FamilyScreen extends StatelessWidget {
                       ),
                       if (m.resting) _RestingRow(memory: m),
                       const SizedBox(height: 4),
-                      // A word beside the icon: a bin alone is easy to miss.
-                      Tooltip(
-                        message: 'Remove this memory',
-                        child: TextButton.icon(
-                          onPressed: () => _confirmRemove(context, m),
-                          icon: const Icon(Icons.delete_outline_rounded),
-                          label: const Text('Remove memory'),
-                        ),
+                      // Words beside the icons: icons alone are easy to
+                      // miss. Snug padding keeps both on one line on most
+                      // phones; they wrap when the text is larger.
+                      Wrap(
+                        spacing: 4,
+                        children: [
+                          Tooltip(
+                            message: 'Edit this memory',
+                            child: TextButton.icon(
+                              style: actionStyle,
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => AddMemoryScreen(
+                                    photos: photos,
+                                    editing: m,
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.edit_outlined),
+                              label: const Text('Edit'),
+                            ),
+                          ),
+                          Tooltip(
+                            message: 'Remove this memory',
+                            child: TextButton.icon(
+                              style: actionStyle,
+                              onPressed: () => _confirmRemove(context, m),
+                              icon: const Icon(Icons.delete_outline_rounded),
+                              label: const Text('Remove memory'),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),

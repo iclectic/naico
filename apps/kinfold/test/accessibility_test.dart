@@ -189,6 +189,16 @@ Future<void> tapInList(WidgetTester tester, Finder finder) async {
   await tester.tap(finder);
 }
 
+/// Scrolls until one of [finder]'s widgets is built, then taps the first.
+/// For lists of cards that each have the same button.
+Future<void> tapFirstInList(WidgetTester tester, Finder finder) async {
+  for (var i = 0; i < 30 && finder.evaluate().isEmpty; i++) {
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, -300));
+    await tester.pump();
+  }
+  await tapInList(tester, finder.first);
+}
+
 /// Font sizes, in logical pixels after text scaling, of every visible piece
 /// of text that is not an icon.
 List<(String, double)> renderedFontSizes(WidgetTester tester) {
@@ -402,6 +412,47 @@ void main() {
         await scrollThrough(tester, where: page);
         expectNoSmallText(tester, page);
         handle.dispose();
+      });
+    }
+
+    for (final (page, open) in <(String, Future<void> Function(WidgetTester))>[
+      (
+        'Edit this memory',
+        (tester) async {
+          await openTab(tester, 'Family');
+          await tapFirstInList(tester, find.byTooltip('Edit this memory'));
+        },
+      ),
+      (
+        'Edit your story',
+        (tester) async {
+          await openFamilyPage(tester, 'Your stories');
+          await tapFirstInList(tester, find.widgetWithText(TextButton, 'Edit'));
+        },
+      ),
+    ]) {
+      testWidgets('$page meets the same rules', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpApp(tester, stories: sampleStories());
+        await open(tester);
+        await tester.pumpAndSettle();
+        expect(find.widgetWithText(AppBar, page), findsOneWidget);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        expectNoSmallText(tester, page);
+        await scrollThrough(tester, where: page);
+        expectNoSmallText(tester, page);
+        handle.dispose();
+      });
+
+      testWidgets('$page fits at 200% text', (tester) async {
+        await pumpApp(tester, textScale: 2, stories: sampleStories());
+        await open(tester);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await scrollThrough(tester, where: page);
+        expectNoSmallText(tester, page);
       });
     }
 

@@ -79,6 +79,13 @@ class StoryRepository extends PersistedList<Story> {
   void setSkipped(String id, {required bool skipped}) =>
       updateWhere((s) => s.id == id, (s) => s.withSkipped(skipped));
 
+  /// Puts [story] in place of the saved story with the same id, keeping its
+  /// place in the list. Does nothing if no story has that id.
+  void replace(Story story) =>
+      updateWhere((s) => s.id == story.id, (_) => story);
+
+  void remove(String id) => removeWhere((s) => s.id == id);
+
   bool toldToday({DateTime? now}) {
     final n = now ?? DateTime.now();
     return items.any(
