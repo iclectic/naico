@@ -930,6 +930,62 @@ void main() {
       expect(find.text('Which picture was in the middle?'), findsOneWidget);
     });
 
+    /// How many times the whole task is built from the first picture frame
+    /// to the question, at default timings: 24 frames of pictures, then 30
+    /// of the mask.
+    Future<int> buildsPerPresentation(
+      WidgetTester tester, {
+      required bool reduceMotion,
+    }) async {
+      await tester.pumpWidget(
+        _host(
+          SpeedTask(
+            trialCount: 1,
+            random: Random(4),
+            reduceMotion: reduceMotion,
+            focusDelay: focus,
+            frameInterval: frame,
+            onComplete: (_) {},
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.tap(focusPoint);
+      await tester.pump();
+      await tester.pump(focus);
+      expect(centre, findsOneWidget);
+      // The progress bar is made afresh each time the whole task is built.
+      final progress = find.byType(TaskProgress);
+      final builds = <Widget>{tester.widget(progress)};
+      var frameCount = 0;
+      while (find.text('Which picture was in the middle?').evaluate().isEmpty) {
+        await tester.pump(frame);
+        builds.add(tester.widget(progress));
+        frameCount++;
+      }
+      expect(frameCount, greaterThanOrEqualTo(24 + 30));
+      return builds.length;
+    }
+
+    testWidgets('the pictures and mask do not rebuild the task every frame', (
+      tester,
+    ) async {
+      // Pictures, mask, question.
+      expect(await buildsPerPresentation(tester, reduceMotion: false), 3);
+    });
+
+    testWidgets('reduce motion rebuilds the task only while fading', (
+      tester,
+    ) async {
+      // Only the frames where an opacity changes rebuild: three steps of
+      // the fade-in, six of the fade-out, and the change to the question.
+      expect(
+        await buildsPerPresentation(tester, reduceMotion: true),
+        lessThanOrEqualTo(3 + 6 + 2),
+      );
+    });
+
     testWidgets('the intro mentions Reduce motion for flashing images', (
       tester,
     ) async {

@@ -401,15 +401,19 @@ class _SpeedTaskState extends State<SpeedTask>
       case _Phase.focusing:
         if (elapsed >= widget.focusDelay) _present(trial, elapsed);
       case _Phase.stimulus:
+        final before = _pictureOpacity;
         _phaseFrame++;
         _stimulusTicks.add(elapsed);
         _watchThisFrame();
         if (_phaseFrame >= trial.displayFrames!) {
           _showMask(trial);
-        } else if (widget.reduceMotion) {
-          setState(() {}); // Next step of the fade-in.
+        } else if (_pictureOpacity != before) {
+          // Next step of the fade-in. Once it is done, nothing on screen
+          // changes until the mask, so nothing is rebuilt.
+          setState(() {});
         }
       case _Phase.mask:
+        final before = _cardOpacity;
         _phaseFrame++;
         if (_phaseFrame >= _maskFrames) {
           _ticker.stop();
@@ -418,7 +422,7 @@ class _SpeedTaskState extends State<SpeedTask>
           } else {
             setState(() => _phase = _Phase.pictureQuestion);
           }
-        } else if (widget.reduceMotion) {
+        } else if (widget.reduceMotion && _cardOpacity != before) {
           setState(() {}); // Next step of the fade-out.
         }
       default:

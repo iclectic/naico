@@ -165,16 +165,29 @@ class _NameFieldState extends State<_NameField> {
   Timer? _pending;
   String? _error;
 
+  // A name typed just before Kinfold is put away is saved straight away,
+  // rather than after the pause, in case the phone closes the app.
+  late final AppLifecycleListener _lifecycle;
+
   @override
   void initState() {
     super.initState();
     _focus.addListener(() {
       if (!_focus.hasFocus) _save();
     });
+    _lifecycle = AppLifecycleListener(onHide: _saveIfPending);
+  }
+
+  void _saveIfPending() {
+    if (!(_pending?.isActive ?? false)) return;
+    _pending!.cancel();
+    final name = _controller.text.trim();
+    if (name.isNotEmpty && name != _profile.name) _profile.setName(name);
   }
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     // Leaving the page part-way through typing still keeps the name. Saved
     // just after, as listeners cannot be told while the page is closing.
     if (_pending?.isActive ?? false) {

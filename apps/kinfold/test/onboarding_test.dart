@@ -354,6 +354,30 @@ void main() {
     expect(profile.name, 'Adaeze');
   });
 
+  testWidgets('a name typed in Your plan is kept when Kinfold is put away', (
+    tester,
+  ) async {
+    final profile = Profile(name: 'Ada');
+    await pumpSetUp(tester, profile: profile);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Your name, goals, days and new words'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapVisible(tester, 'Your name, goals, days and new words');
+    await tester.enterText(find.byType(TextField), 'Adaeze');
+    // Put away before the pause after typing: saved without waiting.
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.hidden);
+    expect(profile.name, 'Adaeze');
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pump(const Duration(seconds: 1));
+    expect(profile.name, 'Adaeze');
+  });
+
   testWidgets('Today\'s suggestions update when a photo is added', (
     tester,
   ) async {
