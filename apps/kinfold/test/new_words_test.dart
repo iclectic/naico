@@ -382,12 +382,12 @@ void main() {
     ) async {
       final word = newWords.first;
       await pump(tester, RecallCardsScreen(clock: () => _today));
-      // Nothing turns a word back on, so the card says so.
-      expect(find.text('This cannot be undone.'), findsOneWidget);
+      // Nothing turns a word back on, so the card says so, calmly.
+      expect(find.text('Kinfold will not show this word again.'), findsWidgets);
       await tapText(tester, 'Stop asking about this word');
 
       expect(
-        find.textContaining('Kinfold will not ask about this word again'),
+        find.textContaining('Kinfold will not show this word again'),
         findsOneWidget,
       );
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);

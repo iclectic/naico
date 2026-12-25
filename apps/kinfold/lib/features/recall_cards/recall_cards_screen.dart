@@ -210,7 +210,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     );
     scope.recall.removeSource(RecallCardSource.word, word.word);
     _dropCurrent((c) => c.word?.word == word.word);
-    _tell('Kinfold will not ask about this word again. $_wordUndo');
+    _tell(_wordUndo);
   }
 
   void _skipStory(Story story) {
@@ -441,7 +441,7 @@ const _dailyUndo =
 const _storyUndo =
     'You can undo this in Your stories, in Family photos and stories.';
 // Nothing turns a word back on, so say so rather than suggest a way.
-const _wordUndo = 'This cannot be undone.';
+const _wordUndo = 'Kinfold will not show this word again.';
 
 /// The button that stops Kinfold asking about a photo, word or story, with
 /// a line under it saying how to undo it.

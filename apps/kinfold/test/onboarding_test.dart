@@ -137,6 +137,17 @@ void main() {
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
 
+  testWidgets('the name message goes as soon as a name is typed', (
+    tester,
+  ) async {
+    await pumpSetUp(tester, profile: Profile());
+    await tapVisible(tester, 'Let\'s begin');
+    expect(find.text('Please tell us your name'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'M');
+    await tester.pump();
+    expect(find.text('Please tell us your name'), findsNothing);
+  });
+
   testWidgets('each set-up step opens at its top', (tester) async {
     // Large text on a small phone, so steps scroll.
     tester.view.physicalSize = const Size(720, 1280);

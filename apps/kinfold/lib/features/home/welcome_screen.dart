@@ -212,10 +212,15 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             textInputAction: TextInputAction.done,
             inputFormatters: [LengthLimitingTextInputFormatter(60)],
             onSubmitted: (_) => _next(),
+            // The message goes as soon as something is typed.
+            onChanged: (_) {
+              if (_error != null) setState(() => _error = null);
+            },
             style: theme.textTheme.titleLarge,
             decoration: InputDecoration(
               labelText: 'What should we call you?',
               errorText: _error,
+              errorMaxLines: 3,
               border: const OutlineInputBorder(),
             ),
           ),

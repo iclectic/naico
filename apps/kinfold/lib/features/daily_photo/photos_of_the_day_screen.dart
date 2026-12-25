@@ -254,7 +254,12 @@ class _NoteDialogState extends State<_NoteDialog> {
       maxLines: 3,
       maxLength: 140,
       textCapitalization: TextCapitalization.sentences,
-      decoration: InputDecoration(labelText: 'Your note', errorText: _error),
+      decoration: InputDecoration(
+        labelText: 'Your note',
+        errorText: _error,
+        // At large text the message wraps rather than being cut off.
+        errorMaxLines: 3,
+      ),
       // The message goes once something is typed.
       onChanged: (_) {
         if (_error != null) setState(() => _error = null);
