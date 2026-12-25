@@ -8,6 +8,7 @@ import 'package:cognikit/cognikit.dart' show ChallengeKind;
 import '../../app_scope.dart';
 import '../challenges/todays_challenge.dart';
 import '../../data/photo_store.dart';
+import '../../widgets/heading.dart';
 
 /// What Kinfold keeps, a copy of it, and a way to delete all of it.
 class YourDataScreen extends StatelessWidget {
@@ -114,7 +115,7 @@ class YourDataScreen extends StatelessWidget {
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 24),
-            Text('Copy my data', style: theme.textTheme.titleLarge),
+            Heading('Copy my data', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
               'Copies everything, except the photos themselves, as text you '
@@ -135,7 +136,8 @@ class YourDataScreen extends StatelessWidget {
               },
             ),
             const SizedBox(height: 32),
-            Text('Delete everything', style: theme.textTheme.titleLarge),
+            Heading('Delete everything', style: theme.textTheme.titleLarge),
+
             const SizedBox(height: 4),
             Text(
               'Removes your name, photos, stories, results and plans from '

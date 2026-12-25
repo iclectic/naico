@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/heading.dart';
+
 /// What Kinfold is, what it is not, and the open-source software it uses.
 class AboutKinfoldScreen extends StatelessWidget {
   const AboutKinfoldScreen({super.key});
@@ -20,7 +22,8 @@ class AboutKinfoldScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(20),
           children: [
-            Text('Kinfold $version', style: theme.textTheme.headlineSmall),
+            Heading('Kinfold $version', style: theme.textTheme.headlineSmall),
+
             const SizedBox(height: 12),
             para(
               'Kinfold is a practice app: short exercises for attention, '

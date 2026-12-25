@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/profile.dart';
+import '../../widgets/heading.dart';
 import '../daily_photo/daily_photo_screen.dart';
 import '../games/game_catalog.dart';
 import '../games/games_screen.dart';
@@ -41,7 +42,7 @@ class HomeScreen extends StatelessWidget {
         return ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text(
+            Heading(
               'Hello, ${scope.profile.name ?? 'there'}',
               style: theme.textTheme.headlineMedium,
             ),
@@ -92,7 +93,7 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 8),
             const DailyPhotoCard(),
             const SizedBox(height: 24),
-            Text('Today\'s exercises', style: theme.textTheme.titleLarge),
+            Heading('Today\'s exercises', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
             for (final game in suggestedGames(
               scope.profile.preferences.goals,
@@ -153,7 +154,7 @@ class _SessionCardState extends State<SessionCard> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text('Today\'s session', style: theme.textTheme.titleLarge),
+            Heading('Today\'s session', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
               'Speed first, then recall, then a challenge. You can stop '

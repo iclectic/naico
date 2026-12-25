@@ -224,6 +224,10 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
           children: [
             MemoryPhoto(
               height: 180,
+              label: _imagePath == null
+                  ? 'No photo chosen yet'
+                  : 'The photo you chose',
+
               memory: FamilyMemory(
                 id: 'preview',
                 personName: '',

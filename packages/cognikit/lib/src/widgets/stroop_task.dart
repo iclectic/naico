@@ -152,7 +152,10 @@ class _StroopTaskState extends State<StroopTask>
                       label:
                           'The word ${stimulus.word.name} '
                           'in ${stimulus.ink.name} ink',
+                      // Announced as each word appears.
+                      liveRegion: true,
                       excludeSemantics: true,
+
                       child: DecoratedBox(
                         decoration: BoxDecoration(
                           color: StroopColor.background,

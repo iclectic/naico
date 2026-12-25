@@ -5,6 +5,7 @@ import '../../data/habit_store.dart';
 import '../games/game_catalog.dart';
 import 'exercise_progress.dart';
 import 'sparkline.dart';
+import '../../widgets/heading.dart';
 
 /// Progress per exercise: early results compared with recent ones.
 ///
@@ -60,7 +61,7 @@ class TrendsScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    Heading(
                       'Not tried yet',
                       style: Theme.of(context).textTheme.titleLarge,
                     ),
@@ -115,7 +116,7 @@ class _HabitsCard extends StatelessWidget {
                 ),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text('My week', style: theme.textTheme.titleLarge),
+                  child: Heading('My week', style: theme.textTheme.titleLarge),
                 ),
               ],
             ),
@@ -183,7 +184,7 @@ class _TrendCard extends StatelessWidget {
                 Icon(game.icon, color: theme.colorScheme.primary),
                 const SizedBox(width: 8),
                 Expanded(
-                  child: Text(game.title, style: theme.textTheme.titleLarge),
+                  child: Heading(game.title, style: theme.textTheme.titleLarge),
                 ),
               ],
             ),

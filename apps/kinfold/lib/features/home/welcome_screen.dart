@@ -6,6 +6,7 @@ import '../../app_scope.dart';
 import '../../data/profile.dart';
 import '../../data/settings.dart';
 import '../settings/settings_scope.dart';
+import '../../widgets/heading.dart';
 
 /// First launch: a short set-up, meant to take under three minutes.
 ///
@@ -137,7 +138,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
   List<Widget> _content(ThemeData theme) {
     Widget heading(String text) => Padding(
       padding: const EdgeInsets.only(top: 8, bottom: 8),
-      child: Text(text, style: theme.textTheme.headlineMedium),
+      child: Heading(text, style: theme.textTheme.headlineMedium),
     );
     Widget body(String text) => Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -184,7 +185,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             color: theme.colorScheme.primary,
           ),
           const SizedBox(height: 16),
-          Text(
+          Heading(
             'Welcome to Kinfold',
             style: theme.textTheme.headlineLarge,
             textAlign: TextAlign.center,
@@ -299,7 +300,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
               child: body('Choose at least one day.'),
             ),
           const SizedBox(height: 12),
-          Text(
+          Heading(
             'What time of day suits you?',
             style: theme.textTheme.titleLarge,
           ),
@@ -316,7 +317,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         return [
           heading('Glasses and hearing'),
           body('Optional. You can change this later in Settings.'),
-          Text(
+          Heading(
             'Do you use glasses for reading?',
             style: theme.textTheme.titleLarge,
           ),
@@ -336,7 +337,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           if (_prefs.readingGlasses == true)
             body('Keep them nearby: the exercises use small pictures.'),
           const SizedBox(height: 12),
-          Text('Do you use a hearing aid?', style: theme.textTheme.titleLarge),
+          Heading(
+            'Do you use a hearing aid?',
+            style: theme.textTheme.titleLarge,
+          ),
+
           const SizedBox(height: 8),
           choice(
             label: 'Yes',

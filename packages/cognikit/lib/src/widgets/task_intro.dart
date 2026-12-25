@@ -29,11 +29,15 @@ class TaskIntro extends StatelessWidget {
               if (icon != null)
                 Icon(icon, size: 72, color: theme.colorScheme.primary),
               const SizedBox(height: 16),
-              Text(
-                title,
-                style: theme.textTheme.headlineMedium,
-                textAlign: TextAlign.center,
+              Semantics(
+                header: true,
+                child: Text(
+                  title,
+                  style: theme.textTheme.headlineMedium,
+                  textAlign: TextAlign.center,
+                ),
               ),
+
               const SizedBox(height: 16),
               Text(
                 instructions,

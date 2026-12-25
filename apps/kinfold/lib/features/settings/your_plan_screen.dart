@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/profile.dart';
+import '../../widgets/heading.dart';
 
 /// The choices from set-up, to change at any time: what to practise, which
 /// days, the time of day, glasses and hearing, and whether to learn new
@@ -33,7 +34,7 @@ class YourPlanScreen extends StatelessWidget {
             void save(Preferences p) => profile.preferences = p;
             Widget section(String text) => Padding(
               padding: const EdgeInsets.only(top: 24, bottom: 4),
-              child: Text(text, style: theme.textTheme.titleLarge),
+              child: Heading(text, style: theme.textTheme.titleLarge),
             );
             Widget tick(
               String label,

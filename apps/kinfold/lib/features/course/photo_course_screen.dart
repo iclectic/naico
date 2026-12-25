@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../../content/photo_course.dart';
 import '../../data/persistence.dart';
+import '../../widgets/heading.dart';
 
 /// The eight-week photography course. Weeks can be done in any order; the
 /// first not yet done is suggested.
@@ -83,8 +84,9 @@ class _PhotoCourseScreenState extends State<PhotoCourseScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Text(
+                      Heading(
                         'Week ${week.number}: ${week.title}',
+
                         style: theme.textTheme.titleLarge,
                       ),
                       if (week == next)

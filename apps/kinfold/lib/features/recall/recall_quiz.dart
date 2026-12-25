@@ -3,6 +3,8 @@ import 'dart:math';
 import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/heading.dart';
+
 /// One multiple-choice recall question about a [source] item (a photo
 /// memory, a story, ...).
 class RecallQuestion<T> {
@@ -171,7 +173,8 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
           header(context, question),
           const SizedBox(height: 20),
         ],
-        Text(question.prompt, style: theme.textTheme.headlineSmall),
+        Heading(question.prompt, style: theme.textTheme.headlineSmall),
+
         const SizedBox(height: 16),
         for (final option in question.options)
           Padding(

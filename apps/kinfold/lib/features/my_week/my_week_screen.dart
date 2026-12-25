@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../../content/habit_suggestions.dart';
 import '../../data/habit_store.dart';
+import '../../widgets/heading.dart';
 
 /// The weekly plan: a few real-world actions, ticked off as they happen.
 class MyWeekScreen extends StatefulWidget {
@@ -50,7 +51,7 @@ class _WeekPlan extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
+        Heading(
           'This week: $done of ${week.length} done.',
           style: theme.textTheme.headlineSmall,
         ),
@@ -172,7 +173,7 @@ class _ChoosePlanState extends State<_ChoosePlan> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text(
+        Heading(
           'Choose 3 to 5 things to do this week.',
           style: theme.textTheme.headlineSmall,
         ),
@@ -191,7 +192,8 @@ class _ChoosePlanState extends State<_ChoosePlan> {
         ],
         for (final category in HabitCategory.values) ...[
           const SizedBox(height: 20),
-          Text(category.label, style: theme.textTheme.titleLarge),
+          Heading(category.label, style: theme.textTheme.titleLarge),
+
           const SizedBox(height: 4),
           for (final s in habitSuggestions.where((s) => s.category == category))
             CheckboxListTile(

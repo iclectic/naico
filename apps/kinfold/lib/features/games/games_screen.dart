@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../family/family_screen.dart';
 import '../course/photo_course_screen.dart';
+import '../../widgets/heading.dart';
 import 'game_catalog.dart';
 import 'game_runner_screen.dart';
 
@@ -61,6 +62,13 @@ class GamesScreen extends StatelessWidget {
               ),
             ),
           ),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 8),
+            child: Heading(
+              'All exercises',
+              style: Theme.of(context).textTheme.titleLarge,
+            ),
+          ),
           for (final game in gameCatalog.where((g) => g.inExercises))
             GameCard(game: game, playedToday: playedToday(progress, game)),
         ],
@@ -81,59 +89,69 @@ class GameCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => GameRunnerScreen.open(context, game),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 32,
-                backgroundColor: theme.colorScheme.primaryContainer,
-                child: Icon(
-                  game.icon,
-                  size: 34,
-                  color: theme.colorScheme.onPrimaryContainer,
-                ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(game.title, style: theme.textTheme.titleLarge),
-                    const SizedBox(height: 4),
-                    Text(game.description, style: theme.textTheme.bodyLarge),
-                    const SizedBox(height: 4),
-                    Text(
-                      game.skill,
-                      style: theme.textTheme.labelLarge?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+      // One tap target, so a screen reader reads it as one sentence: the
+      // title, what it is, the skill and, when it applies, Played today.
+      child: MergeSemantics(
+        child: Semantics(
+          button: true,
+          child: InkWell(
+            onTap: () => GameRunnerScreen.open(context, game),
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  CircleAvatar(
+                    radius: 32,
+                    backgroundColor: theme.colorScheme.primaryContainer,
+                    child: Icon(
+                      game.icon,
+                      size: 34,
+                      color: theme.colorScheme.onPrimaryContainer,
                     ),
-                    if (playedToday) ...[
-                      const SizedBox(height: 4),
-                      Row(
-                        children: [
-                          Icon(
-                            Icons.check_circle_rounded,
-                            size: 28,
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(game.title, style: theme.textTheme.titleLarge),
+                        const SizedBox(height: 4),
+                        Text(
+                          game.description,
+                          style: theme.textTheme.bodyLarge,
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          game.skill,
+                          style: theme.textTheme.labelLarge?.copyWith(
                             color: theme.colorScheme.primary,
                           ),
-                          const SizedBox(width: 8),
-                          Expanded(
-                            child: Text(
-                              'Played today',
-                              style: theme.textTheme.labelLarge,
-                            ),
+                        ),
+                        if (playedToday) ...[
+                          const SizedBox(height: 4),
+                          Row(
+                            children: [
+                              Icon(
+                                Icons.check_circle_rounded,
+                                size: 28,
+                                color: theme.colorScheme.primary,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Played today',
+                                  style: theme.textTheme.labelLarge,
+                                ),
+                              ),
+                            ],
                           ),
                         ],
-                      ),
-                    ],
-                  ],
-                ),
+                      ],
+                    ),
+                  ),
+                ],
               ),
-            ],
+            ),
           ),
         ),
       ),
