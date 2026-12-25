@@ -16,6 +16,7 @@ the app promises.
 | Boosters after the first weeks | [boosters.md](boosters.md) | Set the numbers, then a lighter rhythm on Today |
 | Memory Lane and Story Recall beside recall cards | [quizzes-and-cards.md](quizzes-and-cards.md) | Keep them, but not in sessions |
 | Colour Words with a screen reader | [colour-words-screen-readers.md](colour-words-screen-readers.md) | Hide it while a screen reader is on |
+| App icon | [app-icon.md](app-icon.md) | A designer's icon once the name is final |
 | Glasses and hearing questions | [sight-and-hearing.md](sight-and-hearing.md) | Keep glasses; drop hearing until there is sound |
 
 The name, pricing, devices, licensed learning images and the human review
