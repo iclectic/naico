@@ -343,7 +343,10 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
                 children: [
                   for (final scene in MemoryScene.values)
                     ChoiceChip(
-                      label: Text(scene.name),
+                      // "Beach", not "beach": a label, like the others.
+                      label: Text(
+                        '${scene.name[0].toUpperCase()}${scene.name.substring(1)}',
+                      ),
                       selected: _scene == scene,
                       onSelected: (_) => setState(() => _scene = scene),
                     ),

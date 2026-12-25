@@ -256,7 +256,7 @@ void main() {
         ' Her first bike. ',
         'Tola',
       ]);
-      final chip = find.widgetWithText(ChoiceChip, 'beach');
+      final chip = find.widgetWithText(ChoiceChip, 'Beach');
       await tester.scrollUntilVisible(
         chip,
         100,
