@@ -238,7 +238,8 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 | **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
 | **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves) and **Delete everything**. A single photo of the day can be deleted from its list. |
 | **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
-| **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**. |
+| **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**, including your name. |
+| **Can I correct a photo's details or a story?** | Yes. In **Family photos and stories**, each photo has **Edit** and **Remove memory**; **Your stories** has **Edit** and **Delete**; photos of the day have **Edit note** and **Delete**. |
 
 For a full list of what is kept and why, see the
 [privacy checklist](docs/release/privacy-checklist.md).
