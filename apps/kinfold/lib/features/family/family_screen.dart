@@ -137,12 +137,12 @@ class FamilyScreen extends StatelessWidget {
                             ),
                           ),
                           Tooltip(
-                            message: 'Remove this family photo',
+                            message: 'Delete this family photo',
                             child: TextButton.icon(
                               style: actionStyle,
                               onPressed: () => _confirmRemove(context, m),
                               icon: const Icon(Icons.delete_outline_rounded),
-                              label: const Text('Remove photo'),
+                              label: const Text('Delete photo'),
                             ),
                           ),
                         ],
@@ -162,12 +162,12 @@ class FamilyScreen extends StatelessWidget {
     final recall = AppScope.of(context).recall;
     final remove = await confirmDialog(
       context,
-      title: 'Remove this family photo?',
+      title: 'Delete this family photo?',
       content:
-          '"${m.caption}" will be removed from Kinfold, with its recall '
+          '"${m.caption}" will be deleted from Kinfold, with its recall '
           'cards.',
       keepLabel: 'Keep it',
-      actionLabel: 'Remove',
+      actionLabel: 'Delete',
     );
     if (!remove) return;
     repo.remove(m.id);

@@ -57,6 +57,7 @@ week count, and buttons and the top bar at 200% text.
 | Your plan saved silently | "Changes are saved as you go." at the top |
 | Removing a family photo mentioned only Memory Lane | "…will be removed from Kinfold, with its recall cards." |
 | "Read the stories you have told" did not say they can be changed | "Read, change or delete the stories you have told." |
+| "Remove photo" for family photos, "Delete" elsewhere | "Delete photo" everywhere |
 | A greyed-out "Choose at least 3" button looked usable | "Save my week" is always tappable and says "Please choose at least 3 things first." |
 
 Not yet changed (need a product decision or more time):
@@ -70,8 +71,6 @@ Not yet changed (need a product decision or more time):
 - Icons, the back arrow and list arrows do not grow with text size.
 - In dark mode the Delete button's outline is a light pink rather than
   red (it meets contrast rules, but reads less clearly as a warning).
-- "Remove photo" for family photos, but "Delete" for photos of the day
-  and stories.
 - A day counted as practised from recall cards alone, while Today's
   session card still offers a session.
 - Small points: "Tom, My grandson" capitalisation; a bell-off icon rather

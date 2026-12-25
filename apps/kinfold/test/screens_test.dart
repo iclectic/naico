@@ -258,12 +258,12 @@ void main() {
       await _pump(tester, const FamilyScreen(), memories: memories);
       // Newest is listed first, so the first delete button is for m2.
       await tester.ensureVisible(
-        find.byTooltip('Remove this family photo').first,
+        find.byTooltip('Delete this family photo').first,
       );
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Remove this family photo').first);
+      await tester.tap(find.byTooltip('Delete this family photo').first);
       await tester.pumpAndSettle();
-      expect(find.text('Remove this family photo?'), findsOneWidget);
+      expect(find.text('Delete this family photo?'), findsOneWidget);
       expect(find.textContaining(demoMemories[1].caption), findsNWidgets(2));
       return memories;
     }
@@ -272,7 +272,7 @@ void main() {
       final memories = await open(tester);
       await tester.tap(find.text('Keep it'));
       await tester.pumpAndSettle();
-      expect(find.text('Remove this family photo?'), findsNothing);
+      expect(find.text('Delete this family photo?'), findsNothing);
       expect(memories.memories, hasLength(2));
     });
 
@@ -280,13 +280,13 @@ void main() {
       final memories = await open(tester);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
-      expect(find.text('Remove this family photo?'), findsNothing);
+      expect(find.text('Delete this family photo?'), findsNothing);
       expect(memories.memories, hasLength(2));
     });
 
     testWidgets('"Remove" removes only that memory', (tester) async {
       final memories = await open(tester);
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Remove'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(memories.memories.map((m) => m.id), ['m1']);
       expect(find.text('Tunde, your son'), findsNothing);
@@ -298,11 +298,11 @@ void main() {
     ) async {
       final memories = MemoryRepository(initial: demoMemories.take(1));
       await _pump(tester, const FamilyScreen(), memories: memories);
-      await tester.ensureVisible(find.byTooltip('Remove this family photo'));
+      await tester.ensureVisible(find.byTooltip('Delete this family photo'));
       await tester.pumpAndSettle();
-      await tester.tap(find.byTooltip('Remove this family photo'));
+      await tester.tap(find.byTooltip('Delete this family photo'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(OutlinedButton, 'Remove'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(find.text('No family photos yet'), findsOneWidget);
     });

@@ -241,7 +241,7 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 | **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves; [what each part means](docs/your-data-format.md)) and **Delete everything**. A single photo of the day can be deleted from its list. |
 | **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
 | **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**, including your name. |
-| **Can I correct a photo's details or a story?** | Yes. In **Family photos and stories**, each photo has **Edit** and **Remove photo**; **Your stories** has **Edit** and **Delete**; photos of the day have **Edit note** and **Delete**. |
+| **Can I correct a photo's details or a story?** | Yes. In **Family photos and stories**, each photo has **Edit** and **Delete photo**; **Your stories** has **Edit** and **Delete**; photos of the day have **Edit note** and **Delete**. |
 
 For a full list of what is kept and why, see the
 [privacy checklist](docs/release/privacy-checklist.md).

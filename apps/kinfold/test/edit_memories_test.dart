@@ -349,13 +349,13 @@ void main() {
         stories: stories,
         recall: recall,
       );
-      await _tap(tester, find.byTooltip('Remove this family photo'));
+      await _tap(tester, find.byTooltip('Delete this family photo'));
       return (memories, recall, photos);
     }
 
     testWidgets('removes the file, the memory and its cards', (tester) async {
       final (memories, recall, photos) = await open(tester);
-      await tester.tap(find.text('Remove'));
+      await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
       expect(memories.memories, isEmpty);

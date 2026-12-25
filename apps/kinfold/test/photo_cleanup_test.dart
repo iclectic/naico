@@ -67,11 +67,11 @@ void main() {
     final memories = MemoryRepository(initial: [_memory]);
     await _pump(tester, Scaffold(body: FamilyScreen(photos: photos)), memories);
 
-    await tester.ensureVisible(find.byTooltip('Remove this family photo'));
+    await tester.ensureVisible(find.byTooltip('Delete this family photo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Remove this family photo'));
+    await tester.tap(find.byTooltip('Delete this family photo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove'));
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
     expect(memories.memories, isEmpty);
@@ -83,9 +83,9 @@ void main() {
     final memories = MemoryRepository(initial: [_memory]);
     await _pump(tester, Scaffold(body: FamilyScreen(photos: photos)), memories);
 
-    await tester.ensureVisible(find.byTooltip('Remove this family photo'));
+    await tester.ensureVisible(find.byTooltip('Delete this family photo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip('Remove this family photo'));
+    await tester.tap(find.byTooltip('Delete this family photo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keep it'));
     await tester.pumpAndSettle();

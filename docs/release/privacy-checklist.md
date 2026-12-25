@@ -52,7 +52,7 @@ storage permission on current Android versions. Check this on a real device.
   they are related, where, the year, the story, who shared it and the kind
   of moment can all be corrected, and the photo itself can be replaced (the
   old photo file is deleted once the change is saved, unless another family
-  photo uses it). Each family photo also has **Remove photo**, which after
+  photo uses it). Each family photo also has **Delete photo**, which after
   a confirmation deletes it, its photo file and its recall cards. In Family
   photos and stories → Your stories, each story has **Edit** (title, what
   happened, who and where; it keeps the day it was told) and **Delete**,
