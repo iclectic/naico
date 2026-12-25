@@ -354,6 +354,14 @@ void main() {
         },
       ),
       (
+        'About Kinfold',
+        (tester) async {
+          await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+          await tester.pumpAndSettle();
+          await tapInList(tester, find.text('About Kinfold'));
+        },
+      ),
+      (
         'Photography course',
         (tester) async {
           await tester.tap(find.text('Exercises'));
