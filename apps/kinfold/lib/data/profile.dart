@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../logging.dart';
 import 'persistence.dart';
 
 /// What someone would like to practise. Shapes suggestions only.
@@ -145,7 +146,7 @@ class Profile extends ChangeNotifier {
     try {
       return Preferences.fromJson(jsonDecode(raw) as Map<String, Object?>);
     } on Object catch (error) {
-      debugPrint('Could not read $_preferencesKey: $error');
+      logProblem('Could not read $_preferencesKey', error);
       return const Preferences();
     }
   }

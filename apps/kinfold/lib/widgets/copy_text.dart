@@ -1,6 +1,8 @@
 import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
+import '../logging.dart';
+
 /// Copies [text] and says whether it worked. Copying can fail, for example
 /// in a browser that does not allow it, and the person should know.
 Future<void> copyText(
@@ -13,7 +15,7 @@ Future<void> copyText(
   try {
     await Clipboard.setData(ClipboardData(text: text));
   } on Object catch (error) {
-    debugPrint('Could not copy: $error');
+    logProblem('Could not copy', error);
     copied = false;
   }
   messenger.showSnackBar(

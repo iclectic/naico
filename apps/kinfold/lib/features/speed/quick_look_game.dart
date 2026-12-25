@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/persistence.dart';
+import '../../logging.dart';
 
 /// `--dart-define=KINFOLD_DEV=true` shows timing details during Quick Look.
 const _developer = bool.fromEnvironment('KINFOLD_DEV');
@@ -44,7 +45,7 @@ class QuickLookGame extends StatefulWidget {
         jsonDecode(raw) as Map<String, Object?>,
       );
     } on Object catch (error) {
-      debugPrint('Could not read $stateKey: $error');
+      logProblem('Could not read $stateKey', error);
       return null;
     }
   }

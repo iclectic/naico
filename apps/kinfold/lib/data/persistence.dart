@@ -3,6 +3,8 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../logging.dart';
+
 /// Minimal synchronous-read key-value storage, so repositories can be tested
 /// without platform channels.
 abstract interface class KeyValueStore {
@@ -109,11 +111,11 @@ class PersistedList<T> extends ChangeNotifier {
           items.add(fromJson(item! as Map<String, Object?>));
         } on Object catch (error) {
           skipped++;
-          debugPrint('Skipped an unreadable record in $storageKey: $error');
+          logProblem('Skipped an unreadable record in $storageKey', error);
         }
       }
     } on Object catch (error) {
-      debugPrint('Could not read $storageKey: $error');
+      logProblem('Could not read $storageKey', error);
       items.clear();
       skipped = -1;
     }
@@ -233,7 +235,7 @@ Future<void> safeWrite(KeyValueStore store, String key, String value) async {
   try {
     await store.write(key, value);
   } on Object catch (error) {
-    debugPrint('Could not save $key: $error');
+    logProblem('Could not save $key', error);
     saveFailures.value++;
   }
 }

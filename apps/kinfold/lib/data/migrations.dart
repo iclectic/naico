@@ -1,5 +1,4 @@
-import 'package:flutter/foundation.dart';
-
+import '../logging.dart';
 import 'persistence.dart';
 
 /// One change to how saved data is laid out.
@@ -64,7 +63,7 @@ Future<MigrationOutcome> migrate(
   final latest = steps.isEmpty ? 0 : steps.last.version;
   final saved = int.tryParse(store.read(schemaVersionKey) ?? '') ?? 0;
   if (saved > latest) {
-    debugPrint('Saved data is version $saved; this app knows $latest.');
+    logProblem('Saved data is version $saved; this app knows $latest.');
     return MigrationOutcome.newerThanApp;
   }
   var ran = false;
@@ -75,7 +74,7 @@ Future<MigrationOutcome> migrate(
       await store.write(schemaVersionKey, '${step.version}');
       ran = true;
     } on Object catch (error) {
-      debugPrint('Migration ${step.version} failed: $error');
+      logProblem('Migration ${step.version} failed', error);
       return MigrationOutcome.failed;
     }
   }

@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+
+import '../logging.dart';
 
 /// Picks a photo and keeps a copy the app owns.
 ///
@@ -37,7 +39,7 @@ class PhotoStore {
       documentsPath = (await getApplicationDocumentsDirectory()).path;
       temporaryPath = (await getTemporaryDirectory()).path;
     } on Object catch (error) {
-      debugPrint('Could not find the app folders: $error');
+      logProblem('Could not find the app folders', error);
     }
   }
 
@@ -116,7 +118,7 @@ class PhotoStore {
         }
       }
     } on Object catch (error) {
-      debugPrint('Could not delete photos in $docs: $error');
+      logProblem('Could not delete photos in the documents folder', error);
     }
     // The photo picker's copies in the app's own temporary folder. Newer
     // Android versions keep the original name inside a subfolder, so every
@@ -128,7 +130,7 @@ class PhotoStore {
       try {
         temp = (await getTemporaryDirectory()).path;
       } on Object catch (error) {
-        debugPrint('Could not find the temporary folder: $error');
+        logProblem('Could not find the temporary folder', error);
       }
     }
     if (temp == null || temp == docs) return;
@@ -145,7 +147,7 @@ class PhotoStore {
         if (_isInside(f, dir)) await f.delete();
       }
     } on Object catch (error) {
-      debugPrint('Could not delete photos in $temp: $error');
+      logProblem('Could not delete photos in the temporary folder', error);
     }
   }
 
@@ -176,7 +178,7 @@ class PhotoStore {
       final file = File(path);
       if (file.existsSync()) await file.delete();
     } on Object catch (error) {
-      debugPrint('Could not delete photo $saved: $error');
+      logProblem('Could not delete a photo', error);
     }
   }
 }
