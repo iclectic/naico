@@ -21,7 +21,27 @@ class GameMetric {
   final double? Function(TaskSession) score;
   final bool higherIsBetter;
   final String Function(double) format;
+
+  /// [score] of [session], worked out once per session and metric: the
+  /// Progress tab asks for every session's score on each rebuild, and some
+  /// scores (Quick Look's level) read every trial's details.
+  ///
+  /// Sessions never change once saved, so a score never goes stale.
+  double? scoreOf(TaskSession session) {
+    final scores = _scores[this] ??= Expando();
+    final known = scores[session];
+    if (known != null) return known == _noScore ? null : known as double;
+    final score = this.score(session);
+    scores[session] = score ?? _noScore;
+    return score;
+  }
 }
+
+/// Scores already worked out, by metric and then by session.
+final _scores = <GameMetric, Expando<Object>>{};
+
+/// Stands for "no score" in [_scores], which cannot hold null.
+const _noScore = Object();
 
 /// Everything the app knows about one game.
 class GameInfo {

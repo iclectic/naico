@@ -41,7 +41,7 @@ class TrendsScreen extends StatelessWidget {
               game: game,
               scores: [
                 for (final s in progress.sessionsFor(game.taskId))
-                  ?game.metric.score(s),
+                  ?game.metric.scoreOf(s),
               ],
             ),
           const SizedBox(height: 8),

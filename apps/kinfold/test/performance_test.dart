@@ -1,10 +1,17 @@
 /// Timings with a year of daily use (see fixtures/year_of_use.dart).
 ///
-/// Run with `flutter test test/performance_test.dart` to see the numbers.
-/// The limits are generous (several times the measured time on a laptop,
-/// in debug mode), so they only catch large regressions such as work that
-/// grows with the square of the data.
+/// Run `flutter test test/performance_test.dart` to see the numbers, printed
+/// as `perf:` lines. Tests run in debug mode, so real devices in release
+/// mode are faster.
+///
+/// The limits are deliberately generous, several times what was measured,
+/// so a busy CI machine does not fail them. What they catch is work that
+/// grows faster than the data: most checks compare a year's data with four
+/// years' worth, where work that grows with the square of the data would
+/// take 16 times as long.
 library;
+
+import 'dart:convert';
 
 import 'package:cognikit/cognikit.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -28,10 +35,14 @@ import 'package:material_ui/material_ui.dart';
 
 import 'fixtures/year_of_use.dart';
 
-/// Median time of [runs] calls of [body], in microseconds, after one
-/// warm-up call.
-int _median(void Function() body, {int runs = 5}) {
-  body();
+const _ms = 1000;
+
+/// Median time of [runs] calls of [body], in microseconds, after
+/// [warmUp] untimed calls.
+int _median(void Function() body, {int runs = 5, int warmUp = 2}) {
+  for (var i = 0; i < warmUp; i++) {
+    body();
+  }
   final times = <int>[];
   for (var i = 0; i < runs; i++) {
     final watch = Stopwatch()..start();
@@ -43,8 +54,14 @@ int _median(void Function() body, {int runs = 5}) {
 }
 
 /// Like [_median], for asynchronous work such as pumping widgets.
-Future<int> _medianAsync(Future<void> Function() body, {int runs = 5}) async {
-  await body();
+Future<int> _medianAsync(
+  Future<void> Function() body, {
+  int runs = 7,
+  int warmUp = 3,
+}) async {
+  for (var i = 0; i < warmUp; i++) {
+    await body();
+  }
   final times = <int>[];
   for (var i = 0; i < runs; i++) {
     final watch = Stopwatch()..start();
@@ -55,33 +72,48 @@ Future<int> _medianAsync(Future<void> Function() body, {int runs = 5}) async {
   return times[times.length ~/ 2];
 }
 
-/// Fastest of [runs] calls of [body], in microseconds: the least noisy
-/// figure for comparing two sizes.
-int _fastest(void Function() body, {int runs = 5}) {
-  body();
-  var best = 1 << 62;
-  for (var i = 0; i < runs; i++) {
-    final watch = Stopwatch()..start();
-    body();
-    if (watch.elapsedMicroseconds < best) best = watch.elapsedMicroseconds;
-  }
-  return best;
+String _fmt(int micros) => '${(micros / _ms).toStringAsFixed(2)} ms';
+
+void _report(String what, int micros) =>
+    debugPrint('perf: ${what.padRight(48)} ${_fmt(micros)}');
+
+/// Reports a year (t1) against four years (t4) and checks that four
+/// times the data takes at most [factor] times as long, plus [slack] for
+/// timer noise on very short work.
+///
+/// Work that allocates a lot (decoding, exporting) slows down more than
+/// the data grows, as the heap grows too, so its growth is only reported:
+/// pass a null [factor].
+void _expectGrowth(
+  String what,
+  int t1,
+  int t4, {
+  double? factor = 8,
+  int slack = 5 * _ms,
+}) {
+  debugPrint(
+    'perf: ${'x4/x1 $what'.padRight(48)} ${_fmt(t1)} -> ${_fmt(t4)} '
+    '(${(t4 / t1).toStringAsFixed(1)}x)',
+  );
+  if (factor == null) return;
+  expect(
+    t4,
+    lessThan(t1 * factor + slack),
+    reason: '$what grew from ${_fmt(t1)} to ${_fmt(t4)} with 4x the data',
+  );
 }
 
-void _report(String what, int micros) => debugPrint(
-  'perf: ${what.padRight(44)} ${(micros / 1000).toStringAsFixed(2)} ms',
-);
-
-/// Every store, read from [saved].
-({
+typedef _Stores = ({
   MemoryRepository memories,
   StoryRepository stories,
   DailyPhotoStore daily,
   ProgressStore progress,
   HabitStore habits,
   RecallStore recall,
-})
-_open(KeyValueStore saved) => (
+});
+
+/// Every store, read from [saved].
+_Stores _open(KeyValueStore saved) => (
   memories: MemoryRepository(store: saved),
   stories: StoryRepository(store: saved),
   daily: DailyPhotoStore(store: saved),
@@ -90,32 +122,39 @@ _open(KeyValueStore saved) => (
   recall: RecallStore(store: saved),
 );
 
-AppScope _scope(YearOfUse year, Widget child, {KeyValueStore? store}) {
-  final s = _open(store ?? year.savedStore());
-  return AppScope(
-    memories: s.memories,
-    stories: s.stories,
-    dailyPhotos: s.daily,
-    progress: s.progress,
-    habits: s.habits,
-    recall: s.recall,
-    profile: Profile(name: 'Ngozi'),
-    store: store,
-    child: child,
-  );
-}
-
-Future<void> _pumpScreen(WidgetTester tester, Widget scope) async {
-  tester.view.physicalSize = const Size(1080, 2340);
-  tester.view.devicePixelRatio = 2.75;
-  addTearDown(tester.view.reset);
-  await tester.pumpWidget(scope);
-}
-
 final _profile = Profile(name: 'Ngozi');
+
+AppScope _scope(_Stores s, Widget child, {KeyValueStore? store}) => AppScope(
+  memories: s.memories,
+  stories: s.stories,
+  dailyPhotos: s.daily,
+  progress: s.progress,
+  habits: s.habits,
+  recall: s.recall,
+  profile: _profile,
+  store: store,
+  child: child,
+);
+
+/// A copy of [session] that is a new object, as a newly finished exercise
+/// would be.
+TaskSession _fresh(TaskSession session) => TaskSession.fromJson(
+  jsonDecode(jsonEncode(session.toJson())) as Map<String, Object?>,
+);
+
+/// Every Progress card's scores, as the Progress tab works them out.
+void _progressScores(ProgressStore progress) {
+  for (final game in gameCatalog.where((g) => g.inProgress)) {
+    [
+      for (final s in progress.sessionsFor(game.taskId))
+        ?game.metric.scoreOf(s),
+    ];
+  }
+}
 
 void main() {
   final year = YearOfUse();
+  final big = YearOfUse(scale: 4);
 
   test('the fixture is the size of a year of daily use', () {
     expect(year.memories, hasLength(300));
@@ -125,10 +164,12 @@ void main() {
     expect(year.habits.map((h) => h.weekStart).toSet(), hasLength(52));
     expect(year.cards.length, greaterThan(600));
     expect(year.sessions.map((s) => s.taskId).toSet(), yearTaskIds.toSet());
+    expect(big.sessions, hasLength(4000));
   });
 
   group('data', () {
     final saved = year.savedValues();
+    final bigSaved = big.savedValues();
 
     test('start-up: reading each store', () {
       for (final key in saved.keys) {
@@ -146,175 +187,181 @@ void main() {
       _report('decode sessions', _median(() => ProgressStore(store: store)));
       _report('decode habits', _median(() => HabitStore(store: store)));
       _report('decode recall cards', _median(() => RecallStore(store: store)));
-      _report('decode everything', _median(() => _open(store)));
+      final all = _median(() => _open(store));
+      _report('decode everything', all);
+      expect(all, lessThan(300 * _ms));
+
+      final bigStore = InMemoryStore(bigSaved);
+      _expectGrowth(
+        'decode everything',
+        all,
+        _median(() => _open(bigStore)),
+        factor: null,
+      );
     });
 
     test('saving after one small change', () {
       final s = _open(InMemoryStore(saved));
-      final session = year.sessions.last;
-      _report('save: add one session', _median(() => s.progress.add(session)));
+      final b = _open(InMemoryStore(bigSaved));
+      final newSessions = [
+        for (var i = 0; i < 20; i++) _fresh(year.sessions.last),
+      ];
+      var next = 0;
+      final addOne = _median(() => s.progress.add(newSessions[next++]));
+      _report('save: add one session', addOne);
+      expect(addOne, lessThan(50 * _ms));
+
       final card = s.recall.cards.first.cardId;
-      _report(
-        'save: rate one recall card',
-        _median(() => s.recall.rate(card, RecallRating.gotIt, year.now)),
+      final rate = _median(
+        () => s.recall.rate(card, RecallRating.gotIt, year.now),
       );
-      _report(
-        'save: mark one habit done',
-        _median(() {
-          final h = s.habits.thisWeek(now: year.now).first;
-          s.habits.markDone(h.habitId, now: year.now);
-          s.habits.undo(h.habitId, now: year.now);
-        }),
+      _report('save: rate one recall card', rate);
+      expect(rate, lessThan(25 * _ms));
+
+      void markAndUndo(HabitStore habits) {
+        final h = habits.thisWeek(now: year.now).first;
+        habits
+          ..markDone(h.habitId, now: year.now)
+          ..undo(h.habitId, now: year.now);
+      }
+
+      final habit = _median(() => markAndUndo(s.habits));
+      _report('save: mark one habit done and undo', habit);
+      expect(habit, lessThan(25 * _ms));
+
+      // Saving reuses each unchanged item's JSON; joining the text still
+      // grows with the data. caching_test.dart checks that only the new
+      // item is encoded.
+      next = 0;
+      final addOneBig = _median(() => b.progress.add(newSessions[next++]));
+      _expectGrowth(
+        'add one session (save)',
+        addOne,
+        addOneBig,
+        slack: 20 * _ms,
       );
     });
 
     test('recall: sync and pickToday', () {
-      final s = _open(InMemoryStore(saved));
-      final memories = s.memories.memories;
-      final stories = s.stories.stories;
-      final daily = s.daily.photos;
-      _report(
-        'RecallStore.sync (nothing to change)',
-        _median(
-          () => s.recall.sync(
-            memories,
-            stories,
-            dailyPhotos: daily,
-            now: year.now,
-          ),
-        ),
-      );
-      _report(
-        'RecallStore.today (pickToday)',
-        _median(() => s.recall.today(year.now)),
-      );
-    });
-
-    test('progress: scores, playedToday and weekly counts', () {
-      final s = _open(InMemoryStore(saved));
-      final progress = s.progress;
-      _report(
-        'scores for every Progress card',
-        _median(() {
-          for (final game in gameCatalog.where((g) => g.inProgress)) {
-            [
-              for (final session in progress.sessionsFor(game.taskId))
-                ?game.metric.score(session),
-            ];
-          }
-        }),
-      );
-      _report(
-        'playedToday for every exercise card',
-        _median(() {
-          for (final game in gameCatalog) {
-            playedToday(progress, game);
-          }
-        }),
-      );
-      _report(
-        'days played this week and last',
-        _median(() {
-          progress.daysPlayedThisWeek();
-          progress.daysPlayedLastWeek();
-        }),
-      );
-    });
-
-    test('export', () {
-      final store = InMemoryStore(saved);
-      final scope = _scope(year, const SizedBox(), store: store);
-      _report(
-        'YourDataScreen.exportJson',
-        _median(() => YourDataScreen.exportJson(scope), runs: 3),
-      );
-    });
-  });
-
-  group('growth with four times the data', () {
-    final big = YearOfUse(scale: 4);
-
-    /// Reports [body]'s time with a year and with four years' worth of
-    /// data, made by [setUp] for each.
-    void compare<S>(
-      String what,
-      S Function(YearOfUse) setUp,
-      void Function(S, YearOfUse) body,
-    ) {
-      final small = setUp(year);
-      final large = setUp(big);
-      // Warm up both first, so the compiler has settled before timing.
-      for (var i = 0; i < 3; i++) {
-        body(small, year);
-        body(large, big);
-      }
-      final t1 = _fastest(() => body(small, year));
-      final t4 = _fastest(() => body(large, big));
-      debugPrint(
-        'perf: ${'x4/x1 $what'.padRight(44)} '
-        '${(t1 / 1000).toStringAsFixed(2)} -> '
-        '${(t4 / 1000).toStringAsFixed(2)} ms '
-        '(${(t4 / t1).toStringAsFixed(1)}x)',
-      );
-    }
-
-    test('data', () {
-      compare('decode everything', (y) => y.savedStore(), (s, _) => _open(s));
-      compare(
-        'add one session (save)',
-        (y) => _open(y.savedStore()).progress,
-        (p, y) => p.add(y.sessions.last),
-      );
-      compare(
-        'RecallStore.sync',
-        (y) => _open(y.savedStore()),
-        (s, y) => s.recall.sync(
+      int sync(_Stores s, YearOfUse y) => _median(
+        () => s.recall.sync(
           s.memories.memories,
           s.stories.stories,
           dailyPhotos: s.daily.photos,
           now: y.now,
         ),
       );
-      compare(
+      final s = _open(InMemoryStore(saved));
+      final b = _open(InMemoryStore(bigSaved));
+      final sync1 = sync(s, year);
+      _report('RecallStore.sync (nothing to change)', sync1);
+      expect(sync1, lessThan(25 * _ms));
+      _expectGrowth('RecallStore.sync', sync1, sync(b, big));
+
+      final today1 = _median(() => s.recall.today(year.now));
+      _report('RecallStore.today (pickToday)', today1);
+      expect(today1, lessThan(25 * _ms));
+      _expectGrowth(
         'RecallStore.today',
-        (y) => _open(y.savedStore()).recall,
-        (r, y) => r.today(y.now),
+        today1,
+        _median(() => b.recall.today(big.now)),
       );
-      compare('Progress scores', (y) => _open(y.savedStore()).progress, (p, _) {
-        for (final game in gameCatalog.where((g) => g.inProgress)) {
-          [
-            for (final session in p.sessionsFor(game.taskId))
-              ?game.metric.score(session),
-          ];
+    });
+
+    test('progress: scores, playedToday and weekly counts', () {
+      final s = _open(InMemoryStore(saved));
+      final b = _open(InMemoryStore(bigSaved));
+
+      // The first time, every score is worked out; after that they are
+      // remembered. Fresh copies of the sessions measure the first time.
+      int firstTime(KeyValueStore Function() saved) =>
+          _median(() => _progressScores(ProgressStore(store: saved())));
+      final firstStore = InMemoryStore(saved);
+      final firstBigStore = InMemoryStore(bigSaved);
+      final first = firstTime(() => firstStore);
+      _report('Progress scores, first time (includes decode)', first);
+      _report(
+        'Progress scores, first time, without decode',
+        first - _median(() => ProgressStore(store: firstStore)),
+      );
+      _expectGrowth(
+        'Progress scores, first time',
+        first,
+        firstTime(() => firstBigStore),
+        factor: null,
+      );
+
+      final again = _median(() => _progressScores(s.progress));
+      _report('Progress scores, again', again);
+      expect(again, lessThan(25 * _ms));
+      _expectGrowth(
+        'Progress scores, again',
+        again,
+        _median(() => _progressScores(b.progress)),
+      );
+
+      void allPlayedToday(ProgressStore p) {
+        for (final game in gameCatalog) {
+          playedToday(p, game);
         }
-      });
-      compare(
+      }
+
+      final played = _median(() => allPlayedToday(s.progress));
+      _report('playedToday for every exercise card', played);
+      expect(played, lessThan(10 * _ms));
+      _expectGrowth(
         'playedToday, every card',
-        (y) => _open(y.savedStore()).progress,
-        (p, _) {
-          for (final game in gameCatalog) {
-            playedToday(p, game);
-          }
-        },
+        played,
+        _median(() => allPlayedToday(b.progress)),
+        factor: 3,
       );
-      compare(
+
+      final weeks = _median(() {
+        s.progress
+          ..daysPlayedThisWeek()
+          ..daysPlayedLastWeek();
+      });
+      _report('days played this week and last', weeks);
+      expect(weeks, lessThan(10 * _ms));
+    });
+
+    test('export', () {
+      final store = InMemoryStore(saved);
+      final scope = _scope(_open(store), const SizedBox(), store: store);
+      final export = _median(() => YourDataScreen.exportJson(scope), runs: 3);
+      _report('YourDataScreen.exportJson', export);
+      expect(export, lessThan(400 * _ms));
+
+      final bigStore = InMemoryStore(bigSaved);
+      final bigScope = _scope(
+        _open(bigStore),
+        const SizedBox(),
+        store: bigStore,
+      );
+      _expectGrowth(
         'export',
-        (y) => _scope(y, const SizedBox(), store: y.savedStore()),
-        (scope, _) => YourDataScreen.exportJson(scope),
+        export,
+        _median(() => YourDataScreen.exportJson(bigScope), runs: 3),
+        factor: null,
       );
     });
   });
 
   group('screens', () {
-    /// Builds [screen] from scratch several times with a year of data and
-    /// with none, and reports both.
+    /// Builds [screen] from scratch, again and again, with no data, a
+    /// year's and four years' worth, and reports each.
     Future<void> measure(
       WidgetTester tester,
       String what,
-      Widget screen,
-    ) async {
-      Future<int> time(AppScope Function(Widget) scoped) async {
-        Widget app() => scoped(
+      Widget screen, {
+      int limit = 400 * _ms,
+    }) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      Future<int> time(_Stores stores) async {
+        Widget app() => _scope(
+          stores,
           MaterialApp(
             home: Scaffold(
               // A new key each time, so the screen is built from scratch
@@ -323,42 +370,18 @@ void main() {
             ),
           ),
         );
-        await _pumpScreen(tester, app());
-        for (var i = 0; i < 3; i++) {
-          await tester.pumpWidget(app());
-        }
-        return _medianAsync(() => tester.pumpWidget(app()), runs: 9);
+        final t = await _medianAsync(() => tester.pumpWidget(app()));
+        await tester.pumpWidget(const SizedBox());
+        return t;
       }
 
-      final year = YearOfUse();
-      final emptyStores = _open(InMemoryStore());
-      final full = _open(year.savedStore());
-      AppScope scope(
-        Widget child,
-        ({
-          MemoryRepository memories,
-          StoryRepository stories,
-          DailyPhotoStore daily,
-          ProgressStore progress,
-          HabitStore habits,
-          RecallStore recall,
-        })
-        s,
-      ) => AppScope(
-        memories: s.memories,
-        stories: s.stories,
-        dailyPhotos: s.daily,
-        progress: s.progress,
-        habits: s.habits,
-        recall: s.recall,
-        profile: _profile,
-        child: child,
-      );
-      final empty = await time((c) => scope(c, emptyStores));
-      await tester.pumpWidget(const SizedBox());
-      final withYear = await time((c) => scope(c, full));
+      final empty = await time(_open(InMemoryStore()));
+      final t1 = await time(_open(year.savedStore()));
+      final t4 = await time(_open(big.savedStore()));
       _report('build: $what (no data)', empty);
-      _report('build: $what (a year)', withYear);
+      _report('build: $what (a year)', t1);
+      expect(t1, lessThan(limit));
+      _expectGrowth('build: $what', t1, t4, factor: 4, slack: 50 * _ms);
     }
 
     testWidgets('Today', (tester) async {
@@ -381,38 +404,64 @@ void main() {
       );
     });
 
-    testWidgets('rebuilding Progress after one new session', (tester) async {
-      final store = year.savedStore();
-      final scope = _scope(
-        year,
-        const MaterialApp(home: Scaffold(body: TrendsScreen())),
-        store: store,
+    /// Times [change] and the rebuild after it, with a year's and four
+    /// years' worth of data.
+    Future<void> rebuild(
+      WidgetTester tester,
+      String what,
+      Widget screen,
+      void Function(_Stores, YearOfUse) change,
+    ) async {
+      Future<int> time(YearOfUse y) async {
+        final stores = _open(y.savedStore());
+        await tester.pumpWidget(
+          _scope(stores, MaterialApp(home: Scaffold(body: screen))),
+        );
+        final t = await _medianAsync(() async {
+          change(stores, y);
+          await tester.pump();
+        });
+        await tester.pumpWidget(const SizedBox());
+        return t;
+      }
+
+      final t1 = await time(year);
+      final t4 = await time(big);
+      _report('rebuild: $what', t1);
+      expect(t1, lessThan(250 * _ms));
+      _expectGrowth('rebuild: $what', t1, t4, factor: 4, slack: 50 * _ms);
+    }
+
+    testWidgets('rebuilding Progress after a new session', (tester) async {
+      await rebuild(
+        tester,
+        'Progress after a new session',
+        const TrendsScreen(),
+        (s, y) => s.progress.add(_fresh(y.sessions.last)),
       );
-      await _pumpScreen(tester, scope);
-      final session = year.sessions.last;
-      final rebuild = await _medianAsync(() async {
-        scope.progress.add(session);
-        await tester.pump();
-      });
-      _report('rebuild: Progress after a new session', rebuild);
     });
 
     testWidgets('rebuilding Progress after a habit change', (tester) async {
-      final store = year.savedStore();
-      final scope = _scope(
-        year,
-        const MaterialApp(home: Scaffold(body: TrendsScreen())),
-        store: store,
+      await rebuild(
+        tester,
+        'Progress after a habit done and undone',
+        const TrendsScreen(),
+        (s, y) {
+          final h = s.habits.thisWeek().first;
+          s.habits
+            ..markDone(h.habitId)
+            ..undo(h.habitId);
+        },
       );
-      await _pumpScreen(tester, scope);
-      final h = scope.habits.thisWeek().first;
-      final rebuild = await _medianAsync(() async {
-        scope.habits.markDone(h.habitId);
-        await tester.pump();
-        scope.habits.undo(h.habitId);
-        await tester.pump();
-      });
-      _report('rebuild: Progress after habit done+undo', rebuild);
+    });
+
+    testWidgets('rebuilding Exercises after a new session', (tester) async {
+      await rebuild(
+        tester,
+        'Exercises after a new session',
+        const GamesScreen(),
+        (s, y) => s.progress.add(_fresh(y.sessions.last)),
+      );
     });
   });
 }

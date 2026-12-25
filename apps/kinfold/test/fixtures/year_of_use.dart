@@ -103,12 +103,18 @@ class YearOfUse {
           skipped: i % 30 == 0,
         ),
     ];
+    // About one every three days, oldest first as the store keeps them,
+    // the newest yesterday.
+    final photoCount = 120 * scale;
     dailyPhotos = [
-      for (var i = 0; i < 120 * scale; i++)
+      for (var i = 0; i < photoCount; i++)
         DailyPhoto(
           id: 'd$i',
-          // About one every three days, the newest yesterday.
-          takenOn: DateTime(now.year, now.month, now.day - 1 - i * 3 ~/ scale),
+          takenOn: DateTime(
+            now.year,
+            now.month,
+            now.day - 1 - (photoCount - 1 - i) * 3 ~/ scale,
+          ),
           imagePath: 'photos/daily_$i.jpg',
           note: 'A robin on the fence, number $i',
           resting: i % 40 == 0,
