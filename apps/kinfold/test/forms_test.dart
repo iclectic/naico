@@ -179,8 +179,8 @@ void main() {
     }
 
     for (final brightness in Brightness.values) {
-      testWidgets('keep is the filled button, delete is outlined in the '
-          'error colour at 7:1 (${brightness.name})', (tester) async {
+      testWidgets('keep is the filled button, delete is a red outlined '
+          'button with words at 7:1 (${brightness.name})', (tester) async {
         await open(tester, brightness);
         final scheme = kinfoldColorScheme(brightness);
         final keep = find.widgetWithText(FilledButton, 'Keep my data');
@@ -192,7 +192,7 @@ void main() {
           findsNothing,
         );
 
-        final background = tester
+        final dialog = tester
             .widget<Material>(
               find
                   .descendant(
@@ -202,13 +202,34 @@ void main() {
                   .first,
             )
             .color!;
+        final buttonFill = tester
+            .widget<Material>(
+              find
+                  .descendant(of: delete, matching: find.byType(Material))
+                  .first,
+            )
+            .color;
+        final background = buttonFill == null || buttonFill.a == 0
+            ? dialog
+            : buttonFill;
         final label = tester
             .renderObject<RenderParagraph>(find.text('Delete everything'))
             .text
             .style!
             .color!;
-        expect(label, scheme.error);
+        expect(label, destructiveColours(scheme).label);
         expect(contrast(label, background), greaterThanOrEqualTo(7));
+        // It reads as a warning: a strong, dark red behind or in the words,
+        // not the pale pink of the dark theme's error colour.
+        final red = HSLColor.fromColor(
+          brightness == Brightness.dark ? background : label,
+        );
+        expect(red.hue < 15 || red.hue > 345, isTrue, reason: '${red.hue}');
+        expect(red.saturation, greaterThan(0.6));
+        expect(red.lightness, lessThan(0.4));
+        // Its edge stands out from the dialog (3:1 for graphics).
+        final edge = destructiveColours(scheme).edge!;
+        expect(contrast(edge, dialog), greaterThanOrEqualTo(3));
         for (final button in [keep, delete]) {
           final size = tester.getSize(button);
           expect(size.height, greaterThanOrEqualTo(48));
@@ -216,6 +237,19 @@ void main() {
         }
       });
     }
+
+    test('a filled delete button is deep red with words at 7:1', () {
+      for (final brightness in Brightness.values) {
+        final c = destructiveColours(
+          kinfoldColorScheme(brightness),
+          filled: true,
+        );
+        expect(contrast(c.label, c.fill!), greaterThanOrEqualTo(7));
+        final red = HSLColor.fromColor(c.fill!);
+        expect(red.hue < 15 || red.hue > 345, isTrue, reason: brightness.name);
+        expect(red.lightness, lessThan(0.4), reason: brightness.name);
+      }
+    });
 
     testWidgets('only the destructive button says yes', (tester) async {
       bool? answer;

@@ -9,6 +9,7 @@ import '../models.dart';
 import '../speed/speed_config.dart';
 import '../speed/speed_trial.dart';
 import '../speed/staircase.dart';
+import 'fit_or_scroll.dart';
 import 'task_intro.dart';
 import 'trial_interruption.dart';
 
@@ -697,41 +698,47 @@ class _SpeedTaskState extends State<SpeedTask>
   Widget _field(Widget child) =>
       Center(child: AspectRatio(aspectRatio: 1, child: child));
 
-  Widget _focusView(ThemeData theme) => Column(
-    children: [
-      Text(
-        _phase == _Phase.ready
-            ? 'Look at the cross, then tap it to begin.'
-            : 'Keep looking at the cross…',
-        style: theme.textTheme.titleMedium,
-        textAlign: TextAlign.center,
-      ),
-      const SizedBox(height: 8),
-      Expanded(
-        child: _field(
-          Semantics(
-            button: true,
-            label: 'Start this picture',
-            excludeSemantics: true,
-            child: GestureDetector(
-              key: const ValueKey('speed-focus'),
-              behavior: HitTestBehavior.opaque,
-              onTap: _onFocusTap,
-              child: _FieldBackground(
-                reduceMotion: widget.reduceMotion,
-                child: Center(
-                  child: Icon(
-                    Icons.add,
-                    size: 64,
-                    color: theme.colorScheme.onSurface,
+  Widget _focusView(ThemeData theme) => FitOrScroll(
+    child: Column(
+      children: [
+        Text(
+          _phase == _Phase.ready
+              ? 'Look at the cross, then tap it to begin.'
+              : 'Keep looking at the cross…',
+          style: theme.textTheme.titleMedium,
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 8),
+        Expanded(
+          // The square with the cross can shrink, but stays an easy target.
+          child: ShrinkableHeight(
+            minHeight: 160,
+            child: _field(
+              Semantics(
+                button: true,
+                label: 'Start this picture',
+                excludeSemantics: true,
+                child: GestureDetector(
+                  key: const ValueKey('speed-focus'),
+                  behavior: HitTestBehavior.opaque,
+                  onTap: _onFocusTap,
+                  child: _FieldBackground(
+                    reduceMotion: widget.reduceMotion,
+                    child: Center(
+                      child: Icon(
+                        Icons.add,
+                        size: 64,
+                        color: theme.colorScheme.onSurface,
+                      ),
+                    ),
                   ),
                 ),
               ),
             ),
           ),
         ),
-      ),
-    ],
+      ],
+    ),
   );
 
   Widget _pictureQuestion(ThemeData theme) {

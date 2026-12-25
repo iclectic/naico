@@ -254,6 +254,11 @@ class _HomeShellState extends State<HomeShell> {
         ),
       ),
       bottomNavigationBar: NavigationBar(
+        // The highlight behind the chosen tab grows into place, unless
+        // motion is reduced.
+        animationDuration: MediaQuery.disableAnimationsOf(context)
+            ? Duration.zero
+            : null,
         selectedIndex: _index,
         onDestinationSelected: (i) => setState(() => _index = i),
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,

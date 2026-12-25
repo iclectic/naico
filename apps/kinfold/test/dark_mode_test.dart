@@ -4,9 +4,7 @@
 import 'package:cognikit/cognikit.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/data/profile.dart';
-import 'package:kinfold/features/challenges/todays_challenge.dart';
 import 'package:kinfold/theme.dart';
 import 'package:kinfold/widgets/calm_error.dart';
 import 'package:material_ui/material_ui.dart';
@@ -32,10 +30,7 @@ Future<void> expectReadable(
 }) async {
   expect(tester.takeException(), isNull, reason: where);
   expectDark(tester);
-  await expectLater(tester, meetsGuideline(textContrastGuideline));
-  if (targets) {
-    await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-  }
+  await expectGuidelines(tester, targets: targets);
 }
 
 void main() {
@@ -174,6 +169,49 @@ void main() {
     }
   });
 
+  testWidgets('Remember the Letter\'s "Same" is readable the moment it '
+      'turns on', (tester) async {
+    for (final brightness in Brightness.values) {
+      final theme = kinfoldTheme(brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(brightness),
+          theme: theme,
+          home: Scaffold(body: NBackTask(onComplete: (_) {})),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      bool on() =>
+          tester
+              .widget<FilledButton>(find.widgetWithText(FilledButton, 'Same'))
+              .onPressed !=
+          null;
+      // Frame by frame until the second letter turns the button on.
+      var frames = 0;
+      while (!on() && frames++ < 400) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(on(), isTrue);
+      final label = tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text('Same'),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style!
+          .color!;
+      expect(label, theme.colorScheme.onPrimary, reason: brightness.name);
+      expect(
+        contrast(label, theme.colorScheme.primary),
+        greaterThanOrEqualTo(7),
+        reason: brightness.name,
+      );
+    }
+  });
+
   group('in dark mode', () {
     testWidgets('the error page is dark too', (tester) async {
       useDarkMode(tester);
@@ -186,51 +224,6 @@ void main() {
       );
       expect(box.color, CalmError.coloursFor(Brightness.dark).$1);
     });
-
-    for (final title in [
-      'Memory Lane',
-      'Story Recall',
-      'Quick Reactions',
-      'Colour Words',
-      'Remember the Letter',
-      'Quick Look',
-      'Recall cards',
-      'Today\'s challenge',
-    ]) {
-      testWidgets('exercise: $title', (tester) async {
-        useDarkMode(tester);
-        final handle = tester.ensureSemantics();
-        await pumpApp(tester);
-        await openTab(tester, 'Exercises');
-        await tapInList(tester, find.text(title));
-        await tester.pumpAndSettle();
-        await expectReadable(tester, '$title intro');
-        final start = find.text('Start');
-        // Timed exercises open on an intro with a Start button; a renamed
-        // button must not let the mid-task check be skipped quietly.
-        const timed = {
-          'Quick Reactions',
-          'Colour Words',
-          'Remember the Letter',
-          'Quick Look',
-        };
-        if (timed.contains(title)) expect(start, findsOneWidget, reason: title);
-        if (start.evaluate().isNotEmpty) {
-          await tester.ensureVisible(start);
-          await tester.tap(start);
-          // Long enough for the first stimulus of every task to appear.
-          for (var i = 0; i < 4; i++) {
-            await tester.pump(const Duration(milliseconds: 500));
-            expect(tester.takeException(), isNull, reason: title);
-          }
-          // Mid-task: text only, as timed pictures come and go.
-          await expectReadable(tester, title, targets: false);
-        }
-        handle.dispose();
-        await tester.pageBack();
-        await tester.pumpAndSettle();
-      });
-    }
 
     testWidgets('Colour Words shows its white panel on a mount', (
       tester,
@@ -257,43 +250,7 @@ void main() {
       for (final d in discs) {
         expect((d.decoration! as BoxDecoration).color, StroopColor.background);
       }
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      handle.dispose();
-    });
-
-    testWidgets('every rotating challenge, started', (tester) async {
-      tester.view.physicalSize = phone * 3;
-      tester.view.devicePixelRatio = 3;
-      addTearDown(tester.view.reset);
-      final handle = tester.ensureSemantics();
-      for (final kind in ChallengeKind.values) {
-        await tester.pumpWidget(
-          MaterialApp(
-            theme: kinfoldTheme(Brightness.light),
-            darkTheme: kinfoldTheme(Brightness.dark),
-            themeMode: ThemeMode.dark,
-            home: Scaffold(
-              appBar: AppBar(title: Text(kind.title)),
-              body: SafeArea(
-                child: TodaysChallenge(
-                  key: ValueKey(kind),
-                  store: InMemoryStore(),
-                  kind: kind,
-                  onComplete: (_) {},
-                ),
-              ),
-            ),
-          ),
-        );
-        await tester.pumpAndSettle();
-        await expectReadable(tester, '${kind.name} intro');
-        await tester.tap(find.text('Start'));
-        for (var i = 0; i < 4; i++) {
-          await tester.pump(const Duration(milliseconds: 500));
-        }
-        await expectReadable(tester, kind.name);
-      }
+      await expectGuidelines(tester);
       handle.dispose();
     });
 
@@ -385,7 +342,6 @@ void main() {
         await open(tester);
         await tester.pumpAndSettle();
         await expectReadable(tester, name);
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
         await scrollThrough(tester, where: name);
         await expectReadable(tester, '$name, scrolled');
         handle.dispose();

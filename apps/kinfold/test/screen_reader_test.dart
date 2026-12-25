@@ -26,6 +26,7 @@ import 'package:kinfold/features/recall/recall_quiz.dart';
 import 'package:kinfold/features/recall_cards/recall_cards_screen.dart';
 
 import 'package:kinfold/features/stories/story_recall_game.dart';
+import 'package:kinfold/widgets/confirm_dialog.dart';
 import 'package:kinfold/widgets/heading.dart';
 import 'package:kinfold/widgets/memory_photo.dart';
 import 'package:material_ui/material_ui.dart';
@@ -306,6 +307,88 @@ void main() {
       await tester.testTextInput.receiveAction(TextInputAction.done);
       await tester.pumpAndSettle();
       _expectHeading(tester, 'Is this text easy to read?');
+      handle.dispose();
+    });
+  });
+
+  group('dialogs', () {
+    /// Labels in the order a screen reader moves through them.
+    List<String> readingOrder(WidgetTester tester) => [
+      for (final node in tester.semantics.simulatedAccessibilityTraversal())
+        if (node.label.isNotEmpty) node.label,
+    ];
+
+    testWidgets('a confirmation reads its question, then what happens, then '
+        'the buttons, and nothing behind it', (tester) async {
+      final handle = tester.ensureSemantics();
+      _phoneView(tester);
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Builder(
+            builder: (context) => Scaffold(
+              body: Center(
+                child: FilledButton(
+                  onPressed: () => confirmDialog(
+                    context,
+                    title: 'Delete this story?',
+                    content: 'It will be removed from this device.',
+                    keepLabel: 'Keep it',
+                    actionLabel: 'Delete',
+                  ),
+                  child: const Text('Behind the dialog'),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Behind the dialog'));
+      await tester.pumpAndSettle();
+      expect(readingOrder(tester), [
+        'Delete this story?',
+        'It will be removed from this device.',
+        'Delete',
+        'Keep it',
+        // The area around the dialog, which closes it, keeping things.
+        'Dismiss',
+      ]);
+      // The dialog is announced by its question when it opens.
+      expect(
+        find.semantics.byPredicate(
+          (n) =>
+              n.flagsCollection.scopesRoute &&
+              n.flagsCollection.namesRoute &&
+              n.label == 'Delete this story?',
+        ),
+        findsOne,
+      );
+      handle.dispose();
+    });
+
+    testWidgets('Edit note reads its question, the box, then Cancel and Save', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await _pumpApp(tester, dailyPhotos: _samplePhotos());
+      await _openTab(tester, 'Exercises');
+      await _tapInList(tester, find.text('Family photos and stories'));
+      await _tapInList(tester, find.text('Photos of the day'));
+      await _tapInList(
+        tester,
+        find.widgetWithText(OutlinedButton, 'Edit note'),
+      );
+      final order = readingOrder(tester);
+      expect(order.first, 'What is it, and where?');
+      expect(order.sublist(order.length - 3), ['Cancel', 'Save', 'Dismiss']);
+      expect(order.indexWhere((l) => l.contains('Your note')), 1);
+      expect(
+        find.semantics.byPredicate(
+          (n) =>
+              n.flagsCollection.namesRoute &&
+              n.label == 'What is it, and where?',
+        ),
+        findsOne,
+      );
       handle.dispose();
     });
   });

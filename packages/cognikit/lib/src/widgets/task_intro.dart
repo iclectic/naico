@@ -82,9 +82,14 @@ class TaskProgress extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     label: 'Question $current of $total',
     excludeSemantics: true,
-    child: Text(
-      '$current of $total',
-      style: Theme.of(context).textTheme.titleMedium,
+    // Kept on one line: a counter that wraps at very large text would take
+    // room the task needs. It only shrinks if it cannot fit the width.
+    child: FittedBox(
+      fit: BoxFit.scaleDown,
+      child: Text(
+        '$current of $total',
+        style: Theme.of(context).textTheme.titleMedium,
+      ),
     ),
   );
 }

@@ -66,6 +66,10 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
       )
       .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 
+  // Buttons change colour at once. Material otherwise changes a button's
+  // fill straight away but fades its label's colour over 200 ms, so a
+  // button turning on or off briefly shows dark words on a dark fill.
+  //
   // Disabled buttons keep readable labels (the Material default fades them
   // to 38%, far below 7:1); the background shows they cannot be pressed.
   final disabledText = scheme.onSurfaceVariant;
@@ -86,6 +90,7 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
         : null,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        animationDuration: Duration.zero,
         shape: wrapSafeShape,
         padding: wrapSafePadding,
         minimumSize: bigTarget,
@@ -99,6 +104,7 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        animationDuration: Duration.zero,
         shape: wrapSafeShape,
         padding: wrapSafePadding,
         minimumSize: bigTarget,
@@ -109,6 +115,7 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        animationDuration: Duration.zero,
         shape: wrapSafeShape,
         // Text buttons sit in tight places, such as the bar at the top.
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -170,6 +177,45 @@ class _NoTransitionBuilder extends PageTransitionsBuilder {
     Animation<double> secondaryAnimation,
     Widget child,
   ) => child;
+}
+
+/// The colours of a button that deletes or stops something for good.
+///
+/// In the light theme this is the theme's deep red: words and edge on the
+/// page, or white words on a deep red fill when [filled]. In the dark theme
+/// the theme's error colour is a pale pink, which reads as calm rather than
+/// as a warning, so the button is always a deep red fill with white words
+/// (over 9:1) and a light red edge that stands out from the dark page.
+({Color? fill, Color label, Color? edge}) destructiveColours(
+  ColorScheme scheme, {
+  bool filled = false,
+}) {
+  if (scheme.brightness == Brightness.dark) {
+    return (fill: _darkDestructiveFill, label: Colors.white, edge: _darkEdge);
+  }
+  return filled
+      ? (fill: scheme.error, label: scheme.onError, edge: null)
+      : (fill: null, label: scheme.error, edge: scheme.error);
+}
+
+/// Material's deep red for dark themes (its error container tone).
+const _darkDestructiveFill = Color(0xFF93000A);
+
+/// Material's light red for dark themes (its standard error tone).
+const _darkEdge = Color(0xFFFFB4AB);
+
+/// The style for a button that deletes, from [destructiveColours]. Works
+/// for outlined and filled buttons alike.
+ButtonStyle destructiveButtonStyle(ColorScheme scheme, {bool filled = false}) {
+  final c = destructiveColours(scheme, filled: filled);
+  return OutlinedButton.styleFrom(
+    foregroundColor: c.label,
+    iconColor: c.label,
+    backgroundColor: c.fill,
+    side: c.edge == null
+        ? BorderSide.none
+        : BorderSide(color: c.edge!, width: 2),
+  );
 }
 
 /// Buttons look rounded on one line, and keep their words clear of the

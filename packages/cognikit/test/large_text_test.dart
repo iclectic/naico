@@ -54,6 +54,31 @@ void main() {
     }
   });
 
+  testWidgets('colour dots grow with the button icons', (tester) async {
+    for (final (iconSize, dot) in [(null, 28.0), (27.0, 37.0)]) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            outlinedButtonTheme: OutlinedButtonThemeData(
+              style: ButtonStyle(
+                iconSize: iconSize == null
+                    ? null
+                    : WidgetStatePropertyAll(iconSize),
+              ),
+            ),
+          ),
+          home: Scaffold(
+            body: StroopTask(onComplete: (_) {}, random: Random(1)),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      expect(tester.getSize(find.byType(StroopSwatch).first).width, dot);
+      await tester.pumpWidget(const SizedBox());
+    }
+  });
+
   testWidgets('tasks fit on a phone at 200% text', (tester) async {
     for (final task in <Widget>[
       ReactionTimeTask(onComplete: (_) {}, random: Random(1)),

@@ -47,6 +47,30 @@ void main() {
       return () => result;
     }
 
+    testWidgets('with a screen reader, the circle is a button to tap', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      final result = await start(tester);
+      await tester.pump(const Duration(milliseconds: _waitMs + 300));
+      expect(
+        tester.getSemantics(_circle),
+        isSemantics(
+          label: 'Tap now',
+          isButton: true,
+          isLiveRegion: true,
+          hasTapAction: true,
+        ),
+      );
+      tester.semantics.tap(find.semantics.byLabel('Tap now'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 2));
+      final trial = result()!.trials.single;
+      expect(trial.correct, isTrue);
+      expect(trial.reactionTime, isNotNull);
+      handle.dispose();
+    });
+
     testWidgets('tapping before the circle is a false start', (tester) async {
       final result = await start(tester);
       expect(find.text('Wait for it…'), findsOneWidget);

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
 import '../sequences.dart';
+import 'fit_or_scroll.dart';
 import 'task_intro.dart';
 import 'trial_interruption.dart';
 
@@ -165,48 +166,53 @@ class _StroopTaskState extends State<StroopTask>
     final stimulus = _stimuli[index];
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          TaskProgress(current: index + 1, total: widget.trialCount),
-          Expanded(
-            child: Center(
-              child: _showingStimulus
-                  ? Semantics(
-                      label:
-                          'The word ${stimulus.word.name} '
-                          'in ${stimulus.ink.name} ink',
-                      // Announced as each word appears.
-                      container: true,
-                      liveRegion: true,
-                      excludeSemantics: true,
+      child: FitOrScroll(
+        child: Column(
+          children: [
+            TaskProgress(current: index + 1, total: widget.trialCount),
+            Expanded(
+              child: ShrinkableHeight(
+                minHeight: 96,
+                child: Center(
+                  child: _showingStimulus
+                      ? Semantics(
+                          label:
+                              'The word ${stimulus.word.name} '
+                              'in ${stimulus.ink.name} ink',
+                          // Announced as each word appears.
+                          container: true,
+                          liveRegion: true,
+                          excludeSemantics: true,
 
-                      child: _Panel(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              stimulus.word.name,
-                              style: theme.textTheme.displayLarge?.copyWith(
-                                color: stimulus.ink.color,
-                                fontWeight: FontWeight.w800,
+                          child: _Panel(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  stimulus.word.name,
+                                  style: theme.textTheme.displayLarge?.copyWith(
+                                    color: stimulus.ink.color,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
             ),
-          ),
-          _AnswerButtons(
-            palette: widget.palette,
-            onAnswer: _showingStimulus ? _answer : null,
-          ),
-        ],
+            _AnswerButtons(
+              palette: widget.palette,
+              onAnswer: _showingStimulus ? _answer : null,
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -302,6 +308,9 @@ class _Panel extends StatelessWidget {
 /// they would nearly vanish (about 2:1), so in the dark theme each dot sits
 /// on a small white disc, the same white as the panel: the colour the player
 /// matches is exactly the colour of the word.
+///
+/// It grows with the button's icon size, which an app may tie to the text
+/// size, so the dot stays in proportion to the colour's name.
 class StroopSwatch extends StatelessWidget {
   /// Creates a swatch for [colour].
   const StroopSwatch({super.key, required this.colour});
@@ -311,18 +320,20 @@ class StroopSwatch extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // 28 beside Material's usual 18 dp button icons.
+    final size = (IconTheme.of(context).size ?? 18) + 10;
     if (Theme.of(context).brightness == Brightness.light) {
-      return Icon(Icons.circle, color: colour.color, size: 28);
+      return Icon(Icons.circle, color: colour.color, size: size);
     }
     return Container(
-      width: 28,
-      height: 28,
+      width: size,
+      height: size,
       decoration: const BoxDecoration(
         color: StroopColor.background,
         shape: BoxShape.circle,
       ),
       alignment: Alignment.center,
-      child: Icon(Icons.circle, color: colour.color, size: 24),
+      child: Icon(Icons.circle, color: colour.color, size: size - 4),
     );
   }
 }

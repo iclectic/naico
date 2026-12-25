@@ -131,6 +131,7 @@ class _DailyPhotoTile extends StatelessWidget {
     final scope = AppScope.of(context);
     final note = await showDialog<String>(
       context: context,
+      animationStyle: dialogAnimationStyle(context),
       builder: (context) => _NoteDialog(initial: photo.note),
     );
     if (note != null) scope.dailyPhotos.setNote(photo.id, note);
@@ -247,6 +248,8 @@ class _NoteDialogState extends State<_NoteDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    // Announced when the dialog opens, rather than Android's "Alert".
+    semanticLabel: 'What is it, and where?',
     title: const Text('What is it, and where?'),
     content: TextField(
       controller: _controller,

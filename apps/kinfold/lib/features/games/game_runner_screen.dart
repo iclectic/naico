@@ -2,6 +2,7 @@ import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../../widgets/heading.dart';
 import 'exercise_builder.dart';
 import 'exercise_exit_guard.dart';
 import 'game_catalog.dart';
@@ -50,36 +51,39 @@ class _ResultScreen extends StatelessWidget {
     final score = game.metric.score(session);
     return Scaffold(
       appBar: AppBar(title: Text(game.title)),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.check_circle_rounded,
-                size: 96,
-                color: theme.colorScheme.primary,
-              ),
-              const SizedBox(height: 16),
-              Text(
-                'Done. That\'s this exercise finished.',
-                style: theme.textTheme.headlineMedium,
-                textAlign: TextAlign.center,
-              ),
-              const SizedBox(height: 12),
-              if (score != null)
-                Text(
-                  '${game.metric.label}: ${game.metric.format(score)}',
-                  style: theme.textTheme.titleLarge,
+      // Scrolls, so the message and Back fit a small phone at large text.
+      body: SafeArea(
+        child: Center(
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(
+                  Icons.check_circle_rounded,
+                  size: 96,
+                  color: theme.colorScheme.primary,
+                ),
+                const SizedBox(height: 16),
+                Heading(
+                  'Done. That\'s this exercise finished.',
+                  style: theme.textTheme.headlineMedium,
                   textAlign: TextAlign.center,
                 ),
-              const SizedBox(height: 32),
-              FilledButton(
-                onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Back'),
-              ),
-            ],
+                const SizedBox(height: 12),
+                if (score != null)
+                  Text(
+                    '${game.metric.label}: ${game.metric.format(score)}',
+                    style: theme.textTheme.titleLarge,
+                    textAlign: TextAlign.center,
+                  ),
+                const SizedBox(height: 32),
+                FilledButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  child: const Text('Back'),
+                ),
+              ],
+            ),
           ),
         ),
       ),

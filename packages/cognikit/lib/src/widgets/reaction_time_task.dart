@@ -185,8 +185,12 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
           Expanded(
             child: Center(
               child: switch (_phase) {
+                // A button of its own, so a screen reader's double tap on
+                // the circle, where its focus lands, counts as the tap.
                 _Phase.go => Semantics(
                   label: 'Tap now',
+                  button: true,
+                  onTap: _onTap,
                   container: true,
                   liveRegion: true,
                   child: Container(

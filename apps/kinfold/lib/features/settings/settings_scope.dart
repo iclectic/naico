@@ -59,6 +59,23 @@ class ApplySettings extends StatelessWidget {
           // Icons grow with the text, more gently, so the back arrow and
           // the arrows beside list rows stay easy to see.
           iconTheme: theme.iconTheme.copyWith(size: iconSizeFor(scale)),
+          // Buttons size their icons from their own style, not from the
+          // icon theme, so they grow the same way here.
+          filledButtonTheme: FilledButtonThemeData(
+            style: _withIconSize(theme.filledButtonTheme.style, scale),
+          ),
+          outlinedButtonTheme: OutlinedButtonThemeData(
+            style: _withIconSize(theme.outlinedButtonTheme.style, scale),
+          ),
+          textButtonTheme: TextButtonThemeData(
+            style: _withIconSize(theme.textButtonTheme.style, scale),
+          ),
+          elevatedButtonTheme: ElevatedButtonThemeData(
+            style: _withIconSize(theme.elevatedButtonTheme.style, scale),
+          ),
+          floatingActionButtonTheme: theme.floatingActionButtonTheme.copyWith(
+            iconSize: iconSizeFor(scale),
+          ),
         ),
         child: child,
       ),
@@ -66,9 +83,18 @@ class ApplySettings extends StatelessWidget {
   }
 }
 
+ButtonStyle _withIconSize(ButtonStyle? style, double scale) =>
+    (style ?? const ButtonStyle()).copyWith(
+      iconSize: WidgetStatePropertyAll(buttonIconSizeFor(scale)),
+    );
+
 /// The height of the bar at the top of each page for a text [scale]:
 /// the usual 56 at 100%, and 88 at 200%.
 double toolbarHeightFor(double scale) => 56 + (scale - 1).clamp(0, 1) * 32;
 
 /// The size of icons for a text [scale]: 24 at 100%, and 36 at 200%.
 double iconSizeFor(double scale) => 24 + (scale - 1).clamp(0, 1) * 12;
+
+/// The size of icons beside a button's words for a text [scale]: Material's
+/// 18 at 100%, growing in step with [iconSizeFor] to 27 at 200%.
+double buttonIconSizeFor(double scale) => iconSizeFor(scale) * 18 / 24;
