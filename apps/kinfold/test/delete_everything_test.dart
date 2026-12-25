@@ -250,6 +250,94 @@ void main() {
       reason: 'photo picker copies',
     );
   });
+  testWidgets('Delete everything during Undo of a family photo leaves no '
+      'way back to it', (tester) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final store = InMemoryStore();
+    final profile = Profile(store: store)..setName('Ngozi');
+    final memories = MemoryRepository(store: store)
+      ..add(
+        FamilyMemory.fromJson({
+          ...demoMemories.first.toJson(),
+          'imagePath': 'photo_1.jpg',
+        }),
+      );
+    final stories = StoryRepository(store: store);
+    final recall = RecallStore(store: store)
+      ..sync(memories.memories, stories.stories);
+    expect(recall.cards, isNotEmpty);
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: profile,
+        memories: memories,
+        stories: stories,
+        progress: ProgressStore(store: store),
+        store: store,
+        recall: recall,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    // Delete the family photo: Undo is offered.
+    await tester.tap(find.text('Exercises'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Family photos and stories'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byTooltip('Delete this family photo'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete this family photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+
+    // Straight on to Delete everything, while Undo is still there.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Today'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    // Above the snack bar.
+    await tester.scrollUntilVisible(find.text('Your data'), 200);
+    await tester.drag(find.byType(Scrollable).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Your data'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.byIcon(Icons.delete_forever_rounded),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tester.pumpAndSettle();
+    expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+    // The snack bar covers the button's place at the end of the page, as
+    // it would on a phone; a screen reader still reaches it.
+    tester
+        .widget<ButtonStyleButton>(
+          find.ancestor(
+            of: find.byIcon(Icons.delete_forever_rounded),
+            matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+          ),
+        )
+        .onPressed!();
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Delete everything'));
+    await tester.pumpAndSettle();
+
+    // Undo has gone with everything else, and the message says so at once.
+    expect(find.widgetWithText(SnackBarAction, 'Undo'), findsNothing);
+    expect(find.text('Everything has been deleted.'), findsOneWidget);
+    expect(memories.items, isEmpty);
+    expect(recall.items, isEmpty);
+    expect(store.keys, isEmpty);
+  });
 }
 
 bool Function(String) _coveredBy(String pattern) =>

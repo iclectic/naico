@@ -186,6 +186,11 @@ class YourDataScreen extends StatelessWidget {
       actionLabel: 'Delete everything',
     );
     if (!sure) return;
+    // An Undo still offered, such as for a deleted family photo, must not
+    // bring anything back once everything is gone.
+    messenger
+      ..clearSnackBars()
+      ..removeCurrentSnackBar();
     navigator.popUntil((route) => route.isFirst);
     await deleteEverything(scope, photos: photos);
     // Without a word, jumping to Welcome can look like something broke.
