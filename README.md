@@ -199,7 +199,8 @@ size you like, what you want to practise, which days suit you, and whether
 you use reading glasses. You can try a short practice of
 Quick Look. Every step can be changed later.<br><br>
 <b>Settings</b> (top right) changes the text size up to double, turns on
-<b>Reduce motion</b>, opens <b>Your plan</b>, and has <b>About Kinfold</b>
+<b>Reduce motion</b>, opens <b>Your plan</b> (where an optional reminder
+can be turned on), and has <b>About Kinfold</b>
 (the version and the open-source licences). On a tablet, Kinfold keeps to a
 centred column so lines stay easy to read.
 </td>
@@ -241,6 +242,7 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 | **Can I see or delete my data?** | Yes. **Today → Your data** has **Share a copy of my data** (one zip file with everything, photos included, sent wherever you choose; [what each part means](docs/your-data-format.md)), **Copy as text** (the same without the photos, for anyone who cannot share a file) and **Delete everything**. A single photo of the day can be deleted from its list. |
 | **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
 | **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**, including your name. |
+| **Does Kinfold send reminders?** | Only if you turn one on, in **Settings → Your plan**. It is a notification made by your own phone, never sent over the internet. |
 | **Can I correct a photo's details or a story?** | Yes. In **Family photos and stories**, each photo has **Edit** and **Delete photo**; **Your stories** has **Edit** and **Delete**; photos of the day have **Edit note** and **Delete**. |
 
 For a full list of what is kept and why, see the
@@ -344,7 +346,7 @@ The full plan is in **[ROADMAP.md](ROADMAP.md)**. In short:
 | 🚧 **1. Foundations** | Claims register and check, research page, memory concerns page, weekly goal, new tabs, larger text, set-up ✅ · encrypted storage ⏳ |
 | 🚧 **2. Speed exercise** | Quick Look: adaptive, frame-counted timing, reduce-motion mode ✅ · checks on real phones ⏳ |
 | ✅ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Stop asking about this photo** |
-| ✅ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan |
+| ✅ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan, an optional reminder |
 | 🚧 **5. Depth** | Copy and delete your data ✅ · photography course, boosters ⏳ |
 | ⏳ **6. Release** | Accessibility pass, privacy checklist, testing with people aged 55+ |
 
@@ -391,6 +393,24 @@ story behind the photo.
 <br>
 
 No. Everything works on your device.
+
+</details>
+
+<details>
+<summary><b>Will Kinfold send me reminders?</b></summary>
+
+<br>
+
+Only if you want one. In **Settings → Your plan**, turn on **Remind me on
+my days**. Kinfold explains what it will show, then your phone asks
+whether Kinfold may show notifications. You get at most one a day, on the
+days you chose, at about the time of day you chose: *"Kinfold: a good day
+for a short session, if it suits you."* The reminder is a local
+notification, made by your own phone: it is never sent over the internet,
+and Kinfold has no server. If three reminders in a row come on days
+without a session, Today offers fewer days, and then does not ask again
+for a few weeks. Reminders work in the app on a phone or tablet, not in a
+web browser. **Delete everything** removes them too.
 
 </details>
 

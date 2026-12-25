@@ -276,6 +276,7 @@ const exportJsonParts = [
   ('weeklyPlans', 'My week'),
   ('recallCards', 'when each recall card is next due'),
   ('preferences', 'your set-up choices'),
+  ('reminders', 'whether the reminder is on, and when it last changed'),
   ('quickLookDifficulty', 'how long Quick Look shows its picture'),
   ('challengeLevels', 'the level reached in each of Today\'s challenges'),
   ('photographyCourseWeeksTried', 'weeks of the photography course tried'),

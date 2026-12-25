@@ -23,7 +23,7 @@ app can promise to prevent dementia.
 | **1. Foundations** | 🚧 Mostly done: claims check, evidence and concerns pages, weekly goal, new tabs, large text and reduce motion, set-up. Encrypted storage waits for a decision |
 | **2. Speed exercise** | 🚧 Built (Quick Look). Needs checking on real phones |
 | **3. Recall** | 🚧 Recall cards with spaced reviews, Stop asking about this photo, Photo of the day and Learn a new word. Licensed picture sets wait for a decision |
-| **4. Session and week** | 🚧 Short and standard sessions, rotating challenges, weekly habits plan. Reminders not started |
+| **4. Session and week** | 🚧 Short and standard sessions, rotating challenges, weekly habits plan, optional reminder. The reminder needs checking on real phones |
 | 5. Depth | 🚧 Copy, correct and delete your data; photography course; versioned saved data. Boosters planned |
 | 6. Release preparation | ⏳ Planned |
 
@@ -133,8 +133,14 @@ Story Recall stay as quizzes in Exercises, but sessions use recall cards
 - [x] Rotating challenge: everyday maths, reasoning, words, switching
 - [x] Weekly plan of three to five real-world actions: Move, Learn, Connect,
       Eat, Check
-- [ ] At most one reminder a day; suggest a quieter schedule after three
-      are ignored
+- [x] At most one reminder a day; suggest a quieter schedule after three
+      are ignored. Off by default; turned on in Settings → Your plan, using
+      the days and time of day already chosen. A local notification, never
+      sent over the internet. After three reminders in a row on days with
+      no exercise, Today offers one fewer day in one tap, then does not ask
+      again for four weeks. Not in the web version. Still to do: check on
+      real Android and iOS phones
+      ([decision](docs/decisions/reminders.md))
 - [x] Progress for habits shown at least as prominently as exercise results
 
 ## ⏳ Phase 5: Depth

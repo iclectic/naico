@@ -7,6 +7,7 @@ import '../../data/profile.dart';
 import '../../data/settings.dart';
 import '../../widgets/form_text_field.dart';
 import '../settings/settings_scope.dart';
+import '../settings/your_plan_screen.dart' show ReminderSetting;
 import '../../widgets/heading.dart';
 
 /// First launch: a short set-up, meant to take under three minutes.
@@ -17,6 +18,11 @@ import '../../widgets/heading.dart';
 /// saved last, so leaving part-way starts set-up again next time.
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
+
+  /// Below the time of day, where reminders can be shown.
+  static const reminderLater =
+      'You can turn on a reminder at this time later, in Settings, under '
+      'Your plan. It is off unless you do.';
 
   @override
   State<WelcomeScreen> createState() => _WelcomeScreenState();
@@ -315,7 +321,11 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             'What time of day suits you?',
             style: theme.textTheme.titleLarge,
           ),
-          body('Kinfold does not send reminders yet.'),
+          body(
+            AppScope.of(context).reminders.isSupported
+                ? WelcomeScreen.reminderLater
+                : ReminderSetting.notHere,
+          ),
           for (final t in TimeOfDayChoice.values)
             choice(
               label: t.label,

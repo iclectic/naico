@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/profile.dart';
+import '../../data/reminders.dart';
 import '../../widgets/heading.dart';
 import '../daily_photo/daily_photo_screen.dart';
 import '../games/game_catalog.dart';
@@ -33,6 +34,7 @@ class HomeScreen extends StatelessWidget {
         // What Today suggests depends on whether there are photos.
         scope.memories,
         scope.dailyPhotos,
+        scope.reminders,
       ]),
       builder: (context, _) {
         final toldToday = scope.stories.toldToday();
@@ -65,6 +67,10 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 24),
             const SessionCard(),
             const SizedBox(height: 16),
+            if (scope.reminders.shouldSuggestQuieter(progress.practisedOn)) ...[
+              const QuieterRemindersCard(),
+              const SizedBox(height: 16),
+            ],
             if (scope.profile.preferences.goals.contains(PractiseGoal.habits))
               const _MyWeekSummary(),
             Card(
@@ -110,6 +116,76 @@ class HomeScreen extends StatelessWidget {
           ],
         );
       },
+    );
+  }
+}
+
+/// Offers fewer reminder days after three reminders in a row came on days
+/// with no exercise. One tap takes it; either answer means it is not
+/// offered again for weeks ([Reminders.quietPause]).
+class QuieterRemindersCard extends StatelessWidget {
+  const QuieterRemindersCard({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final reminders = AppScope.of(context).reminders;
+    final messenger = ScaffoldMessenger.of(context);
+    final quieter = reminders.quieterSchedule;
+    final color = theme.colorScheme.onSecondaryContainer;
+    return Card(
+      color: theme.colorScheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Heading(
+              'Fewer reminders?',
+              style: theme.textTheme.titleLarge?.copyWith(color: color),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              quieter == null
+                  ? 'The last three reminders came on days without a '
+                        'session, which is fine. Would you rather have no '
+                        'reminder for now?'
+                  : 'The last three reminders came on days without a '
+                        'session, which is fine. Would fewer days suit you '
+                        'better? Kinfold could remind you on '
+                        '${dayList(quieter)} only, and your weekly goal '
+                        'would be ${quieter.length} days.',
+              style: theme.textTheme.bodyLarge?.copyWith(color: color),
+            ),
+            const SizedBox(height: 12),
+            FilledButton(
+              onPressed: () async {
+                await reminders.acceptQuieter();
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      quieter == null
+                          ? 'The reminder is off. You can turn it on again '
+                                'in Settings, under Your plan.'
+                          : 'Reminders now come on ${dayList(quieter)}.',
+                    ),
+                  ),
+                );
+              },
+              child: Text(
+                quieter == null
+                    ? 'Turn the reminder off'
+                    : 'Remind me on ${quieter.length} days',
+              ),
+            ),
+            const SizedBox(height: 8),
+            OutlinedButton(
+              onPressed: reminders.keepSchedule,
+              child: const Text('Keep my days as they are'),
+            ),
+          ],
+        ),
+      ),
     );
   }
 }

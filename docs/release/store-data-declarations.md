@@ -14,6 +14,9 @@
 | Independent security review | No | |
 
 Check that `image_picker`, `shared_preferences`, `path_provider`,
+`flutter_local_notifications`, `timezone` and `flutter_timezone` add no
+network activity or SDK data collection in the versions shipped.
+
 `share_plus` and `archive` add no network activity or SDK data collection
 in the versions shipped. `share_plus` (13.3.1) only opens the system share
 sheet (on the web, the browser's share or a download) and has no
@@ -25,6 +28,18 @@ choose, from the share sheet, each time they ask. Kinfold receives none
 of it, so it is not "collected" or "shared" in Google's or Apple's sense;
 Google's guidance lists user-initiated transfers like this as an
 exception to sharing. Check the current wording of both forms.
+
+**Reminders** are local notifications, scheduled and shown by the phone
+itself. They are never sent over the internet and use no push service
+(no Firebase Cloud Messaging, no Apple Push Notification service), so
+they are not "collected" or "shared" data. `flutter_timezone` reads the
+phone's time zone name on the phone, only to show the reminder at the
+right local time; it is not sent anywhere.
+
+Permissions the release Android app declares, for the Play Console's
+permissions list: `POST_NOTIFICATIONS` and `VIBRATE` (reminders, from
+the notifications plugin), `RECEIVE_BOOT_COMPLETED` (to put reminders
+back after a restart). No internet, no exact alarms.
 
 ## Apple: App Privacy ("nutrition label")
 

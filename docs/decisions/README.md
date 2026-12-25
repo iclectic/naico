@@ -15,6 +15,7 @@ recommendation. Each note starts with what was done.
 | Glasses and hearing questions | [sight-and-hearing.md](sight-and-hearing.md) | Glasses kept; the hearing aid question removed |
 | Phone backups | [backups.md](backups.md) | Backups stay allowed; the docs say so |
 | Copy my data | [export.md](export.md) | Share a zip file with the photos; Copy as text kept as a second choice |
+| Daily reminders | [reminders.md](reminders.md) | One optional local reminder on the chosen days, off by default; fewer days offered after three are ignored |
 
 ## Waiting for the owner
 
@@ -25,7 +26,6 @@ the app promises.
 | Decision | Note | Recommendation |
 |---|---|---|
 | Encrypting saved data | [encrypted-storage.md](encrypted-storage.md) | Encrypt the text data with a small, well-maintained package; leave photos to the phone's own encryption |
-| Daily reminders | [reminders.md](reminders.md) | One optional local reminder, off by default |
 | Session lengths | [session-lengths.md](session-lengths.md) | Time them on a phone, then relabel or add exercises |
 | Boosters after the first weeks | [boosters.md](boosters.md) | Set the numbers, then a lighter rhythm on Today |
 | App icon | [app-icon.md](app-icon.md) | A designer's icon once the name is final |

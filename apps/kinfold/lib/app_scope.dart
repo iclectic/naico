@@ -7,6 +7,7 @@ import 'data/persistence.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
 import 'data/recall_store.dart';
+import 'data/reminders.dart';
 import 'data/story.dart';
 
 /// Makes the app's shared state available to every screen.
@@ -24,8 +25,12 @@ class AppScope extends InheritedWidget {
     KeyValueStore? store,
     RecallStore? recall,
     DailyPhotoStore? dailyPhotos,
+    Reminders? reminders,
     required super.child,
-  }) : habits = habits ?? HabitStore(),
+  }) : reminders =
+           reminders ??
+           (_unsavedReminders[profile] ??= Reminders(profile: profile)),
+       habits = habits ?? HabitStore(),
        store = store ?? InMemoryStore(),
        recall = recall ?? (_unsavedRecall[memories] ??= RecallStore()),
        dailyPhotos =
@@ -39,6 +44,10 @@ class AppScope extends InheritedWidget {
   /// Photos of the day kept in memory only, like [_unsavedRecall].
   static final _unsavedDaily = Expando<DailyPhotoStore>();
 
+  /// Reminders that are never shown, for scopes made without [Reminders]
+  /// (tests). One per profile, like [_unsavedRecall].
+  static final _unsavedReminders = Expando<Reminders>();
+
   final MemoryRepository memories;
   final ProgressStore progress;
   final StoryRepository stories;
@@ -51,6 +60,9 @@ class AppScope extends InheritedWidget {
 
   /// Photos of the day.
   final DailyPhotoStore dailyPhotos;
+
+  /// The optional daily reminder.
+  final Reminders reminders;
 
   static AppScope of(BuildContext context) {
     final scope = context.dependOnInheritedWidgetOfExactType<AppScope>();
@@ -67,5 +79,6 @@ class AppScope extends InheritedWidget {
       habits != old.habits ||
       store != old.store ||
       recall != old.recall ||
-      dailyPhotos != old.dailyPhotos;
+      dailyPhotos != old.dailyPhotos ||
+      reminders != old.reminders;
 }

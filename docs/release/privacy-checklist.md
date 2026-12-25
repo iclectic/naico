@@ -18,6 +18,7 @@
 | Settings: text size, reduce motion | On the phone | Accessibility |
 | "Learn a new word" choice and words Kinfold stopped asking about | On the phone | Word cards |
 | Photography course weeks ticked | On the phone | Shows progress through the course |
+| Reminder: on or off, when it was turned on, and when Today last offered fewer days | On the phone | The optional reminder, and not offering fewer days too often |
 
 **Nothing is sent anywhere.** The app makes no network requests: no
 accounts, no analytics, no crash reporting, no advertising. On Android the
@@ -27,15 +28,36 @@ release manifest gains internet access, if network code appears, or if a
 dependency is added without updating the store declarations. Still check
 before every release.
 
+## Reminders
+
+The optional reminder (off unless the person turns it on in Settings →
+Your plan) is a **local notification**: Kinfold asks the phone's own
+notification system to show it at the chosen time on the chosen days.
+It is never sent over the internet; there is no server and no push
+service. The reminder's words are fixed ("Kinfold: a good day for a short
+session, if it suits you.") and say nothing about the person or their
+results. Whether exercise was done after a reminder is worked out on the
+phone from the saved results.
+
+Delete everything, and turning the reminder off, remove every scheduled
+reminder from the phone.
+
 ## Permissions
 
 | Permission | When it is asked | Purpose text |
 |---|---|---|
+| Notifications (iOS; Android 13 and later) | Only when the person turns the reminder on, after Kinfold explains what it will show | Kinfold's own explanation first; the phone's standard question then |
 | Photos (iOS: photo library) | When the person chooses a photo | "Kinfold uses the photos you choose to make recall exercises. Kinfold does not upload them." |
 | Camera | When the person takes a photo | "Kinfold uses the camera when you photograph a family print or take a photo of the day. Kinfold does not upload your photos." |
 
 Android uses the system photo picker through `image_picker`, which needs no
 storage permission on current Android versions. Check this on a real device.
+
+For reminders, Android also lists "run at start-up"
+(`RECEIVE_BOOT_COMPLETED`, so reminders are put back after the phone
+restarts) and "control vibration" (`VIBRATE`, added by the notifications
+plugin). Kinfold does not ask for exact alarms: a reminder may come a few
+minutes after the chosen time.
 
 ## The person's rights
 
@@ -112,4 +134,7 @@ with `tool/build_web.sh` carry a strict Content Security Policy.
   and README are there and no copy is left after Delete everything
 - [ ] Confirm no network calls in the release build (proxy test)
 - [ ] Confirm the Android photo picker needs no extra permissions
+- [ ] On a real Android and iOS phone: turn the reminder on, see it
+      arrive on a chosen day, refuse permission once, and check Delete
+      everything leaves nothing scheduled
 - [ ] Check the store listing passes the claims check and human review

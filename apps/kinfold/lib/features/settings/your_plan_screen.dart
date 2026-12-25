@@ -5,11 +5,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/profile.dart';
+import '../../data/reminders.dart';
+import '../../widgets/confirm_dialog.dart';
 import '../../widgets/form_text_field.dart';
 import '../../widgets/heading.dart';
 
 /// The choices from set-up, to change at any time: what to practise, which
-/// days, the time of day, reading glasses, and whether to learn new words.
+/// days, the time of day and the reminder, reading glasses, and whether to
+/// learn new words.
 class YourPlanScreen extends StatelessWidget {
   const YourPlanScreen({super.key});
 
@@ -88,10 +91,12 @@ class YourPlanScreen extends StatelessWidget {
                     if (days.isNotEmpty) save(prefs.copyWith(days: days));
                   }),
                 section('What time of day suits you?'),
-                Text(
-                  'Kinfold does not send reminders yet.',
-                  style: theme.textTheme.bodyLarge,
-                ),
+                if (AppScope.of(context).reminders.isSupported)
+                  Text(
+                    'If you turn on the reminder below, it comes at about '
+                    'this time.',
+                    style: theme.textTheme.bodyLarge,
+                  ),
                 // One choice, so radio buttons: screen readers say so.
                 RadioGroup<TimeOfDayChoice>(
                   groupValue: prefs.timeOfDay,
@@ -110,6 +115,8 @@ class YourPlanScreen extends StatelessWidget {
                     ],
                   ),
                 ),
+                section('Reminder'),
+                const ReminderSetting(),
                 section('Glasses'),
                 tick(
                   'I use glasses for reading',
@@ -135,6 +142,110 @@ class YourPlanScreen extends StatelessWidget {
           },
         ),
       ),
+    );
+  }
+}
+
+/// Turns the optional reminder on or off. Off unless the person turns it
+/// on. Before the phone asks for permission, says plainly what will
+/// happen; if the phone or the person says no, says so calmly.
+class ReminderSetting extends StatefulWidget {
+  const ReminderSetting({super.key});
+
+  /// Shown where reminders cannot work, such as in a web browser.
+  static const notHere =
+      'Reminders work in the Kinfold app on a phone or tablet. A web '
+      'browser cannot show them.';
+
+  /// Shown when the phone has not allowed notifications.
+  static const notAllowed =
+      'Your phone has not allowed Kinfold to show notifications, so the '
+      'reminder is off. That is fine. If you change your mind, allow '
+      'notifications for Kinfold in your phone\'s settings, then turn the '
+      'reminder on here.';
+
+  @override
+  State<ReminderSetting> createState() => _ReminderSettingState();
+}
+
+class _ReminderSettingState extends State<ReminderSetting> {
+  bool _notAllowed = false;
+  bool _busy = false;
+
+  Future<void> _turnOn(Reminders reminders) async {
+    final time = reminderTimeWords(reminders.profile.preferences.timeOfDay);
+    final go = await confirmDialog(
+      context,
+      title: 'Turn on the reminder?',
+      content:
+          'On the days you chose, at $time, your phone will show one short '
+          'note: "${Reminders.wording}" Never more than one a day. It is '
+          'made on this phone; nothing is sent over the internet.\n\n'
+          'Your phone will now ask whether Kinfold may show notifications.',
+      keepLabel: 'Not now',
+      actionLabel: 'Continue',
+      destructive: false,
+    );
+    if (!go || !mounted) return;
+    setState(() => _busy = true);
+    final on = await reminders.turnOn();
+    if (!mounted) return;
+    setState(() {
+      _busy = false;
+      _notAllowed = !on;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final reminders = AppScope.of(context).reminders;
+    if (!reminders.isSupported) {
+      return Text(ReminderSetting.notHere, style: theme.textTheme.bodyLarge);
+    }
+    return ListenableBuilder(
+      listenable: Listenable.merge([reminders, reminders.profile]),
+      builder: (context, _) {
+        final prefs = reminders.profile.preferences;
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 56,
+              value: reminders.isOn,
+              onChanged: _busy
+                  ? null
+                  : (on) {
+                      if (on) {
+                        _turnOn(reminders);
+                      } else {
+                        setState(() => _notAllowed = false);
+                        reminders.turnOff();
+                      }
+                    },
+              title: const Text('Remind me on my days'),
+              subtitle: Text(
+                'At most one a day: on ${dayList(prefs.days)}, at '
+                '${reminderTimeWords(prefs.timeOfDay)}. Off unless you '
+                'turn it on.',
+              ),
+            ),
+            if (_notAllowed)
+              Semantics(
+                container: true,
+                liveRegion: true,
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(
+                    ReminderSetting.notAllowed,
+                    style: theme.textTheme.bodyLarge,
+                  ),
+                ),
+              ),
+          ],
+        );
+      },
     );
   }
 }

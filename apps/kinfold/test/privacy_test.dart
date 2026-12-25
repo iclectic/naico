@@ -20,10 +20,42 @@ void main() {
     expect('android:exported="true"'.allMatches(manifest), hasLength(1));
     expect(manifest, contains('android.intent.category.LAUNCHER'));
     expect(manifest, isNot(contains('<provider')));
-    expect(manifest, isNot(contains('<receiver')));
     expect(manifest, isNot(contains('<service')));
+    // Only the reminder plugin's two receivers, which show scheduled
+    // reminders and put them back after a restart. Neither is exported.
+    final receivers = RegExp(r'<receiver[^>]*>').allMatches(manifest).toList();
+    expect(
+      receivers.map(
+        (m) =>
+            RegExp(r'android:name="([^"]+)"').firstMatch(m.group(0)!)!.group(1),
+      ),
+      [
+        'com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver',
+        'com.dexterous.flutterlocalnotifications.ScheduledNotificationBootReceiver',
+      ],
+    );
+    for (final r in receivers) {
+      expect(r.group(0), contains('android:exported="false"'));
+    }
     expect(manifest, isNot(contains('usesCleartextTraffic="true"')));
     expect(manifest, isNot(contains('android:debuggable')));
+  });
+
+  test('reminders are inexact: no exact-alarm or full-screen permission', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    for (final permission in [
+      'SCHEDULE_EXACT_ALARM',
+      'USE_EXACT_ALARM',
+      'USE_FULL_SCREEN_INTENT',
+      'ACCESS_NOTIFICATION_POLICY',
+    ]) {
+      expect(manifest, isNot(contains(permission)));
+    }
+    final code = File('lib/data/local_notification_scheduler.dart')
+        .readAsStringSync();
+    expect(code, contains('AndroidScheduleMode.inexactAllowWhileIdle'));
+    expect(code, isNot(contains('AndroidScheduleMode.exact')));
   });
 
   test('iOS explains in plain words why it needs photos and the camera', () {
@@ -77,6 +109,11 @@ void main() {
       'share_plus',
       // Makes the zip file for it, in Dart only.
       'archive',
+      // Reminders: local notifications, scheduled on the phone. Nothing is
+      // sent over the internet.
+      'flutter_local_notifications',
+      'timezone',
+      'flutter_timezone',
     });
   });
 }

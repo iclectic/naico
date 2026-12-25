@@ -115,7 +115,8 @@ class SettingsScreen extends StatelessWidget {
               minTileHeight: 56,
               title: const Text('Your name, goals, days and new words'),
               subtitle: const Text(
-                'Change what you chose when you began, and more.',
+                'Change what you chose when you began, turn on a reminder, '
+                'and more.',
               ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
