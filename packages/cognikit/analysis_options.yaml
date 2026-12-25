@@ -19,3 +19,4 @@ linter:
     cancel_subscriptions: true
     close_sinks: true
     avoid_slow_async_io: true
+    public_member_api_docs: true

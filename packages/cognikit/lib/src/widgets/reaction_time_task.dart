@@ -12,6 +12,7 @@ import 'trial_interruption.dart';
 /// Measures processing speed. The whole screen is the tap target, so it works
 /// for people with limited dexterity.
 class ReactionTimeTask extends StatefulWidget {
+  /// Creates the task. [trialCount] must be at least 1.
   const ReactionTimeTask({
     super.key,
     required this.onComplete,
@@ -21,11 +22,25 @@ class ReactionTimeTask extends StatefulWidget {
     this.reduceMotion = false,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
+  /// The task id its sessions are saved under.
   static const taskId = 'reaction_time';
 
+  /// Called once, with the whole session, after the last trial.
+  ///
+  /// A tap in time is a correct [Trial] with its reaction time. A tap
+  /// before the circle appears is incorrect with condition `false_start`,
+  /// and no tap within [responseWindow] is incorrect with no condition.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many trials make up the session, at least 1.
   final int trialCount;
+
+  /// The source of randomness for the wait before each circle, which is
+  /// between 1.5 and 3.5 seconds; a new [Random] if null.
   final Random? random;
+
+  /// How long the circle waits for a tap before the trial counts as
+  /// missed.
   final Duration responseWindow;
 
   /// Whether to leave out moving effects, for players who find motion

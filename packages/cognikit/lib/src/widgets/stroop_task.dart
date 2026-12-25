@@ -13,6 +13,7 @@ import 'trial_interruption.dart';
 /// Measures executive function, specifically the ability to set aside an
 /// automatic response (reading).
 class StroopTask extends StatefulWidget {
+  /// Creates the task. [trialCount] must be at least 1.
   const StroopTask({
     super.key,
     required this.onComplete,
@@ -23,12 +24,27 @@ class StroopTask extends StatefulWidget {
     this.reduceMotion = false,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
+  /// The task id its sessions are saved under.
   static const taskId = 'stroop';
 
+  /// Called once, with the whole session, after the last word.
+  ///
+  /// Each word is one [Trial] with condition `congruent` or `incongruent`.
+  /// No answer within [responseWindow] is incorrect with no reaction time.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many words make up the session, at least 1.
   final int trialCount;
+
+  /// The colours used for words, inks and answer buttons. Needs at least
+  /// two colours.
   final List<StroopColor> palette;
+
+  /// The source of randomness for the words and inks; a new [Random] if
+  /// null.
   final Random? random;
+
+  /// How long each word waits for an answer before it counts as missed.
   final Duration responseWindow;
 
   /// Whether to leave out moving effects, for players who find motion
@@ -280,8 +296,10 @@ class _Panel extends StatelessWidget {
 /// on a small white disc, the same white as the panel: the colour the player
 /// matches is exactly the colour of the word.
 class StroopSwatch extends StatelessWidget {
+  /// Creates a swatch for [colour].
   const StroopSwatch({super.key, required this.colour});
 
+  /// The colour shown.
   final StroopColor colour;
 
   @override

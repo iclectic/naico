@@ -41,9 +41,14 @@ abstract final class NBackSequence {
 
 /// A named colour used by the Stroop task.
 class StroopColor {
+  /// Creates a colour called [name], drawn as [color].
   const StroopColor(this.name, this.color);
 
+  /// The colour word as shown, such as `RED`. Two colours with the same
+  /// name count as the same colour.
   final String name;
+
+  /// The ink colour used to draw words.
   final Color color;
 
   /// Red, blue, green and purple: distinct in hue, and each at least 7:1
@@ -63,16 +68,26 @@ class StroopColor {
 
 /// One Stroop stimulus: a colour word drawn in an ink colour.
 class StroopStimulus {
+  /// Creates a stimulus showing [word] drawn in [ink].
   const StroopStimulus({required this.word, required this.ink});
 
+  /// The colour whose name is written.
   final StroopColor word;
+
+  /// The colour the word is drawn in, which is the right answer.
   final StroopColor ink;
 
+  /// Whether the word names its own ink colour.
   bool get congruent => word.name == ink.name;
 }
 
 /// Builds Stroop stimulus lists.
 abstract final class StroopSequence {
+  /// Generates [count] stimuli with inks chosen at random from [palette].
+  ///
+  /// Each stimulus is congruent with probability [congruentRate]; otherwise
+  /// its word is a different colour from [palette]. Throws an
+  /// [ArgumentError] if [palette] has fewer than two colours.
   static List<StroopStimulus> generate({
     required int count,
     required Random random,
