@@ -5,6 +5,7 @@ import 'data/daily_photo.dart';
 import 'data/demo_data.dart';
 import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
+import 'data/migrations.dart';
 import 'data/persistence.dart';
 import 'data/photo_store.dart';
 import 'data/profile.dart';
@@ -39,6 +40,7 @@ Future<void> main() async {
   }
 
   final store = await PrefsStore.open();
+  await migrate(store);
   runApp(
     KinfoldApp(
       profile: Profile(store: store),
