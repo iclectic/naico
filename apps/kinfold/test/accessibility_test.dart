@@ -515,7 +515,11 @@ void main() {
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 100));
         expectNoSmallText(tester, title);
+        // Part-way through, back asks first.
         await tester.pageBack();
+        await tester.pumpAndSettle();
+        expectNoSmallText(tester, '$title: stop this exercise?');
+        await tester.tap(find.text('Stop'));
         await tester.pumpAndSettle();
       }
     });

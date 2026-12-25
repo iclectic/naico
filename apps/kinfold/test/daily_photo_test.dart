@@ -304,6 +304,9 @@ void main() {
         find.byType(TextFormField),
         'Blossom on the cherry tree by the bus stop',
       );
+      await tester.pump();
+      // The message goes as soon as something is typed.
+      expect(find.text('Please write a few words'), findsNothing);
       await tapText(tester, 'Save photo');
 
       final saved = daily.photos.single;
@@ -559,7 +562,7 @@ void main() {
       expect(photos.deleted, isEmpty);
 
       await tapIn(tester, 'Wednesday 10 June', 'Delete');
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(photos.deleted, ['photo_p10.jpg']);
       expect(daily.photos.map((p) => p.id), ['p8', 'p9']);
@@ -587,6 +590,10 @@ void main() {
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
       expect(find.text('Please write a few words.'), findsOneWidget);
+      // The message goes as soon as something is typed.
+      await tester.enterText(find.byType(TextField), 'A');
+      await tester.pump();
+      expect(find.text('Please write a few words.'), findsNothing);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(daily.photos.firstWhere((p) => p.id == 'p10').note, before);

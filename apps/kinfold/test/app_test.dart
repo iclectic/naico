@@ -158,8 +158,7 @@ void main() {
     }
     final save = find.text('Save my story');
     await tester.scrollUntilVisible(save, 200, scrollable: _scrollable);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
+    await tapVisible(tester, 'Save my story');
 
     expect(stories.stories.single.title, 'Market day');
     expect(find.text('Story told today'), findsOneWidget);

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../../data/family_memory.dart';
 import '../../data/photo_store.dart';
+import '../../widgets/form_text_field.dart';
 import '../../widgets/memory_photo.dart';
 
 /// Form a family member fills in to share a memory, or to correct one
@@ -197,7 +198,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       int maxLength = 80,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: TextFormField(
+      child: FormTextField(
         controller: c,
         decoration: InputDecoration(
           labelText: label,
@@ -209,7 +210,6 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
         maxLines: maxLines,
         // Keeps saved data and quiz options a sensible size.
         inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
-        textCapitalization: TextCapitalization.sentences,
       ),
     );
 

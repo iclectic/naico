@@ -216,7 +216,7 @@ void main() {
     await tester.tap(
       find.descendant(
         of: find.byType(AlertDialog),
-        matching: find.widgetWithText(FilledButton, 'Delete everything'),
+        matching: find.widgetWithText(OutlinedButton, 'Delete everything'),
       ),
     );
     await tester.pumpAndSettle();
@@ -227,6 +227,9 @@ void main() {
     expect(store.read('profile.name'), isNull);
     expect(store.read('memories.v1'), isNull);
     expect(find.text('Your data'), findsNothing);
+    // Welcome says what happened, rather than appearing without a word.
+    expect(find.text('Everything has been deleted.'), findsOneWidget);
+    expect(find.text('Let\'s begin'), findsOneWidget);
   });
 
   testWidgets('Keep my data cancels', (tester) async {

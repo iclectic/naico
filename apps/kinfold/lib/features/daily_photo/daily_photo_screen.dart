@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/photo_store.dart';
+import '../../widgets/form_text_field.dart';
 import '../../widgets/memory_photo.dart';
 import 'photos_of_the_day_screen.dart';
 
@@ -168,7 +169,7 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
                   ),
                 ],
                 const SizedBox(height: 20),
-                TextFormField(
+                FormTextField(
                   controller: _note,
                   decoration: const InputDecoration(
                     labelText: 'What is it, and where?',
@@ -180,7 +181,6 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
                       : null,
                   maxLines: 2,
                   inputFormatters: [LengthLimitingTextInputFormatter(140)],
-                  textCapitalization: TextCapitalization.sentences,
                 ),
                 const SizedBox(height: 24),
                 FilledButton(

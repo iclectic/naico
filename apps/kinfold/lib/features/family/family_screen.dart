@@ -9,6 +9,7 @@ import '../daily_photo/photos_of_the_day_screen.dart';
 import 'add_memory_screen.dart';
 import 'your_stories_screen.dart';
 import '../../widgets/heading.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// The family's shared memories, and the way to add more.
 class FamilyScreen extends StatelessWidget {
@@ -159,24 +160,14 @@ class FamilyScreen extends StatelessWidget {
   Future<void> _confirmRemove(BuildContext context, FamilyMemory m) async {
     final repo = AppScope.of(context).memories;
     final recall = AppScope.of(context).recall;
-    final remove = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Remove this memory?'),
-        content: Text('"${m.caption}" will no longer appear in Memory Lane.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+    final remove = await confirmDialog(
+      context,
+      title: 'Remove this memory?',
+      content: '"${m.caption}" will no longer appear in Memory Lane.',
+      keepLabel: 'Keep it',
+      actionLabel: 'Remove',
     );
-    if (!(remove ?? false)) return;
+    if (!remove) return;
     repo.remove(m.id);
     recall.removeMemory(m.id);
     // Free the space taken by the photo, unless another memory shares it.

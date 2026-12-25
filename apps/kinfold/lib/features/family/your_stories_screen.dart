@@ -6,6 +6,7 @@ import '../../data/story.dart';
 import '../daily_photo/daily_photo_screen.dart' show dayLabel;
 import '../stories/tell_story_screen.dart';
 import '../../widgets/heading.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// The stories the person has told, newest first. Stories skipped in
 /// recall cards are shown too, and can be used in recall cards again.
@@ -84,27 +85,16 @@ class _StoryTile extends StatelessWidget {
 
   Future<void> _confirmDelete(BuildContext context) async {
     final scope = AppScope.of(context);
-    final delete = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this story?'),
-        content: Text(
+    final delete = await confirmDialog(
+      context,
+      title: 'Delete this story?',
+      content:
           '"${story.title}" will be removed from Kinfold, with its recall '
           'card.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      keepLabel: 'Keep it',
+      actionLabel: 'Delete',
     );
-    if (!(delete ?? false)) return;
+    if (!delete) return;
     scope.stories.remove(story.id);
     scope.recall.removeSource(RecallCardSource.story, story.id);
   }
