@@ -146,8 +146,13 @@ Story Recall stay as quizzes for now.
 
 - [ ] Full accessibility pass
       (automated checks done: 7:1 contrast in light and dark, 18 pt text, 48 dp
-      targets, 200% text, headings, photo labels and live regions for screen
-      readers; still to do: testing with TalkBack and VoiceOver users)
+      targets, 200% text on a 320 x 568 phone (every timed exercise run to the
+      end), icons that grow with the text, headings, photo labels, live regions
+      and dialog reading order for screen readers, Reduce motion; Flutter's
+      contrast, Android and iOS tap target and labelled target guidelines on
+      every main screen, Settings page, exercise (intro, part-way and leaving)
+      and dialog, in light and dark; still to do: testing with TalkBack and
+      VoiceOver users, and with Switch Access or a keyboard)
 - [x] Store listing that follows the claims rules (draft in
       [docs/release/store-listing.md](docs/release/store-listing.md), checked automatically)
 - [ ] UK GDPR checklist, privacy policy, app store data declarations
