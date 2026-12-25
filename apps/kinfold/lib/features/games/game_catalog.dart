@@ -87,11 +87,13 @@ GameInfo? gameById(String taskId) {
 }
 
 String _percent(double v) => '${(v * 100).round()}%';
-String _ms(double v) => '${v.round()} ms';
+
+/// A time kept in milliseconds, shown in seconds in plain words.
+String _seconds(double ms) => plainSeconds(ms);
 
 /// A switch cost. It can come out below zero by chance (the changed box
 /// answered a little faster), which means no extra time.
-String _switchCost(double v) => v.round() <= 0 ? 'No extra time' : _ms(v);
+String _switchCost(double v) => v.round() <= 0 ? 'No extra time' : _seconds(v);
 String _level(double v) => '${v.round()}';
 
 final gameCatalog = <GameInfo>[
@@ -146,7 +148,7 @@ final gameCatalog = <GameInfo>[
       label: 'Typical reaction time',
       score: medianReactionTimeMs,
       higherIsBetter: false,
-      format: _ms,
+      format: _seconds,
     ),
   ),
   GameInfo(
@@ -156,10 +158,10 @@ final gameCatalog = <GameInfo>[
     icon: Icons.palette_rounded,
     skill: 'Focus',
     metric: GameMetric(
-      label: 'Speed and accuracy combined',
+      label: 'Time per right answer',
       score: inverseEfficiencyMs,
       higherIsBetter: false,
-      format: _ms,
+      format: _seconds,
     ),
   ),
   GameInfo(

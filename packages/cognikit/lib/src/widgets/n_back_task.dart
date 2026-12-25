@@ -179,7 +179,9 @@ class _NBackTaskState extends State<NBackTask>
       );
     }
     final theme = Theme.of(context);
-    final scoredTotal = widget.length - widget.n;
+    // Letters still to judge, counting the one on screen until it is
+    // judged. The first n letters are not judged, so it starts there.
+    final left = widget.length - widget.n - _trials.length;
     return Padding(
       padding: const EdgeInsets.all(16),
       child: Column(
@@ -222,10 +224,11 @@ class _NBackTaskState extends State<NBackTask>
             child: Text(_response != null ? 'Got it' : 'Same'),
           ),
           const SizedBox(height: 8),
-          Text(
-            '$scoredTotal letters to judge',
-            style: theme.textTheme.titleMedium,
-          ),
+          Text(switch (left) {
+            <= 0 => 'No letters to go',
+            1 => '1 letter to go',
+            _ => '$left letters to go',
+          }, style: theme.textTheme.titleMedium),
         ],
       ),
     );

@@ -12,6 +12,7 @@ export 'src/challenges/rotation.dart';
 export 'src/challenges/switching.dart';
 export 'src/challenges/words_generator.dart';
 export 'src/models.dart';
+export 'src/plain_duration.dart';
 export 'src/scoring.dart';
 export 'src/sequences.dart';
 export 'src/spaced/review_schedule.dart';

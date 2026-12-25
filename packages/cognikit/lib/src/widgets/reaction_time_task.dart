@@ -4,6 +4,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../plain_duration.dart';
 import 'task_intro.dart';
 import 'trial_interruption.dart';
 
@@ -24,6 +25,10 @@ class ReactionTimeTask extends StatefulWidget {
 
   /// The task id its sessions are saved under.
   static const taskId = 'reaction_time';
+
+  /// Shown, and announced to screen readers, for about a second after a
+  /// tap before the circle appears.
+  static const tooSoonMessage = 'Too soon. Wait for the circle.';
 
   /// Called once, with the whole session, after the last trial.
   ///
@@ -106,7 +111,7 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
         _timer?.cancel();
         _record(
           const Trial(correct: false, condition: 'false_start'),
-          'A little early. Wait for the circle.',
+          ReactionTimeTask.tooSoonMessage,
         );
       case _Phase.go:
         _timer?.cancel();
@@ -114,7 +119,7 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
         final rt = _stopwatch.elapsed;
         _record(
           Trial(correct: true, reactionTime: rt),
-          '${rt.inMilliseconds} ms',
+          plainSeconds(rt.inMilliseconds, sentenceStart: true),
         );
       case _Phase.intro || _Phase.feedback:
         break;
@@ -193,10 +198,16 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
                     ),
                   ),
                 ),
-                _Phase.feedback => Text(
-                  _feedback,
-                  style: theme.textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
+                // Announced as it appears, like the circle, so a screen
+                // reader user hears why the next go has started.
+                _Phase.feedback => Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Text(
+                    _feedback,
+                    style: theme.textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 _ => Text('Wait for it…', style: theme.textTheme.headlineSmall),
               },
