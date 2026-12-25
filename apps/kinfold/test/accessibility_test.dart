@@ -690,6 +690,23 @@ void main() {
       );
     });
 
+    testWidgets('the phone\'s own "remove animations" also stops slides', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(disableAnimations: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      final settings = await pumpApp(tester);
+      expect(settings.reduceMotion, isFalse);
+      await openTab(tester, 'Exercises');
+      await tapInList(tester, find.text('Colour Words'));
+      await tester.pump();
+      await tester.pump();
+      expect(tester.getTopLeft(find.byType(StroopTask)).dx, 0);
+    });
+
     testWidgets('pages slide in as usual when it is off', (tester) async {
       await pumpApp(tester);
       await openTab(tester, 'Exercises');

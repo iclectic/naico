@@ -121,35 +121,41 @@ class KinfoldApp extends StatelessWidget {
         settings: settings,
         child: ListenableBuilder(
           listenable: settings,
-          builder: (context, _) => SaveProblemNotice(
-            messenger: _messenger,
-            child: MaterialApp(
-              scaffoldMessengerKey: _messenger,
-              title: 'Kinfold',
-              debugShowCheckedModeBanner: false,
-              theme: kinfoldTheme(
-                Brightness.light,
-                reduceMotion: settings.reduceMotion,
+          builder: (context, _) {
+            // Kinfold's own switch, or the phone's "remove animations".
+            final reduceMotion =
+                settings.reduceMotion ||
+                (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+            return SaveProblemNotice(
+              messenger: _messenger,
+              child: MaterialApp(
+                scaffoldMessengerKey: _messenger,
+                title: 'Kinfold',
+                debugShowCheckedModeBanner: false,
+                theme: kinfoldTheme(
+                  Brightness.light,
+                  reduceMotion: reduceMotion,
+                ),
+                darkTheme: kinfoldTheme(
+                  Brightness.dark,
+                  reduceMotion: reduceMotion,
+                ),
+                themeAnimationDuration: reduceMotion
+                    ? Duration.zero
+                    : kThemeAnimationDuration,
+                builder: (context, child) => ReadableWidth(
+                  child: ApplySettings(settings: settings, child: child!),
+                ),
+                // Ask for the player's name once, then go straight to the app.
+                home: ListenableBuilder(
+                  listenable: profile,
+                  builder: (context, _) => profile.name == null
+                      ? const WelcomeScreen()
+                      : const HomeShell(),
+                ),
               ),
-              darkTheme: kinfoldTheme(
-                Brightness.dark,
-                reduceMotion: settings.reduceMotion,
-              ),
-              themeAnimationDuration: settings.reduceMotion
-                  ? Duration.zero
-                  : kThemeAnimationDuration,
-              builder: (context, child) => ReadableWidth(
-                child: ApplySettings(settings: settings, child: child!),
-              ),
-              // Ask for the player's name once, then go straight to the app.
-              home: ListenableBuilder(
-                listenable: profile,
-                builder: (context, _) => profile.name == null
-                    ? const WelcomeScreen()
-                    : const HomeShell(),
-              ),
-            ),
-          ),
+            );
+          },
         ),
       ),
     );
