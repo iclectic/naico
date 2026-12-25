@@ -22,7 +22,14 @@ class HomeScreen extends StatelessWidget {
     final theme = Theme.of(context);
 
     return ListenableBuilder(
-      listenable: Listenable.merge([progress, scope.stories, scope.profile]),
+      listenable: Listenable.merge([
+        progress,
+        scope.stories,
+        scope.profile,
+        // What Today suggests depends on whether there are photos.
+        scope.memories,
+        scope.dailyPhotos,
+      ]),
       builder: (context, _) {
         final toldToday = scope.stories.toldToday();
         final thisWeek = progress.daysPlayedThisWeek();

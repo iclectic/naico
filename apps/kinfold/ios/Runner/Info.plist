@@ -67,8 +67,8 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Kinfold uses the photos you choose to make recall exercises. They stay on this device.</string>
+	<string>Kinfold uses the photos you choose to make recall exercises. Kinfold does not upload them.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Kinfold uses the camera when you photograph a family print or take a photo of the day. Photos stay on this device.</string>
+	<string>Kinfold uses the camera when you photograph a family print or take a photo of the day. Kinfold does not upload your photos.</string>
 </dict>
 </plist>

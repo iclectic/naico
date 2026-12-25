@@ -178,4 +178,14 @@ void main() {
     final sessions = ProgressStore(store: store).sessions;
     expect(sessions.first.startedAt, DateTime(2026, 12, 20));
   });
+
+  test('removing nothing does not save or notify', () async {
+    final store = InMemoryStore();
+    final repo = MemoryRepository(store: store, initial: demoMemories);
+    await repo.saved;
+    var notified = 0;
+    repo.addListener(() => notified++);
+    repo.remove('no-such-id');
+    expect(notified, 0);
+  });
 }

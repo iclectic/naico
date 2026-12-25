@@ -57,6 +57,17 @@ void main() {
           ),
           isNull,
         );
+        // Saved before the next exercise was recorded: still offered.
+        expect(
+          SessionProgress.unfinishedToday(
+            InMemoryStore({
+              SessionProgress.storageKey:
+                  '{"kind": "short", "day": "2026-12-24", "nextIndex": 1}',
+            }),
+            now: now,
+          ),
+          isNotNull,
+        );
         // Saved by a version whose short session had a different order.
         expect(
           SessionProgress.unfinishedToday(

@@ -43,6 +43,7 @@ class YourDataScreen extends StatelessWidget {
         for (final kind in ChallengeKind.values)
           kind.taskId: TodaysChallenge.savedLevel(scope.store, kind.taskId),
       },
+      'photographyCourseWeeksTried': scope.store.read('course.photo.done'),
       'settings': {
         'textSize': scope.store.read('settings.textScale'),
         'reduceMotion': scope.store.read('settings.reduceMotion'),

@@ -22,9 +22,9 @@ app can promise to prevent dementia.
 | **0. Review against the brief** | ✅ Done |
 | **1. Foundations** | 🚧 Mostly done: claims check, evidence and concerns pages, weekly goal, new tabs, large text and reduce motion, set-up. Encrypted storage waits for a decision |
 | **2. Speed exercise** | 🚧 Built (Quick Look). Needs checking on real phones |
-| **3. Recall** | 🚧 Recall cards with spaced reviews and Rest this photo. Photo of the day in progress |
+| **3. Recall** | 🚧 Recall cards with spaced reviews, Rest this photo, Photo of the day and Learn a new word. Licensed picture sets wait for a decision |
 | **4. Session and week** | 🚧 Short and standard sessions, rotating challenges, weekly habits plan. Reminders not started |
-| 5. Depth | 🚧 Copy and delete your data. Photography course and boosters planned |
+| 5. Depth | 🚧 Copy, correct and delete your data; photography course; versioned saved data. Boosters planned |
 | 6. Release preparation | ⏳ Planned |
 
 > This work is on draft pull requests and has not been merged into `main`

@@ -87,7 +87,9 @@ class SessionProgress {
       if (progress.nextIndex <= 0) return null;
       // After an update that changed the session's exercises, the saved
       // place may point somewhere else: start again instead.
-      if (json['next'] != progress.kind.taskIds[progress.nextIndex]) {
+      // Places saved before 'next' was recorded are accepted as they are.
+      final next = json['next'];
+      if (next != null && next != progress.kind.taskIds[progress.nextIndex]) {
         return null;
       }
       return progress;

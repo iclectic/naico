@@ -107,7 +107,7 @@ class _PhotoCourseScreenState extends State<PhotoCourseScreen> {
                         minTileHeight: 56,
                         value: done.contains(week.number),
                         onChanged: (_) => _toggle(store, week.number),
-                        title: const Text('I tried this'),
+                        title: Text('I tried week ${week.number}'),
                       ),
                     ],
                   ),

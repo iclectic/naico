@@ -124,7 +124,7 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  'The photo stays on this device.',
+                  'Kinfold does not upload your photo.',
                   style: theme.textTheme.bodyLarge,
                 ),
                 const SizedBox(height: 16),
@@ -231,7 +231,9 @@ class DailyPhotoCard extends StatelessWidget {
               MaterialPageRoute<void>(
                 // Once today's photo is taken, the card opens the photos
                 // taken so far.
-                builder: (_) => taken
+                // Checked again on tap, in case the day changed while the
+                // app was open.
+                builder: (_) => daily.takenToday(now: (clock ?? DateTime.now)())
                     ? PhotosOfTheDayScreen(clock: clock)
                     : DailyPhotoScreen(clock: clock),
               ),

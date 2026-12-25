@@ -35,7 +35,7 @@ void main() {
     await tapVisible(tester, 'Photography course');
     expect(find.text('Week 1: Notice the light'), findsOneWidget);
     expect(find.text('0 of 8 tried.'), findsOneWidget);
-    final tried = find.text('I tried this').first;
+    final tried = find.text('I tried week 1');
     await tester.ensureVisible(tried);
     await tester.pumpAndSettle();
     await tester.tap(tried);

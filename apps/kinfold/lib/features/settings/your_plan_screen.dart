@@ -85,12 +85,24 @@ class YourPlanScreen extends StatelessWidget {
                   'Kinfold does not send reminders yet.',
                   style: theme.textTheme.bodyLarge,
                 ),
-                for (final t in TimeOfDayChoice.values)
-                  tick(
-                    t.label,
-                    prefs.timeOfDay == t,
-                    (on) => save(prefs.copyWith(timeOfDay: t)),
+                // One choice, so radio buttons: screen readers say so.
+                RadioGroup<TimeOfDayChoice>(
+                  groupValue: prefs.timeOfDay,
+                  onChanged: (t) {
+                    if (t != null) save(prefs.copyWith(timeOfDay: t));
+                  },
+                  child: Column(
+                    children: [
+                      for (final t in TimeOfDayChoice.values)
+                        RadioListTile<TimeOfDayChoice>(
+                          contentPadding: EdgeInsets.zero,
+                          minTileHeight: 56,
+                          value: t,
+                          title: Text(t.label),
+                        ),
+                    ],
                   ),
+                ),
                 section('Glasses and hearing'),
                 tick(
                   'I use glasses for reading',

@@ -170,8 +170,10 @@ class PersistedList<T> extends ChangeNotifier {
   }
 
   void removeWhere(bool Function(T) test) {
+    final before = _items.length;
     _items.removeWhere(test);
-    _changed();
+    // Nothing matched: nothing to save or tell listeners.
+    if (_items.length != before) _changed();
   }
 
   void _changed() {

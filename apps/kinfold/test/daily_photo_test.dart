@@ -586,6 +586,9 @@ void main() {
       await tester.enterText(find.byType(TextField), '   ');
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
+      expect(find.text('Please write a few words.'), findsOneWidget);
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
       expect(daily.photos.firstWhere((p) => p.id == 'p10').note, before);
 
       await tapIn(tester, 'Wednesday 10 June', 'Edit note');

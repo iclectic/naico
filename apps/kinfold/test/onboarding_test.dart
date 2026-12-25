@@ -7,6 +7,7 @@ import 'package:kinfold/app.dart';
 import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/story.dart';
+import 'package:kinfold/features/games/games_screen.dart';
 import 'package:kinfold/features/home/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -278,5 +279,45 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Adaeze');
     await tapVisible(tester, 'Save name');
     expect(profile.name, 'Adaeze');
+  });
+
+  testWidgets('Today\'s suggestions update when a photo is added', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final memories = MemoryRepository();
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: Profile(
+          name: 'Ada',
+          preferences: const Preferences(goals: {PractiseGoal.memory}),
+        ),
+        memories: memories,
+        stories: StoryRepository(),
+        progress: ProgressStore(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    bool suggested(String title) => find
+        .descendant(of: find.byType(GameCard), matching: find.text(title))
+        .evaluate()
+        .isNotEmpty;
+    await tester.scrollUntilVisible(
+      find.text('Today\'s exercises'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(suggested('Memory Lane'), isFalse);
+    memories.add(demoMemories.first);
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Memory Lane'),
+      300,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(suggested('Memory Lane'), isTrue);
   });
 }

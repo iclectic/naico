@@ -12,6 +12,7 @@ the app promises.
 | Phone backups | [backups.md](backups.md) | Allow backups, say so clearly (as now) |
 | Copy my data | [export.md](export.md) | Share a file instead of the clipboard |
 | Session lengths | [session-lengths.md](session-lengths.md) | Time them on a phone, then relabel or add exercises |
+| Photo-of-the-day card order | [daily-photo-order.md](daily-photo-order.md) | Keep one new-card place a day for them |
 | Glasses and hearing questions | [sight-and-hearing.md](sight-and-hearing.md) | Keep glasses; drop hearing until there is sound |
 
 The name, pricing, devices, licensed learning images and the human review

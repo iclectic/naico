@@ -26,8 +26,8 @@ dependencies).
 
 | Permission | When it is asked | Purpose text |
 |---|---|---|
-| Photos (iOS: photo library) | When the person chooses a photo | "Kinfold uses the photos you choose to make recall exercises. They stay on this device." |
-| Camera | When the person takes a photo | "Kinfold uses the camera when you photograph a family print or take a photo of the day. Photos stay on this device." |
+| Photos (iOS: photo library) | When the person chooses a photo | "Kinfold uses the photos you choose to make recall exercises. Kinfold does not upload them." |
+| Camera | When the person takes a photo | "Kinfold uses the camera when you photograph a family print or take a photo of the day. Kinfold does not upload your photos." |
 
 Android uses the system photo picker through `image_picker`, which needs no
 storage permission on current Android versions. Check this on a real device.

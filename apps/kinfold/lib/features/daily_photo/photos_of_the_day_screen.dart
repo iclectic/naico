@@ -236,6 +236,15 @@ class _NoteDialog extends StatefulWidget {
 
 class _NoteDialogState extends State<_NoteDialog> {
   late final _controller = TextEditingController(text: widget.initial);
+  String? _error;
+
+  void _save() {
+    if (_controller.text.trim().isEmpty) {
+      setState(() => _error = 'Please write a few words.');
+      return;
+    }
+    Navigator.of(context).pop(_controller.text);
+  }
 
   @override
   void dispose() {
@@ -250,7 +259,9 @@ class _NoteDialogState extends State<_NoteDialog> {
       controller: _controller,
       autofocus: true,
       maxLines: 3,
+      maxLength: 140,
       textCapitalization: TextCapitalization.sentences,
+      decoration: InputDecoration(labelText: 'Your note', errorText: _error),
     ),
     actions: [
       TextButton(
@@ -260,7 +271,7 @@ class _NoteDialogState extends State<_NoteDialog> {
       ),
       FilledButton(
         style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
-        onPressed: () => Navigator.of(context).pop(_controller.text),
+        onPressed: _save,
         child: const Text('Save'),
       ),
     ],
