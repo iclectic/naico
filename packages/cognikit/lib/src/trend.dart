@@ -13,7 +13,8 @@ enum TrendStatus {
   /// Recent scores are better than the baseline by at least the threshold.
   improving,
 
-  /// Recent scores are lower than the baseline by at least the threshold.
+  /// Recent scores are worse than the baseline by at least the threshold
+  /// (lower, or slower for timed scores where lower is better).
   declining,
 }
 
