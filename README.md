@@ -548,6 +548,9 @@ tool/check.sh                                     # all of the above, as CI does
 GitHub Actions runs all of these on every push and pull request, and also
 builds the web app in release mode.
 
+What a usability walkthrough found, and what changed, is in
+[docs/usability](docs/usability/2026-12-25-walkthrough.md).
+
 Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md): the rules on
 wording, health claims, accessibility, privacy and saved data.
 
