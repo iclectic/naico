@@ -363,6 +363,32 @@ void main() {
 
     await tapVisible(tester, 'Back to Today');
     expect(find.textContaining('Carry on'), findsNothing);
+    // Today says the session is done, and no longer pushes another.
+    expect(find.textContaining('Today\'s session is done.'), findsOneWidget);
+    expect(SessionProgress.finishedToday(store), SessionKind.short);
+    expect(
+      find.widgetWithText(FilledButton, 'Short session (about 12 minutes)'),
+      findsNothing,
+    );
     expect(tester.takeException(), isNull);
+  });
+
+  test('a session finished on another day is not today\'s', () {
+    final store = InMemoryStore();
+    SessionProgress(
+      kind: SessionKind.standard,
+      day: DateTime(2026, 3, 1),
+      nextIndex: SessionKind.standard.taskIds.length,
+    ).save(store);
+    expect(
+      SessionProgress.finishedToday(store, now: DateTime(2026, 3, 1, 20)),
+      SessionKind.standard,
+    );
+    expect(
+      SessionProgress.finishedToday(store, now: DateTime(2026, 3, 2, 8)),
+      isNull,
+    );
+    store.write(SessionProgress.storageKey, 'not json');
+    expect(SessionProgress.finishedToday(store), isNull);
   });
 }

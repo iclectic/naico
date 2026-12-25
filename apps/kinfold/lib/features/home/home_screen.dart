@@ -50,7 +50,8 @@ class HomeScreen extends StatelessWidget {
             Text(
               returning
                   ? 'Welcome back. Shall we start with a short one?'
-                  : 'This week: ${thisWeek.clamp(0, goal)} of $goal sessions.',
+                  : 'Days practised this week: '
+                        '${thisWeek.clamp(0, goal)} of $goal.',
               style: theme.textTheme.titleLarge,
             ),
             if (!returning && thisWeek >= goal)
@@ -130,6 +131,9 @@ class _SessionCardState extends State<SessionCard> {
     final theme = Theme.of(context);
     final scope = AppScope.of(context);
     final unfinished = SessionProgress.unfinishedToday(scope.store);
+    final finished = unfinished == null
+        ? SessionProgress.finishedToday(scope.store)
+        : null;
     Widget button(
       String label,
       VoidCallback onPressed, {
@@ -156,11 +160,30 @@ class _SessionCardState extends State<SessionCard> {
           children: [
             Heading('Today\'s session', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text(
-              'Speed first, then recall, then a challenge. You can stop '
-              'between exercises.',
-              style: theme.textTheme.bodyLarge,
-            ),
+            if (finished != null)
+              Row(
+                children: [
+                  Icon(
+                    Icons.check_circle_rounded,
+                    color: theme.colorScheme.primary,
+                    size: 32,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Today\'s session is done. Well done. You can do '
+                      'another if you like.',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                ],
+              )
+            else
+              Text(
+                'Speed first, then recall, then a challenge. You can stop '
+                'between exercises.',
+                style: theme.textTheme.bodyLarge,
+              ),
             if (unfinished != null)
               button(
                 'Carry on: ${unfinished.nextIndex} of '
@@ -172,7 +195,10 @@ class _SessionCardState extends State<SessionCard> {
               button(
                 '${kind.title} (about ${kind.minutes} minutes)',
                 () => _open(kind),
-                main: unfinished == null && kind == SessionKind.short,
+                main:
+                    unfinished == null &&
+                    finished == null &&
+                    kind == SessionKind.short,
               ),
           ],
         ),

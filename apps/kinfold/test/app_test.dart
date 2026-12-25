@@ -240,7 +240,7 @@ void main() {
 
   testWidgets('weekly goal replaces the daily streak', (tester) async {
     await pumpApp(tester);
-    expect(find.text('This week: 0 of 3 sessions.'), findsOneWidget);
+    expect(find.text('Days practised this week: 0 of 3.'), findsOneWidget);
     expect(find.textContaining('in a row'), findsNothing);
   });
 }

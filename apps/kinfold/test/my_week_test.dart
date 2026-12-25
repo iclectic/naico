@@ -136,7 +136,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(habits.thisWeek(), hasLength(3));
-    expect(find.text('This week: 0 of 3 done.'), findsOneWidget);
+    expect(find.text('Habits done this week: 0 of 3.'), findsOneWidget);
     await tester.tap(find.text('I did this').first);
     await tester.pumpAndSettle();
     expect(habits.thisWeek().first.timesDone, 1);
@@ -174,7 +174,7 @@ void main() {
     await tester.tap(find.text('Use last week\'s plan'));
     await tester.pumpAndSettle();
     expect(habits.thisWeek().map((h) => h.timesDone), [0, 0, 0]);
-    expect(find.text('This week: 0 of 3 done.'), findsOneWidget);
+    expect(find.text('Habits done this week: 0 of 3.'), findsOneWidget);
   });
 
   testWidgets('Delete everything clears all data and returns to welcome', (

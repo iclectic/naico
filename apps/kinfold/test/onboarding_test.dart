@@ -119,7 +119,7 @@ void main() {
     expect(profile.preferences.days, {1, 3, 5, 6});
     expect(profile.preferences.timeOfDay, TimeOfDayChoice.evening);
     expect(profile.preferences.readingGlasses, isTrue);
-    expect(find.text('This week: 0 of 4 sessions.'), findsOneWidget);
+    expect(find.text('Days practised this week: 0 of 4.'), findsOneWidget);
   });
 
   testWidgets('Back returns to the previous step, keeping choices', (

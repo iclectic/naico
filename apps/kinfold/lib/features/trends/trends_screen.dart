@@ -147,7 +147,7 @@ class _HabitsCard extends StatelessWidget {
             Text(
               week.isEmpty
                   ? 'No plan for this week yet. Choose one in My week.'
-                  : 'This week: $done of ${week.length} done.',
+                  : 'Habits done this week: $done of ${week.length}.',
               style: theme.textTheme.bodyLarge,
             ),
             if (last.isNotEmpty)

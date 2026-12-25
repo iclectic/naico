@@ -68,6 +68,24 @@ class SessionProgress {
 
   static DateTime dayOf(DateTime d) => DateTime(d.year, d.month, d.day);
 
+  /// The session finished today, or null when none has been.
+  static SessionKind? finishedToday(KeyValueStore store, {DateTime? now}) {
+    final raw = store.read(storageKey);
+    if (raw == null) return null;
+    try {
+      final json = jsonDecode(raw) as Map<String, Object?>;
+      final progress = SessionProgress(
+        kind: SessionKind.values.byName(json['kind']! as String),
+        day: DateTime.parse(json['day']! as String),
+        nextIndex: json['nextIndex']! as int,
+      );
+      final today = dayOf(now ?? DateTime.now());
+      return progress.day == today && progress.finished ? progress.kind : null;
+    } on Object {
+      return null;
+    }
+  }
+
   /// Today's unfinished session, or null.
   static SessionProgress? unfinishedToday(
     KeyValueStore store, {

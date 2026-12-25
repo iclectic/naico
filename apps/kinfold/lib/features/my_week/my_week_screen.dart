@@ -52,7 +52,7 @@ class _WeekPlan extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       children: [
         Heading(
-          'This week: $done of ${week.length} done.',
+          'Habits done this week: $done of ${week.length}.',
           style: theme.textTheme.headlineSmall,
         ),
         const SizedBox(height: 4),
