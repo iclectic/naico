@@ -337,6 +337,19 @@ void main() {
       expect(copy.condition, 'target');
     });
 
+    test('Trial keeps the answer when the time is impossible', () {
+      // jsonDecode reads 1e400 as infinity.
+      for (final rt in [double.infinity, double.nan, -5, 1e300]) {
+        final t = Trial.fromJson({'correct': true, 'rtMs': rt});
+        expect(t.correct, isTrue, reason: '$rt');
+        expect(t.reactionTime, isNull, reason: '$rt');
+      }
+      expect(
+        Trial.fromJson({'correct': true, 'rtMs': 0}).reactionTime,
+        Duration.zero,
+      );
+    });
+
     test('Trial rejects missing or wrongly typed fields', () {
       expect(() => Trial.fromJson({}), throwsA(isA<TypeError>()));
       expect(
