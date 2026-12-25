@@ -30,3 +30,7 @@ jobs:
         working-directory: packages/cognikit
       - run: flutter test
         working-directory: apps/kinfold
+      # Compiles the app in release mode, including web-only and
+      # release-only code paths that the tests do not reach.
+      - run: flutter build web --release --no-web-resources-cdn
+        working-directory: apps/kinfold
