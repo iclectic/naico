@@ -1,0 +1,209 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../app_scope.dart';
+import '../../data/daily_photo.dart';
+import '../../data/photo_store.dart';
+import '../../data/recall_store.dart';
+import '../../widgets/memory_photo.dart';
+import 'daily_photo_screen.dart';
+
+/// Every photo of the day taken so far, newest first, with the day and the
+/// note. Each can be rested, used again or deleted.
+class PhotosOfTheDayScreen extends StatelessWidget {
+  const PhotosOfTheDayScreen({super.key, this.photos, this.clock});
+
+  /// Where photos are kept. Defaults to [PhotoStore.shared].
+  final PhotoStore? photos;
+
+  /// The current time. Defaults to [DateTime.now]; tests pass a fixed day.
+  final DateTime Function()? clock;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final daily = AppScope.of(context).dailyPhotos;
+    return Scaffold(
+      appBar: AppBar(title: const Text('Photos of the day')),
+      body: SafeArea(
+        child: ListenableBuilder(
+          listenable: daily,
+          builder: (context, _) {
+            final newestFirst = daily.photos.reversed.toList();
+            return ListView(
+              padding: const EdgeInsets.all(16),
+              children: [
+                if (newestFirst.isEmpty)
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'No photos of the day yet',
+                            style: theme.textTheme.titleLarge,
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Take one from Today: a photo of something you '
+                            'notice, and a few words about it. It will be '
+                            'kept here.',
+                            style: theme.textTheme.bodyLarge,
+                          ),
+                        ],
+                      ),
+                    ),
+                  )
+                else ...[
+                  Text(
+                    'A few days after each photo, Kinfold asks what it was. '
+                    'Rest a photo to leave it out.',
+                    style: theme.textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 16),
+                  for (final p in newestFirst)
+                    _DailyPhotoTile(
+                      key: ValueKey(p.id),
+                      photo: p,
+                      photos: photos,
+                      clock: clock,
+                    ),
+                ],
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+}
+
+class _DailyPhotoTile extends StatelessWidget {
+  const _DailyPhotoTile({
+    super.key,
+    required this.photo,
+    required this.photos,
+    required this.clock,
+  });
+
+  final DailyPhoto photo;
+  final PhotoStore? photos;
+  final DateTime Function()? clock;
+
+  static const _button = Size(48, 48);
+
+  void _setResting(BuildContext context, bool resting) {
+    final scope = AppScope.of(context);
+    scope.dailyPhotos.setResting(photo.id, resting: resting);
+    if (resting) {
+      scope.recall.removeSource(RecallCardSource.daily, photo.id);
+    } else {
+      // Its card comes back, starting afresh.
+      scope.recall.sync(
+        scope.memories.memories,
+        scope.stories.stories,
+        dailyPhotos: scope.dailyPhotos.photos,
+        now: (clock ?? DateTime.now)(),
+      );
+    }
+  }
+
+  Future<void> _confirmDelete(BuildContext context) async {
+    final scope = AppScope.of(context);
+    final delete = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete this photo?'),
+        content: Text(
+          'The photo from ${dayLabel(photo.takenOn)} and your note will be '
+          'removed from this device.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Keep it'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (!(delete ?? false)) return;
+    scope.dailyPhotos.remove(photo.id);
+    scope.recall.removeSource(RecallCardSource.daily, photo.id);
+    await (photos ?? PhotoStore.shared).delete(photo.imagePath);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final day = dayLabel(photo.takenOn);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Padding(
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            MemoryPhoto.daily(
+              imagePath: photo.imagePath,
+              height: 160,
+              label: 'Your photo of the day from $day',
+            ),
+            const SizedBox(height: 12),
+            Text(day, style: theme.textTheme.titleLarge),
+            const SizedBox(height: 4),
+            Text(photo.note, style: theme.textTheme.bodyLarge),
+            if (photo.resting)
+              Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Row(
+                  children: [
+                    Icon(
+                      Icons.bedtime_outlined,
+                      color: theme.colorScheme.secondary,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Resting',
+                        style: theme.textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            const SizedBox(height: 8),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                if (photo.resting)
+                  OutlinedButton(
+                    style: OutlinedButton.styleFrom(minimumSize: _button),
+                    onPressed: () => _setResting(context, false),
+                    child: const Text('Use again'),
+                  )
+                else
+                  OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(minimumSize: _button),
+                    onPressed: () => _setResting(context, true),
+                    icon: const Icon(Icons.bedtime_outlined),
+                    label: const Text('Rest this photo'),
+                  ),
+                TextButton.icon(
+                  style: TextButton.styleFrom(minimumSize: _button),
+                  onPressed: () => _confirmDelete(context),
+                  icon: const Icon(Icons.delete_outline_rounded),
+                  label: const Text('Delete'),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

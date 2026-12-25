@@ -5,7 +5,9 @@ import '../../data/demo_data.dart';
 import '../../data/family_memory.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/memory_photo.dart';
+import '../daily_photo/photos_of_the_day_screen.dart';
 import 'add_memory_screen.dart';
+import 'your_stories_screen.dart';
 
 /// The family's shared memories, and the way to add more.
 class FamilyScreen extends StatelessWidget {
@@ -37,6 +39,19 @@ class FamilyScreen extends StatelessWidget {
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
+            _LinkCard(
+              icon: Icons.photo_camera_rounded,
+              title: 'Photos of the day',
+              subtitle: 'See, rest or delete the photos you have taken.',
+              builder: (_) => PhotosOfTheDayScreen(photos: photos),
+            ),
+            _LinkCard(
+              icon: Icons.auto_stories_rounded,
+              title: 'Your stories',
+              subtitle: 'Read the stories you have told.',
+              builder: (_) => const YourStoriesScreen(),
+            ),
+            const SizedBox(height: 8),
             if (repo.memories.isEmpty)
               Card(
                 child: Padding(
@@ -172,6 +187,41 @@ class _RestingRow extends StatelessWidget {
             child: const Text('Use again'),
           ),
         ],
+      ),
+    );
+  }
+}
+
+/// A card that opens another page from the Family screen.
+class _LinkCard extends StatelessWidget {
+  const _LinkCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.builder,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        minTileHeight: 72,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Icon(icon, size: 32),
+        title: Text(title, style: theme.textTheme.titleLarge),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: builder)),
       ),
     );
   }

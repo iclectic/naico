@@ -406,6 +406,46 @@ void main() {
       expect(find.text('Nothing to review today.'), findsOneWidget);
     });
 
+    testWidgets('a skipped story can be used in recall cards again', (
+      tester,
+    ) async {
+      memories = MemoryRepository(store: store);
+      stories = StoryRepository(
+        store: store,
+        initial: [_story('s1').withSkipped(true)],
+      );
+      await pump(tester, const FamilyScreen());
+      await tapText(tester, 'Your stories');
+
+      // The skipped story is still there to read, in full.
+      expect(find.text('Lunch with Grace'), findsOneWidget);
+      expect(
+        find.text('We had soup and talked about the garden.'),
+        findsOneWidget,
+      );
+      expect(find.text('Told on Monday 1 June'), findsOneWidget);
+      expect(find.text('Not in recall cards'), findsOneWidget);
+      expect(recall.cards, isEmpty);
+
+      await tapText(tester, 'Use in recall cards again');
+      expect(stories.stories.single.skipped, isFalse);
+      expect(recall.cards.map((c) => c.cardId), ['story:s1:what']);
+      expect(find.text('Not in recall cards'), findsNothing);
+      expect(find.text('Use in recall cards again'), findsNothing);
+      expect(find.text('Lunch with Grace'), findsOneWidget);
+      await stories.saved;
+      expect(StoryRepository(store: store).stories.single.skipped, isFalse);
+    });
+
+    testWidgets('Your stories shows a calm message when there are none', (
+      tester,
+    ) async {
+      stories = StoryRepository();
+      await pump(tester, const FamilyScreen());
+      await tapText(tester, 'Your stories');
+      expect(find.text('No stories yet'), findsOneWidget);
+    });
+
     test('Story.skipped defaults to false and round-trips', () {
       final json = _story('s1').toJson()..remove('skipped');
       expect(Story.fromJson(json).skipped, isFalse);
