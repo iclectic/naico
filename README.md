@@ -191,7 +191,7 @@ to try.
 
 <table>
 <tr>
-<td width="50%" align="center"><img src="docs/screenshots/14-settings.jpg" width="220" alt="Settings: text size and reduce motion"></td>
+<td width="50%" align="center"><img src="docs/screenshots/14-settings.jpg" width="220" alt="Settings: text size, reduce motion, Your plan and About Kinfold"></td>
 <td width="50%" valign="top">
 <br>
 The first time you open Kinfold, a few short steps ask your name, the text
