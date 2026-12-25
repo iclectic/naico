@@ -9,7 +9,7 @@ import 'trial_interruption.dart';
 
 /// Simple reaction time: tap anywhere as soon as the circle appears.
 ///
-/// Measures processing speed. The whole screen is the tap target, so it works
+/// Practice for reaction speed. The whole screen is the tap target, so it works
 /// for people with limited dexterity.
 class ReactionTimeTask extends StatefulWidget {
   /// Creates the task. [trialCount] must be at least 1.

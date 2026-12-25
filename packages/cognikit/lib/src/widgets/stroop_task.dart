@@ -10,8 +10,8 @@ import 'trial_interruption.dart';
 
 /// Stroop colour-word task: tap the colour of the ink, not the word.
 ///
-/// Measures executive function, specifically the ability to set aside an
-/// automatic response (reading).
+/// Practice for setting aside an automatic response (reading the word)
+/// to answer something else (its ink colour).
 class StroopTask extends StatefulWidget {
   /// Creates the task. [trialCount] must be at least 1.
   const StroopTask({

@@ -10,7 +10,7 @@ import 'trial_interruption.dart';
 
 /// N-back: tap "Same" when the letter matches the one [n] steps earlier.
 ///
-/// Measures working memory. The default 1-back suits older adults; raise [n]
+/// Practice for holding things in mind (working memory). The default 1-back suits older adults; raise [n]
 /// for a harder version.
 class NBackTask extends StatefulWidget {
   /// Creates the task. [n] must be at least 1 and [length] greater than
