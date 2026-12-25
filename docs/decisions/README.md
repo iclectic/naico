@@ -10,6 +10,7 @@ recommendation. Each note starts with what was done.
 | Decision | Note | What was done |
 |---|---|---|
 | Visual exercises with a screen reader | [colour-words-screen-readers.md](colour-words-screen-readers.md) | Colour Words, Quick Look and Quick Reactions are hidden while one is on, and left out of sessions |
+| Photo-of-the-day card order | [daily-photo-order.md](daily-photo-order.md) | One new-card place a day is kept for a photo of the day |
 
 ## Waiting for the owner
 
@@ -24,7 +25,6 @@ the app promises.
 | Phone backups | [backups.md](backups.md) | Allow backups, say so clearly (as now) |
 | Copy my data | [export.md](export.md) | Share a file instead of the clipboard |
 | Session lengths | [session-lengths.md](session-lengths.md) | Time them on a phone, then relabel or add exercises |
-| Photo-of-the-day card order | [daily-photo-order.md](daily-photo-order.md) | Keep one new-card place a day for them |
 | Boosters after the first weeks | [boosters.md](boosters.md) | Set the numbers, then a lighter rhythm on Today |
 | Memory Lane and Story Recall beside recall cards | [quizzes-and-cards.md](quizzes-and-cards.md) | Keep them, but not in sessions |
 | App icon | [app-icon.md](app-icon.md) | A designer's icon once the name is final |

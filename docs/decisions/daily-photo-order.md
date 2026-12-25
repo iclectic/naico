@@ -1,5 +1,12 @@
 # When photo-of-the-day cards come up
 
+**Decided (25 December 2026):** option 2. Each day, one of the five
+new-card places goes to the oldest photo of the day not yet asked about,
+unless one has already been seen for the first time that day; the other
+places follow the usual order. Changed in
+`apps/kinfold/lib/data/recall_store.dart` (`RecallStore.today`), with a
+test in `apps/kinfold/test/recall_cards_test.dart`.
+
 **Question:** should a photo of the day jump ahead of other new recall
 cards?
 

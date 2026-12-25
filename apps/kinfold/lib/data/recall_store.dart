@@ -265,11 +265,24 @@ class RecallStore extends PersistedList<CardState> {
 
   /// Today's cards: due reviews first, then a few new ones. New word cards
   /// come after every other kind of new card.
+  ///
+  /// One of the day's new-card places is kept for a photo of the day, so it
+  /// comes up soon after the photo-of-the-day screen says it will, even
+  /// when many family photos and stories were added first. Once a photo of
+  /// the day has been seen for the first time today, the rest wait their
+  /// turn (see docs/decisions/daily-photo-order.md).
   List<CardState> today(DateTime now) {
-    bool isWord(CardState c) =>
-        RecallCardRef.parse(c.cardId)?.source == RecallCardSource.word;
+    RecallCardSource? source(CardState c) =>
+        RecallCardRef.parse(c.cardId)?.source;
+    bool isWord(CardState c) => source(c) == RecallCardSource.word;
+    bool isDaily(CardState c) => source(c) == RecallCardSource.daily;
+    final day = ReviewSchedule.dayOf(now);
+    final dailyFirst = items.any((c) => isDaily(c) && c.firstSeen == day)
+        ? null
+        : items.where((c) => isDaily(c) && c.isNew).firstOrNull;
     return schedule.pickToday([
-      ...items.where((c) => !isWord(c)),
+      ?dailyFirst,
+      ...items.where((c) => !isWord(c) && !identical(c, dailyFirst)),
       ...items.where(isWord),
     ], now);
   }
