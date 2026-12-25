@@ -258,4 +258,46 @@ void main() {
     await tester.tap(find.text('Continue'));
     expect(skipped, 1);
   });
+
+  testWidgets('the hidden developer view shows stage, display time and '
+      'frames, and is off unless asked for', (tester) async {
+    Future<void> pumpGame({required bool debug}) => tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: QuickLookGame(
+            key: ValueKey(debug),
+            store: InMemoryStore(),
+            onComplete: (_) {},
+            showDebug: debug,
+          ),
+        ),
+      ),
+    );
+    // Off in ordinary builds: only --dart-define=KINFOLD_DEV=true turns it
+    // on.
+    await pumpGame(debug: false);
+    expect(find.textContaining('Developer'), findsNothing);
+    expect(find.textContaining(' frames (measured '), findsNothing);
+
+    await pumpGame(debug: true);
+    expect(find.text('Developer: waiting for the first trial'), findsOneWidget);
+    await tester.ensureVisible(find.text('Start'));
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    const frame = Duration(microseconds: 16667);
+    final focus = find.byKey(const ValueKey('speed-focus'));
+    final details = find.textContaining(
+      RegExp(
+        r'^stage 1, [\d.]+ ms = \d+ '
+        r'frames \(measured \d+',
+      ),
+    );
+    for (var i = 0; i < 200 && details.evaluate().isEmpty; i++) {
+      if (focus.evaluate().isNotEmpty) {
+        await tester.tap(focus, warnIfMissed: false);
+      }
+      await tester.pump(frame);
+    }
+    expect(details, findsOneWidget);
+  });
 }

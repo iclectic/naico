@@ -125,4 +125,62 @@ void main() {
     expect(find.textContaining(' ms'), findsNothing);
     expect(find.textContaining('Lower is better'), findsNothing);
   });
+
+  group('results going down get the same calm words, and nothing else', () {
+    Future<String> cardFor(WidgetTester tester, List<int> ms) async {
+      final progress = ProgressStore(
+        initial: [
+          for (final (i, time) in ms.indexed)
+            TaskSession(
+              taskId: ReactionTimeTask.taskId,
+              domain: CognitiveDomain.processingSpeed,
+              startedAt: DateTime(2026, 12, i + 1),
+              trials: [
+                Trial(
+                  correct: true,
+                  reactionTime: Duration(milliseconds: time),
+                ),
+              ],
+            ),
+        ],
+      );
+      await pumpApp(tester, progress: progress);
+      await tester.tap(find.text('Progress'));
+      await tester.pumpAndSettle();
+      final heading = find.text('Quick Reactions');
+      await tester.scrollUntilVisible(
+        heading,
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      return tester
+          .widgetList<Text>(
+            find.descendant(
+              of: find.ancestor(of: heading, matching: find.byType(Card)),
+              matching: find.byType(Text),
+            ),
+          )
+          .map((t) => t.data ?? '')
+          .join(' ');
+    }
+
+    const calm =
+        'Scores go up and down with sleep, stress, screen size and time of '
+        'day.';
+
+    testWidgets('slower than at the start', (tester) async {
+      final card = await cardFor(tester, [700, 720, 690, 1100, 1150, 1200]);
+      expect(card, contains(calm));
+      expect(card, isNot(contains('improving')));
+      for (final word in ['worse', 'decline', 'doctor', 'GP', 'memory']) {
+        expect(card, isNot(contains(word)), reason: word);
+      }
+    });
+
+    testWidgets('quicker than at the start', (tester) async {
+      final card = await cardFor(tester, [1200, 1150, 1100, 700, 720, 690]);
+      expect(card, contains('This shows you are improving at this exercise.'));
+      expect(card, isNot(contains(calm)));
+    });
+  });
 }
