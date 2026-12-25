@@ -11,11 +11,20 @@
   calendar-day arithmetic.
 * `TrialInterruption`: timed tasks pause when the app leaves the
   foreground, and the switching challenge also when it is briefly inactive.
+  `holdTrials` and `releaseTrials` pause them while the app asks a
+  question over the task, such as "Stop this exercise?".
+* `plainSeconds`: durations in plain words ("about 1.5 seconds") for
+  results people read; stored data stays in milliseconds.
+* Quick Reactions says "Too soon. Wait for the circle." after an early
+  tap, and Remember the Letter counts down the letters left.
+* Screen readers: `screenReaderOn`, double response windows and longer
+  feedback when one is on, with trials marked by `screenReaderTrialKey`.
 * Accessibility: Stroop inks at 7:1, large-text layouts up to 200%,
   `reduceMotion`, screen-reader headings and live regions, and shape
   colours for dark backgrounds (`ShapeFigureIcon.coloursFor`).
 * `Trial.data` for task-specific details.
-* Documentation for every public member outside the widgets.
+* Documentation for every public member, checked by the
+  `public_member_api_docs` lint.
 
 ## 0.1.0
 
