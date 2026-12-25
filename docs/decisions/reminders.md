@@ -69,15 +69,25 @@ wording. Built as follows:
   read when Kinfold starts, whenever reminders are scheduled, and when
   Kinfold comes back to the front; if it changed (such as after
   travelling), every reminder is scheduled again in the new zone. If the
-  zone cannot be found, reminders use the phone clock's present offset
-  from UTC (logged), so they still come at the chosen time until the
-  clocks next change.
-- **Web.** Not offered: a short explanation replaces the switch. The web
-  build leaves out the plugin's code and time-zone data. One file,
-  `flutter_local_notifications_web`'s `notifications_service_worker.js`,
-  is still copied into the build as a package asset; nothing loads or
-  registers it, and the Content Security Policy would not let another
-  site use it.
+  zone cannot be found (logged), reminders use the phone clock's current
+  difference from UTC rather than UTC itself, so they still come at the
+  chosen clock time. That difference has no summer time of its own: when
+  the clocks change, reminders are scheduled again the next time Kinfold
+  starts or comes back to the front.
+- **Web.** Not offered: a short explanation replaces the switch. The
+  web build never uses the plugin: Kinfold's scheduler and the time zone
+  data are left out of it (`platform_reminder_scheduler.dart` picks a
+  scheduler that does nothing). The plugins' own web parts still come
+  along, because Flutter includes every plugin's web implementation and
+  assets: `flutter_local_notifications_web` and `flutter_timezone` are
+  registered at start (which only sets up their Dart side), and
+  `flutter_local_notifications_web`'s
+  `assets/packages/flutter_local_notifications_web/web/notifications_service_worker.js`
+  is copied into the build. Nothing registers that service worker (only
+  the plugin's `initialize` would, and Kinfold never calls it on the
+  web), so it is an unused file. Leaving it out would need a stand-in
+  package or deleting it after the build, behind Flutter's back; neither
+  is worth it for one unused file.
 - **Delete everything** and turning the reminder off cancel every
   scheduled reminder.
 - **Dependencies:** `flutter_local_notifications` (23.2.0), `timezone`
