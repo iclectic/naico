@@ -110,8 +110,9 @@ Future<AppSettings> pumpApp(
   ProgressStore? progress,
   StoryRepository? stories,
   DailyPhotoStore? dailyPhotos,
+  Size size = phone,
 }) async {
-  tester.view.physicalSize = phone * 3;
+  tester.view.physicalSize = size * 3;
   tester.view.devicePixelRatio = 3;
   addTearDown(tester.view.reset);
   final settings = AppSettings(textScale: textScale);
@@ -366,6 +367,23 @@ void main() {
       });
     }
 
+    for (final tab in tabs) {
+      testWidgets('$tab fits a small phone at 200% text', (tester) async {
+        await pumpApp(tester, textScale: 2, size: const Size(320, 568));
+        await openTab(tester, tab);
+        expect(tester.takeException(), isNull, reason: tab);
+        await scrollThrough(tester, where: tab);
+      });
+    }
+
+    testWidgets('Settings fits a small phone at 200% text', (tester) async {
+      await pumpApp(tester, textScale: 2, size: const Size(320, 568));
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      await scrollThrough(tester, where: 'Settings');
+    });
+
     testWidgets('Settings screen meets the same rules', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester);
@@ -417,6 +435,16 @@ void main() {
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         expectNoSmallText(tester, name);
         handle.dispose();
+      });
+
+      testWidgets('$name fits a small phone at 200% text', (tester) async {
+        // 320 x 568: the smallest phone screen still in common use.
+        await pumpApp(tester, textScale: 2, size: const Size(320, 568));
+        expect(tester.takeException(), isNull, reason: 'Today, $name');
+        await open(tester);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull, reason: name);
+        await scrollThrough(tester, where: name);
       });
 
       testWidgets('$name fits at 200% text', (tester) async {

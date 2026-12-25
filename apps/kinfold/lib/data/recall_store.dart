@@ -188,12 +188,20 @@ class RecallStore extends PersistedList<CardState> {
         (newWordNamed(word) != null &&
             !restedWords.contains(word) &&
             (learnWords || !c.isNew));
+    // A story's card is made the day after it is told, but a card that
+    // already exists is kept while its story does (for example after the
+    // phone's clock is put back), so its progress is not lost.
+    final keptStories = {
+      for (final st in stories)
+        if (!st.skipped && st.title.trim().isNotEmpty) st.id,
+    };
     bool keep(CardState c) {
       if (wantedSet.contains(c.cardId)) return true;
       final ref = RecallCardRef.parse(c.cardId);
       return switch (ref?.source) {
         RecallCardSource.daily => dailyPhotos == null,
         RecallCardSource.word => keepWord(c, ref!.sourceId),
+        RecallCardSource.story => keptStories.contains(ref!.sourceId),
         _ => false,
       };
     }

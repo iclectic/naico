@@ -9,6 +9,12 @@ abstract interface class ExerciseInProgress {
   /// True from the first question until the exercise is finished. False
   /// when there is nothing to ask.
   bool get inProgress;
+
+  /// Stops any answer clock while "Stop this exercise?" is asked.
+  void hold();
+
+  /// Starts it again after "Keep going".
+  void release();
 }
 
 /// Asks before the back arrow, or the phone's back gesture, leaves an
@@ -34,18 +40,20 @@ class ExerciseExitGuard extends StatelessWidget {
 
   /// Whether an exercise below [context] is under way, and the cognikit
   /// task to pause while asking, if it is one.
-  static (bool, TrialInterruption?) _running(BuildContext context) {
-    (bool, TrialInterruption?)? found;
+  static (bool, TrialInterruption?, ExerciseInProgress?) _running(
+    BuildContext context,
+  ) {
+    (bool, TrialInterruption?, ExerciseInProgress?)? found;
     void visit(Element element) {
       if (found != null) return;
       if (element is StatefulElement) {
         final state = element.state;
         if (state is TrialInterruption) {
-          found = (state.trialsRunning, state);
+          found = (state.trialsRunning, state, null);
           return;
         }
         if (state case final ExerciseInProgress exercise) {
-          found = (exercise.inProgress, null);
+          found = (exercise.inProgress, null, exercise);
           return;
         }
       }
@@ -53,7 +61,7 @@ class ExerciseExitGuard extends StatelessWidget {
     }
 
     context.visitChildElements(visit);
-    return found ?? (false, null);
+    return found ?? (false, null, null);
   }
 
   @override
@@ -64,7 +72,7 @@ class ExerciseExitGuard extends StatelessWidget {
     onPopInvokedWithResult: (didPop, result) async {
       if (didPop) return;
       final navigator = Navigator.of(context);
-      final (running, task) = _running(context);
+      final (running, task, exercise) = _running(context);
       if (!running) {
         navigator.pop(result);
         return;
@@ -72,6 +80,7 @@ class ExerciseExitGuard extends StatelessWidget {
       // Timed trials wait while the question is asked, as when the phone
       // rings, so none is counted as missed.
       task?.holdTrials();
+      exercise?.hold();
       final leave = await confirmDialog(
         context,
         title: title,
@@ -84,6 +93,7 @@ class ExerciseExitGuard extends StatelessWidget {
         navigator.pop(result);
       } else {
         task?.releaseTrials();
+        exercise?.release();
       }
     },
     child: child,

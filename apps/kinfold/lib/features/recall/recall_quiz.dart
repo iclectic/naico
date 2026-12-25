@@ -91,9 +91,25 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       _stopwatch.stop();
-    } else if (_chosen == null) {
+    } else if (_chosen == null && !_held) {
       _stopwatch.start();
     }
+  }
+
+  /// True while "Stop this exercise?" is asked: that time is not part of
+  /// the answer either.
+  var _held = false;
+
+  @override
+  void hold() {
+    _held = true;
+    _stopwatch.stop();
+  }
+
+  @override
+  void release() {
+    _held = false;
+    if (_chosen == null) _stopwatch.start();
   }
 
   List<RecallQuestion<T>> get _questions => widget.questions;

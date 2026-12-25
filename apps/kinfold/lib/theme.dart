@@ -110,7 +110,8 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
         shape: wrapSafeShape,
-        padding: wrapSafePadding,
+        // Text buttons sit in tight places, such as the bar at the top.
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
         minimumSize: const Size(48, 48),
         textStyle: textTheme.labelLarge,
         disabledForegroundColor: disabledText,

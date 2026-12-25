@@ -14,6 +14,7 @@ import 'package:kinfold/data/recall_store.dart';
 import 'package:kinfold/data/photo_store.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/my_week/my_week_screen.dart';
 import 'package:kinfold/features/your_data/your_data_screen.dart';
@@ -141,6 +142,36 @@ void main() {
     await tester.pumpAndSettle();
     expect(habits.thisWeek().first.timesDone, 1);
     expect(find.text('1 of 3 times.'), findsOneWidget);
+  });
+
+  testWidgets('on a small phone at 200% text, the list still has room', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(640, 1136);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: Profile(name: 'Ngozi'),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+        progress: ProgressStore(),
+        settings: AppSettings(textScale: 2),
+      ),
+    );
+    await tester.tap(find.widgetWithText(NavigationDestination, 'My week'));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+    // A habit can be seen and ticked, and the count and Save follow it.
+    final first = find.text(habitSuggestions.first.text);
+    await tester.scrollUntilVisible(first, 200, scrollable: scrollable());
+    await tester.ensureVisible(first);
+    await tester.pumpAndSettle();
+    await tester.tap(first);
+    await tester.pump();
+    final count = find.text('Chosen: 1 of 3 to 5.');
+    await tester.scrollUntilVisible(count, 300, scrollable: scrollable());
+    expect(count, findsOneWidget);
   });
 
   testWidgets('no more than five can be chosen', (tester) async {

@@ -32,6 +32,10 @@ class SessionScreen extends StatefulWidget {
 }
 
 class _SessionScreenState extends State<SessionScreen> {
+  /// The day the session began. A session that runs past midnight belongs
+  /// to that day, so the next day starts fresh rather than "done".
+  final _day = SessionProgress.dayOf(DateTime.now());
+
   late int _index = widget.startAt;
 
   /// True while showing the pause between two exercises.
@@ -47,7 +51,7 @@ class _SessionScreenState extends State<SessionScreen> {
     final next = _index + 1;
     SessionProgress(
       kind: widget.kind,
-      day: SessionProgress.dayOf(DateTime.now()),
+      day: _day,
       nextIndex: next,
     ).save(scope.store);
     setState(() {

@@ -53,6 +53,22 @@ void main() {
     expect(ids.where((id) => id.contains('m2')), hasLength(2));
   });
 
+  test('a story card already started is kept if the clock goes back', () {
+    final story = _story('s1');
+    final recall = RecallStore();
+    final nextDay = DateTime(2026, 6, 2, 9);
+    recall.sync(const [], [story], now: nextDay);
+    final id = recall.cards.single.cardId;
+    recall.rate(id, RecallRating.gotIt, nextDay);
+    // The phone's date is corrected back to the day the story was told.
+    recall.sync(const [], [story], now: DateTime(2026, 6, 1, 22));
+    expect(recall.cards.single.cardId, id);
+    expect(recall.cards.single.isNew, isFalse);
+    // A skipped story's card still goes.
+    recall.sync(const [], [story.withSkipped(true)], now: DateTime(2026, 6, 3));
+    expect(recall.cards, isEmpty);
+  });
+
   test('a story has a card from the day after it was told', () {
     final story = _story('s1');
     final ids = RecallStore.cardIdsFor(const [], [
