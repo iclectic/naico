@@ -460,6 +460,25 @@ void main() {
 
     testWidgets('icons grow with the text', (tester) async {
       await pumpApp(tester, textScale: 2);
+      // Button icons too, though buttons size them from their own style.
+      Finder iconIn(Finder button) =>
+          find.descendant(of: button, matching: find.byType(Icon));
+      final settingsButton = find.widgetWithText(TextButton, 'Settings');
+      expect(tester.getSize(iconIn(settingsButton)).width, 27);
+      await openTab(tester, 'Family');
+      expect(
+        tester
+            .getSize(
+              iconIn(
+                find.widgetWithText(FloatingActionButton, 'Add a family photo'),
+              ),
+            )
+            .width,
+        36,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      await openTab(tester, 'Today');
       await tester.tap(find.widgetWithText(TextButton, 'Settings'));
       await tester.pumpAndSettle();
       // The back arrow, from the theme's icon size.
@@ -468,6 +487,26 @@ void main() {
         matching: find.byType(Icon),
       );
       expect(tester.getSize(back).width, 36);
+      for (final label in ['Smaller text', 'Larger text']) {
+        expect(
+          tester
+              .getSize(iconIn(find.widgetWithText(OutlinedButton, label)))
+              .width,
+          27,
+          reason: label,
+        );
+      }
+    });
+
+    testWidgets('button icons keep Material\'s size at 100% text', (
+      tester,
+    ) async {
+      await pumpApp(tester);
+      final icon = find.descendant(
+        of: find.widgetWithText(TextButton, 'Settings'),
+        matching: find.byType(Icon),
+      );
+      expect(tester.getSize(icon).width, 18);
     });
 
     testWidgets('the bar at the top fits its words at 200% text', (
