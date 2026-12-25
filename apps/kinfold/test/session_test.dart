@@ -312,4 +312,57 @@ void main() {
     );
     expect(playedToday(progress, card), isTrue);
   });
+
+  testWidgets('finishing the last exercise ends the session and saves it', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final store = InMemoryStore();
+    final progress = ProgressStore();
+    SessionProgress(
+      kind: SessionKind.short,
+      day: SessionProgress.dayOf(DateTime.now()),
+      nextIndex: 2,
+    ).save(store);
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: Profile(name: 'Ngozi'),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+        progress: progress,
+        store: store,
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tapVisible(tester, 'Carry on: 2 of 3 done');
+    expect(find.text('3 of 3: Today\'s challenge'), findsOneWidget);
+
+    // Answer whatever today's challenge asks, with the first choice.
+    final finished = find.text('Done. That\'s today\'s session finished.');
+    for (var i = 0; i < 80 && finished.evaluate().isEmpty; i++) {
+      final buttons = find.descendant(
+        of: find.byType(Scaffold).last,
+        matching: find.byWidgetPredicate(
+          (w) => w is ButtonStyleButton && w.onPressed != null,
+        ),
+      );
+      if (buttons.evaluate().isNotEmpty) {
+        await tester.ensureVisible(buttons.first);
+        await tester.pump();
+        await tester.tap(buttons.first, warnIfMissed: false);
+      }
+      await tester.pump(const Duration(milliseconds: 700));
+    }
+    await tester.pumpAndSettle();
+    expect(finished, findsOneWidget);
+    expect(progress.sessions, hasLength(1));
+    expect(progress.sessions.single.taskId, startsWith('challenge_'));
+    expect(SessionProgress.unfinishedToday(store), isNull);
+
+    await tapVisible(tester, 'Back to Today');
+    expect(find.textContaining('Carry on'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
 }
