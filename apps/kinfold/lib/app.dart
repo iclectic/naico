@@ -18,6 +18,7 @@ import 'features/settings/settings_scope.dart';
 import 'features/settings/settings_screen.dart';
 import 'features/trends/trends_screen.dart';
 import 'theme.dart';
+import 'widgets/calm_scaffold_messenger.dart';
 
 /// Shows save problems wherever the person is in the app.
 final _messenger = GlobalKey<ScaffoldMessengerState>();
@@ -129,7 +130,6 @@ class KinfoldApp extends StatelessWidget {
             return SaveProblemNotice(
               messenger: _messenger,
               child: MaterialApp(
-                scaffoldMessengerKey: _messenger,
                 title: 'Kinfold',
                 // British English, so screen readers use British
                 // pronunciation. Material's built-in English strings cover
@@ -149,7 +149,15 @@ class KinfoldApp extends StatelessWidget {
                     ? Duration.zero
                     : kThemeAnimationDuration,
                 builder: (context, child) => ReadableWidth(
-                  child: ApplySettings(settings: settings, child: child!),
+                  child: ApplySettings(
+                    settings: settings,
+                    // Below the settings, so snack bars know whether to
+                    // reduce motion.
+                    child: CalmScaffoldMessenger(
+                      key: _messenger,
+                      child: child!,
+                    ),
+                  ),
                 ),
                 // Ask for the player's name once, then go straight to the app.
                 home: ListenableBuilder(
