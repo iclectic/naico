@@ -68,6 +68,12 @@ class ExerciseExitGuard extends StatelessWidget {
   Widget build(BuildContext context) => PopScope<Object?>(
     // Back is always handled here, so the question is asked only when
     // needed. Leaving by the exercise's own buttons is not affected.
+    //
+    // Trade-off: with canPop false, the iOS edge swipe (and Android's
+    // predictive back animation) is off on exercise pages, even on an
+    // intro; the back arrow and Android back button still work. Turning
+    // it on only when nothing is under way would need each task to say
+    // when its trials start and stop.
     canPop: false,
     onPopInvokedWithResult: (didPop, result) async {
       if (didPop) return;
