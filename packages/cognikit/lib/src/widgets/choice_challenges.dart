@@ -304,6 +304,7 @@ class _ChoiceChallengeState extends State<ChoiceChallenge>
               ),
               const SizedBox(height: 16),
               Semantics(
+                container: true,
                 header: true,
                 child: Text(q.prompt, style: theme.textTheme.headlineSmall),
               ),
@@ -332,6 +333,7 @@ class _ChoiceChallengeState extends State<ChoiceChallenge>
               if (answered) ...[
                 const SizedBox(height: 8),
                 Semantics(
+                  container: true,
                   liveRegion: true,
                   child: Text(
                     [

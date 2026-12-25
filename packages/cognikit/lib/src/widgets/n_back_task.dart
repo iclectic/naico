@@ -169,6 +169,7 @@ class _NBackTaskState extends State<NBackTask>
             child: Center(
               child: _visible && _index < _sequence.length
                   ? Semantics(
+                      container: true,
                       liveRegion: true,
                       child: Text(
                         NBackTask.letters[_sequence[_index]],

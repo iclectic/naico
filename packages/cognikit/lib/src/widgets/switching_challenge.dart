@@ -209,6 +209,7 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
                           fit: BoxFit.scaleDown,
                           child: Semantics(
                             label: '${s.number}. $heading',
+                            container: true,
                             liveRegion: true,
                             excludeSemantics: true,
                             child: Text(
@@ -258,6 +259,7 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
               // Announced once each time it changes; it is cleared before
               // the next number, which is announced on its own.
               child: Semantics(
+                container: true,
                 liveRegion: true,
                 child: Text(
                   _feedback,

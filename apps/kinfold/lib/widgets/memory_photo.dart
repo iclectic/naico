@@ -108,7 +108,10 @@ class MemoryPhoto extends StatelessWidget {
         _placeholder(scheme);
 
     return Semantics(
+      // Its own node, so the label is not run into the text around it.
+      container: true,
       image: true,
+
       label: semanticsLabel,
 
       // The picture, or the placeholder's icon, says nothing more.

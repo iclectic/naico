@@ -153,6 +153,7 @@ class _StroopTaskState extends State<StroopTask>
                           'The word ${stimulus.word.name} '
                           'in ${stimulus.ink.name} ink',
                       // Announced as each word appears.
+                      container: true,
                       liveRegion: true,
                       excludeSemantics: true,
 

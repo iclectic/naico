@@ -222,23 +222,28 @@ class RevealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: Card(
-        color: theme.colorScheme.secondaryContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(headline, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text(body, style: theme.textTheme.bodyLarge),
-              if (footer != null) ...[
+    // One node, announced as a whole when it appears.
+    return MergeSemantics(
+      child: Semantics(
+        liveRegion: true,
+        child: Card(
+          semanticContainer: false,
+          color: theme.colorScheme.secondaryContainer,
+
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(headline, style: theme.textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text(footer!, style: theme.textTheme.bodyMedium),
+                Text(body, style: theme.textTheme.bodyLarge),
+                if (footer != null) ...[
+                  const SizedBox(height: 8),
+                  Text(footer!, style: theme.textTheme.bodyMedium),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

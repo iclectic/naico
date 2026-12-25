@@ -409,7 +409,6 @@ void main() {
       expect(
         tester.widget<MemoryPhoto>(find.byType(MemoryPhoto)).semanticsLabel,
         'Your photo of the day from Wednesday 10 June',
-
       );
 
       await tapText(tester, 'Got it');

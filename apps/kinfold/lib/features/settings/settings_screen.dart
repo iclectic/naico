@@ -34,6 +34,7 @@ class SettingsScreen extends StatelessWidget {
             Heading('Text size', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Semantics(
+              container: true,
               liveRegion: true,
               child: Text(
                 percent == 100 ? 'Standard (100%)' : '$percent%',

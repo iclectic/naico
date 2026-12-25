@@ -11,8 +11,11 @@ class Heading extends StatelessWidget {
   final TextStyle? style;
   final TextAlign? textAlign;
 
+  // A node of its own: without it, the heading flag and the title would be
+  // merged into the card or list around it.
   @override
   Widget build(BuildContext context) => Semantics(
+    container: true,
     header: true,
     child: Text(text, style: style, textAlign: textAlign),
   );

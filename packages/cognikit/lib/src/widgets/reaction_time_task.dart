@@ -167,6 +167,7 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
               child: switch (_phase) {
                 _Phase.go => Semantics(
                   label: 'Tap now',
+                  container: true,
                   liveRegion: true,
                   child: Container(
                     width: 200,

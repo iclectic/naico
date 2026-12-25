@@ -30,6 +30,7 @@ class TaskIntro extends StatelessWidget {
                 Icon(icon, size: 72, color: theme.colorScheme.primary),
               const SizedBox(height: 16),
               Semantics(
+                container: true,
                 header: true,
                 child: Text(
                   title,

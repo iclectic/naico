@@ -296,6 +296,7 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
             ),
           if (_keepADay)
             Semantics(
+              container: true,
               liveRegion: true,
               child: body('Choose at least one day.'),
             ),
