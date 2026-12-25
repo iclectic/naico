@@ -1,5 +1,6 @@
 // The reminder as a person meets it: turning it on in Your plan, the
-// phone saying no, the web, and Today's offer of fewer days. With
+// phone saying no, the phone's settings blocking it later, the web, and
+// Today's offer of fewer days. With
 // accessibility checks at 200% text on a small phone and in both themes.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app.dart';
@@ -32,7 +33,9 @@ class _App {
 }
 
 /// Kinfold with a fake phone. [ignored] starts with reminders on every
-/// day for a month, with no exercise: three ignored in a row.
+/// day for a month, with no exercise: three ignored in a row. With
+/// [blocked], the phone's settings do not let Kinfold show notifications,
+/// and Kinfold has started (and checked).
 Future<_App> _pump(
   WidgetTester tester, {
   double textScale = 1,
@@ -40,6 +43,7 @@ Future<_App> _pump(
   bool supported = true,
   bool allow = true,
   bool ignored = false,
+  bool blocked = false,
   Set<int> days = const {1, 3, 5},
 }) async {
   tester.view.physicalSize = size * 3;
@@ -53,8 +57,14 @@ Future<_App> _pump(
   });
   final profile = Profile(store: store, name: 'Ngozi')
     ..preferences = Preferences(days: days, timeOfDay: TimeOfDayChoice.morning);
-  final fake = FakeReminderScheduler(allow: allow, isSupported: supported);
+  final fake = FakeReminderScheduler(
+    allow: allow,
+    isSupported: supported,
+    notificationsOn: !blocked,
+  );
   final reminders = Reminders(profile: profile, store: store, scheduler: fake);
+  // As at Kinfold's start.
+  await reminders.start();
   await tester.pumpWidget(
     KinfoldApp(
       profile: profile,
@@ -112,6 +122,24 @@ Future<void> _tapInDialog(WidgetTester tester, String label) async {
   await tester.tap(button);
   await tester.pumpAndSettle();
 }
+
+/// Kinfold is put away, then brought back to the front.
+Future<void> _putAwayAndBack(WidgetTester tester) async {
+  for (final state in [
+    AppLifecycleState.inactive,
+    AppLifecycleState.hidden,
+    AppLifecycleState.paused,
+    AppLifecycleState.hidden,
+    AppLifecycleState.inactive,
+    AppLifecycleState.resumed,
+  ]) {
+    tester.binding.handleAppLifecycleStateChanged(state);
+  }
+  await tester.pumpAndSettle();
+}
+
+/// Today's offer of fewer days, built or not yet scrolled to.
+final _offer = find.byType(QuieterRemindersCard, skipOffstage: false);
 
 SwitchListTile _toggle(WidgetTester tester) =>
     tester.widget<SwitchListTile>(find.widgetWithText(SwitchListTile, _switch));
@@ -192,6 +220,43 @@ void main() {
       expect(note.flagsCollection.isLiveRegion, isTrue);
     });
 
+    testWidgets('when the phone\'s settings block notifications, the '
+        'reminder stays on and a calm note, read out, says how to allow '
+        'them; it goes when they are allowed again', (tester) async {
+      final app = await _pump(tester, ignored: true, blocked: true);
+      expect(app.phone.allowedChecks, 1, reason: 'checked at start');
+      await _openYourPlan(tester);
+      await _show(tester, find.text(ReminderSetting.blocked));
+      expect(_toggle(tester).value, isTrue);
+      final note = tester.getSemantics(find.text(ReminderSetting.blocked));
+      expect(note.flagsCollection.isLiveRegion, isTrue);
+      // Building the page again does not ask the phone again.
+      final checks = app.phone.allowedChecks;
+      await tester.pumpAndSettle();
+      expect(app.phone.allowedChecks, checks);
+
+      app.phone.notificationsOn = true;
+      await _putAwayAndBack(tester);
+      expect(app.phone.allowedChecks, checks + 1);
+      expect(find.text(ReminderSetting.blocked), findsNothing);
+      expect(_toggle(tester).value, isTrue);
+      expect(app.phone.permissionRequests, 0);
+    });
+
+    testWidgets('blocked after being on: noticed when Kinfold comes back to '
+        'the front', (tester) async {
+      final app = await _pump(tester, ignored: true);
+      await _openYourPlan(tester);
+      expect(find.text(ReminderSetting.blocked), findsNothing);
+      app.phone.notificationsOn = false;
+      await _putAwayAndBack(tester);
+      await _show(tester, find.text(ReminderSetting.blocked));
+      // Turning the reminder off takes the note away.
+      await _tap(tester, find.text(_switch), up: true);
+      expect(_toggle(tester).value, isFalse);
+      expect(find.text(ReminderSetting.blocked), findsNothing);
+    });
+
     testWidgets('where reminders cannot work, such as the web, the switch '
         'is replaced by a short explanation', (tester) async {
       await _pump(tester, supported: false);
@@ -228,6 +293,28 @@ void main() {
         find.text('Reminders now come on Monday and Friday.'),
         findsOneWidget,
       );
+    });
+
+    testWidgets('no offer while the phone is not showing reminders; when '
+        'they are allowed again, counting starts afresh', (tester) async {
+      final app = await _pump(tester, ignored: true, blocked: true);
+      expect(app.reminders.isOn, isTrue);
+      expect(_offer, findsNothing);
+      app.phone.notificationsOn = true;
+      await _putAwayAndBack(tester);
+      expect(app.reminders.isBlocked, isFalse);
+      // The month before is not counted as ignored.
+      expect(_offer, findsNothing);
+    });
+
+    testWidgets('the offer goes when the phone stops showing reminders', (
+      tester,
+    ) async {
+      final app = await _pump(tester, ignored: true);
+      expect(_offer, findsOneWidget);
+      app.phone.notificationsOn = false;
+      await _putAwayAndBack(tester);
+      expect(_offer, findsNothing);
     });
 
     testWidgets('keeping the days hides the offer for weeks', (tester) async {
@@ -289,6 +376,42 @@ void main() {
         handle.dispose();
       });
     }
+
+    for (final brightness in Brightness.values) {
+      testWidgets('${brightness.name}: the note when the phone is not '
+          'showing reminders meets the guidelines', (tester) async {
+        tester.platformDispatcher.platformBrightnessTestValue = brightness;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final handle = tester.ensureSemantics();
+        await _pump(tester, ignored: true, blocked: true);
+        await _openYourPlan(tester);
+        await _show(tester, find.text(ReminderSetting.blocked));
+        await expectGuidelines(tester);
+        expectNoSmallText(tester, 'Your plan, reminder blocked');
+        handle.dispose();
+      });
+    }
+
+    testWidgets('at 200% text on a small phone, the note when the phone is '
+        'not showing reminders fits, and the switch can be reached', (
+      tester,
+    ) async {
+      final app = await _pump(
+        tester,
+        textScale: 2,
+        size: _small,
+        ignored: true,
+        blocked: true,
+      );
+      await _openYourPlan(tester);
+      await scrollThrough(tester, where: 'Your plan');
+      await _show(tester, find.text(ReminderSetting.blocked), up: true);
+      expect(tester.takeException(), isNull);
+      expectNoSmallText(tester, 'Your plan, reminder blocked');
+      await _tap(tester, find.text(_switch), up: true);
+      expect(tester.takeException(), isNull);
+      expect(app.reminders.isOn, isFalse);
+    });
 
     testWidgets('the web explanation meets the guidelines', (tester) async {
       final handle = tester.ensureSemantics();

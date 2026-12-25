@@ -203,7 +203,7 @@ class _HomeShellState extends State<HomeShell> {
   /// day (left open overnight), the tabs are built afresh, so ticks,
   /// suggestions and today's session belong to the new day.
   late String _day = _today();
-  late final _lifecycle = AppLifecycleListener(onResume: _checkDay);
+  late final _lifecycle = AppLifecycleListener(onResume: _resumed);
 
   static String _today() =>
       HomeShell.clock().toIso8601String().substring(0, 10);
@@ -211,6 +211,13 @@ class _HomeShellState extends State<HomeShell> {
   void _checkDay() {
     final today = _today();
     if (today != _day) setState(() => _day = today);
+  }
+
+  /// Kinfold is back in front. The person may have changed the phone's
+  /// notification settings meanwhile, so the reminder checks again.
+  void _resumed() {
+    _checkDay();
+    AppScope.of(context).reminders.checkAllowed();
   }
 
   @override
