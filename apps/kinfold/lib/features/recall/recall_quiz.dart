@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/heading.dart';
 import '../games/exercise_exit_guard.dart';
+import '../settings/settings_scope.dart';
 
 /// One multiple-choice recall question about a [source] item (a photo
 /// memory, a story, ...).
@@ -320,7 +321,7 @@ class _OptionButton extends StatelessWidget {
             Expanded(
               child: Text(label, style: Theme.of(context).textTheme.titleLarge),
             ),
-            if (icon != null) Icon(icon, size: 28),
+            if (icon != null) Icon(icon, size: scaledIconSize(context, 28)),
           ],
         ),
       ),

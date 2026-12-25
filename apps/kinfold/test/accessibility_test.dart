@@ -529,6 +529,14 @@ void main() {
           find.descendant(of: button, matching: find.byType(Icon));
       final settingsButton = find.widgetWithText(TextButton, 'Settings');
       expect(tester.getSize(iconIn(settingsButton)).width, 27);
+      // Icons given their own size grow in step: 36 becomes 54.
+      final mic = find.byIcon(Icons.mic_rounded);
+      await tester.scrollUntilVisible(
+        mic,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.getSize(mic).width, 54);
       await openTab(tester, 'Family');
       expect(
         tester
@@ -561,6 +569,78 @@ void main() {
         );
       }
     });
+
+    for (final (scale, size, icon) in [
+      (1.0, phone, 24.0),
+      (2.0, const Size(320, 568), 30.0),
+      // A phone on its side, with room for larger words.
+      (2.0, const Size(844, 390), 30.0),
+    ]) {
+      testWidgets('the tab bar at ${(scale * 100).round()}% text on '
+          '${size.width.round()} x ${size.height.round()}: icons of $icon, '
+          'and words that fit', (tester) async {
+        await pumpApp(tester, textScale: scale, size: size);
+        final bar = find.byType(NavigationBar);
+        final barRect = tester.getRect(bar);
+        final tabWidth = size.width / 4;
+        final labelScales = <double>{};
+        for (final tab in ['Today', 'Exercises', 'My week', 'Progress']) {
+          final destination = find.widgetWithText(NavigationDestination, tab);
+          final iconFinder = find
+              .descendant(of: destination, matching: find.byType(Icon))
+              .first;
+          final iconRect = tester.getRect(iconFinder);
+          expect(iconRect.width, icon, reason: tab);
+          // Inside the bar, and inside the highlight behind the chosen tab.
+          expect(iconRect.height, lessThanOrEqualTo(32), reason: tab);
+          expect(
+            barRect.contains(iconRect.topLeft) &&
+                barRect.contains(iconRect.bottomRight - const Offset(1, 1)),
+            isTrue,
+            reason: '$tab: $iconRect is outside the bar $barRect',
+          );
+          final label = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text(tab),
+              matching: find.byType(RichText),
+            ),
+          );
+          final labelScale = label.textScaler.scale(1);
+          labelScales.add(labelScale);
+          expect(labelScale, inInclusiveRange(1, 1.3), reason: tab);
+          // Larger than 18 pt only while the word fits across its tab.
+          if (labelScale > 1) {
+            expect(
+              label.getMaxIntrinsicWidth(double.infinity),
+              lessThanOrEqualTo(tabWidth),
+              reason: tab,
+            );
+          }
+        }
+        expect(labelScales, hasLength(1));
+        if (size.width > 800) expect(labelScales.single, greaterThan(1));
+        // The bar is tall enough for its words, however many lines they
+        // take (the test font is far wider than a real one).
+        for (final tab in ['Today', 'Exercises', 'My week', 'Progress']) {
+          final rect = tester.getRect(find.text(tab));
+          expect(
+            rect.top >= barRect.top && rect.bottom <= barRect.bottom,
+            isTrue,
+            reason: '$tab: $rect is outside the bar $barRect',
+          );
+        }
+        // The words are always shown, so no tooltip repeats them.
+        expect(
+          find.descendant(
+            of: bar,
+            matching: find.byWidgetPredicate(
+              (w) => w is Tooltip && (w.message ?? '').isNotEmpty,
+            ),
+          ),
+          findsNothing,
+        );
+      });
+    }
 
     testWidgets('button icons keep Material\'s size at 100% text', (
       tester,

@@ -4,6 +4,7 @@ import '../../content/sensitive_copy.dart';
 import '../../widgets/copy_text.dart';
 import '../your_data/your_data_screen.dart';
 import '../../widgets/heading.dart';
+import '../settings/settings_scope.dart';
 
 /// Links to the evidence page and the memory concerns page.
 class InfoLinks extends StatelessWidget {
@@ -17,7 +18,7 @@ class InfoLinks extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: ListTile(
         minTileHeight: 64,
-        leading: Icon(icon, size: 32),
+        leading: Icon(icon, size: scaledIconSize(context, 32)),
         title: Text(title, style: theme.textTheme.titleMedium),
         trailing: const Icon(Icons.chevron_right_rounded),
         onTap: () =>

@@ -8,6 +8,7 @@ import '../../logging.dart';
 import '../../widgets/form_text_field.dart';
 import '../../widgets/memory_photo.dart';
 import 'photos_of_the_day_screen.dart';
+import '../settings/settings_scope.dart';
 
 /// Photo of the day: one photo of something the person notices today, and
 /// a short sentence about it. A few days later it comes back as a recall
@@ -222,7 +223,7 @@ class DailyPhotoCard extends StatelessWidget {
             ),
             leading: Icon(
               taken ? Icons.check_circle_rounded : Icons.photo_camera_rounded,
-              size: 36,
+              size: scaledIconSize(context, 36),
             ),
             title: Text(
               taken ? 'Photo of the day taken' : 'Photo of the day',

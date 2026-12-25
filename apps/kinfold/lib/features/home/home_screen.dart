@@ -11,6 +11,7 @@ import '../info/info_pages.dart';
 import '../my_week/my_week_screen.dart';
 import '../session/session_plan.dart';
 import '../session/session_screen.dart';
+import '../settings/settings_scope.dart';
 
 /// Today: the weekly goal, today's story and suggested exercises.
 class HomeScreen extends StatelessWidget {
@@ -74,7 +75,7 @@ class HomeScreen extends StatelessWidget {
                 ),
                 leading: Icon(
                   toldToday ? Icons.check_circle_rounded : Icons.mic_rounded,
-                  size: 36,
+                  size: scaledIconSize(context, 36),
                 ),
                 title: Text(
                   toldToday ? 'Story told today' : 'Tell today\'s story',
@@ -182,7 +183,7 @@ class _SessionCardState extends State<SessionCard> {
                   Icon(
                     Icons.check_circle_rounded,
                     color: theme.colorScheme.primary,
-                    size: 32,
+                    size: scaledIconSize(context, 32),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
@@ -287,7 +288,10 @@ class _MyWeekSummary extends StatelessWidget {
           clipBehavior: Clip.antiAlias,
           child: ListTile(
             minTileHeight: 72,
-            leading: const Icon(Icons.event_available_rounded, size: 32),
+            leading: Icon(
+              Icons.event_available_rounded,
+              size: scaledIconSize(context, 32),
+            ),
             title: Text('My week', style: theme.textTheme.titleLarge),
             subtitle: Text(
               week.isEmpty

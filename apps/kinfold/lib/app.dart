@@ -1,3 +1,5 @@
+import 'dart:math';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app_scope.dart';
@@ -261,7 +263,62 @@ class _HomeShellState extends State<HomeShell> {
           ],
         ),
       ),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: _tabBar(context),
+    );
+  }
+
+  /// The tabs, with icons and words that grow with the text as far as
+  /// they fit: on a small phone at large text, a tab's word (such as
+  /// "Exercises") would otherwise break in the middle and be cut off at
+  /// the bottom of the screen.
+  Widget _tabBar(BuildContext context) {
+    final theme = Theme.of(context);
+    final scale = MediaQuery.textScalerOf(context).scale(1);
+    final style =
+        theme.navigationBarTheme.labelTextStyle?.resolve(const {
+          WidgetState.selected,
+        }) ??
+        theme.textTheme.labelMedium;
+    // The largest size at which the longest word fits across one tab, and
+    // never above Material's 130%. Never below 100%: words keep their
+    // 18 pt, and wrap if they must, with the bar growing to show them.
+    final tabWidth = MediaQuery.sizeOf(context).width / _tabs.length;
+    TextPainter measure(String text, double scale, {double? width}) =>
+        TextPainter(
+          text: TextSpan(text: text, style: style),
+          textDirection: TextDirection.ltr,
+          textScaler: TextScaler.linear(scale),
+        )..layout(maxWidth: width ?? double.infinity);
+    double widthOf(String text) {
+      final painter = measure(text, 1);
+      final width = painter.width;
+      painter.dispose();
+      return width;
+    }
+
+    final widest = _tabs.map((t) => widthOf(t.label)).reduce(max);
+    final fits = widest == 0 ? 1.3 : (tabWidth - 8) / widest;
+    final labelScale = min(scale, fits.clamp(1, 1.3)).toDouble();
+    // Room for the words as they are laid out, on as many lines as they
+    // take, above Material's 80 for one line at 100%.
+    double heightOf(String text, double scale, {double? width}) {
+      final painter = measure(text, scale, width: width);
+      final height = painter.height;
+      painter.dispose();
+      return height;
+    }
+
+    final oneLine = heightOf('Today', 1);
+    final tallest = _tabs
+        .map((t) => heightOf(t.label, labelScale, width: tabWidth))
+        .reduce(max);
+    final barHeight = 80.0 + max(0.0, tallest - oneLine);
+    final scheme = theme.colorScheme;
+    final iconSize = navigationIconSizeFor(scale);
+    return MediaQuery.withClampedTextScaling(
+      maxScaleFactor: labelScale,
+      child: NavigationBar(
+        height: barHeight,
         // The highlight behind the chosen tab grows into place, unless
         // motion is reduced.
         animationDuration: MediaQuery.disableAnimationsOf(context)
@@ -272,7 +329,22 @@ class _HomeShellState extends State<HomeShell> {
         labelBehavior: NavigationDestinationLabelBehavior.alwaysShow,
         destinations: [
           for (final t in _tabs)
-            NavigationDestination(icon: Icon(t.icon), label: t.label),
+            NavigationDestination(
+              icon: Icon(
+                t.icon,
+                size: iconSize,
+                color: scheme.onSurfaceVariant,
+              ),
+              selectedIcon: Icon(
+                t.icon,
+                size: iconSize,
+                color: scheme.onSecondaryContainer,
+              ),
+              label: t.label,
+              // The word is always shown, so a tooltip repeating it only
+              // covers the page after a long press or a mouse click.
+              tooltip: '',
+            ),
         ],
       ),
     );

@@ -11,6 +11,7 @@ import 'add_memory_screen.dart';
 import 'your_stories_screen.dart';
 import '../../widgets/heading.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../settings/settings_scope.dart';
 
 /// The family's shared memories, and the way to add more.
 class FamilyScreen extends StatelessWidget {
@@ -277,7 +278,7 @@ class _LinkCard extends StatelessWidget {
       child: ListTile(
         minTileHeight: 72,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Icon(icon, size: 32),
+        leading: Icon(icon, size: scaledIconSize(context, 32)),
         title: Text(title, style: theme.textTheme.titleLarge),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right_rounded),

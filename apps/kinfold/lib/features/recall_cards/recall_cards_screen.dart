@@ -14,6 +14,7 @@ import '../../data/story.dart';
 import '../../widgets/memory_photo.dart';
 import '../daily_photo/daily_photo_screen.dart';
 import '../../widgets/heading.dart';
+import '../settings/settings_scope.dart';
 
 /// Today's recall cards, one at a time.
 ///
@@ -336,7 +337,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  const Icon(Icons.event_rounded, size: 32),
+                  Icon(Icons.event_rounded, size: scaledIconSize(context, 32)),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
@@ -354,7 +355,10 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  const Icon(Icons.menu_book_rounded, size: 32),
+                  Icon(
+                    Icons.menu_book_rounded,
+                    size: scaledIconSize(context, 32),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
