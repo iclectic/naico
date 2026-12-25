@@ -333,13 +333,13 @@ void main() {
       expect(find.text('Card 1 of 1'), findsOneWidget);
       expect(find.text("What does '${word.word}' mean?"), findsOneWidget);
       expect(find.text(word.meaning), findsNothing);
-      expect(find.text('Got it'), findsNothing);
+      expect(find.text('I remembered'), findsNothing);
 
       await tapText(tester, 'Show me');
       expect(find.text(word.meaning), findsOneWidget);
       expect(find.text(word.example), findsOneWidget);
 
-      await tapText(tester, 'Partly');
+      await tapText(tester, 'I partly remembered');
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
       final card = recall.cards.single;
       expect(card.cardId, _id(0));
@@ -358,13 +358,13 @@ void main() {
       expect(find.text('Card 1 of 2'), findsOneWidget);
       expect(find.text("What does '${word.word}' mean?"), findsOneWidget);
       await tapText(tester, 'Show me');
-      await tapText(tester, 'Got it');
+      await tapText(tester, 'I remembered');
       expect(
         find.text("What does '${newWords[1].word}' mean?"),
         findsOneWidget,
       );
       await tapText(tester, 'Show me');
-      await tapText(tester, 'Not this time');
+      await tapText(tester, 'I did not remember');
       final byId = {for (final c in recall.cards) c.cardId: c};
       expect(byId[_id(0)]!.lastRating, RecallRating.gotIt);
       expect(byId[_id(1)]!.lastRating, RecallRating.notThisTime);

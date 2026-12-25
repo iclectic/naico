@@ -412,8 +412,8 @@ void main() {
         expect(find.bySemanticsLabel(label), findsOneWidget);
         await tester.tap(find.text('Show me'));
         await tester.pumpAndSettle();
-        await tester.ensureVisible(find.text('Got it'));
-        await tester.tap(find.text('Got it'));
+        await tester.ensureVisible(find.text('I remembered'));
+        await tester.tap(find.text('I remembered'));
         await tester.pumpAndSettle();
       }
       expect(seen, {'who', 'where'});

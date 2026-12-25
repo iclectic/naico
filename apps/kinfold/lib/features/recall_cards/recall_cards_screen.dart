@@ -265,10 +265,20 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   Widget build(BuildContext context) {
     final queue = _queue!;
     if (!_hadCards) {
+      final scope = AppScope.of(context);
+      final nothingAdded =
+          scope.memories.memories.isEmpty &&
+          scope.stories.stories.isEmpty &&
+          scope.dailyPhotos.photos.isEmpty;
       return _EndMessage(
         onDone: widget.onDone,
         icon: Icons.event_available_rounded,
         text: 'Nothing to review today.',
+        detail: nothingAdded
+            ? 'Recall cards are made from your family photos, your '
+                  'stories and your photos of the day. Add one on Today, '
+                  'and cards will appear here.'
+            : 'Your cards come back when they are due. See you tomorrow.',
       );
     }
     if (_index >= queue.length) {
@@ -377,19 +387,19 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
           FilledButton(
             style: _bigButton,
             onPressed: () => _rate(RecallRating.gotIt),
-            child: const Text('Got it'),
+            child: const Text('I remembered'),
           ),
           const SizedBox(height: 12),
           FilledButton.tonal(
             style: _bigButton,
             onPressed: () => _rate(RecallRating.partly),
-            child: const Text('Partly'),
+            child: const Text('I partly remembered'),
           ),
           const SizedBox(height: 12),
           OutlinedButton(
             style: _bigButton,
             onPressed: () => _rate(RecallRating.notThisTime),
-            child: const Text('Not this time'),
+            child: const Text('I did not remember'),
           ),
         ],
         if (memory != null) ...[
@@ -537,10 +547,18 @@ class _Answer extends StatelessWidget {
 }
 
 class _EndMessage extends StatelessWidget {
-  const _EndMessage({required this.icon, required this.text, this.onDone});
+  const _EndMessage({
+    required this.icon,
+    required this.text,
+    this.detail,
+    this.onDone,
+  });
 
   final IconData icon;
   final String text;
+
+  /// A calm line under [text] saying what happens next.
+  final String? detail;
   final VoidCallback? onDone;
 
   @override
@@ -559,6 +577,14 @@ class _EndMessage extends StatelessWidget {
               style: theme.textTheme.headlineMedium,
               textAlign: TextAlign.center,
             ),
+            if (detail != null) ...[
+              const SizedBox(height: 12),
+              Text(
+                detail!,
+                style: theme.textTheme.bodyLarge,
+                textAlign: TextAlign.center,
+              ),
+            ],
             const SizedBox(height: 32),
             FilledButton(
               style: _bigButton,

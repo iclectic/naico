@@ -411,7 +411,7 @@ void main() {
         'Your photo of the day from Wednesday 10 June',
       );
 
-      await tapText(tester, 'Got it');
+      await tapText(tester, 'I remembered');
       final card = recall.cards.single;
       expect(card.cardId, 'daily:p1:what');
       expect(card.lastRating, RecallRating.gotIt);

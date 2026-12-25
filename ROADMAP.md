@@ -115,8 +115,8 @@ simulator.
       photos), and new learning (licensed faces, plants, birds, landmarks or
       words)
       (people, moments and words done; picture sets need a licence)
-- [x] Flow: try to recall, tap **Show me**, then **Got it**, **Partly** or
-      **Not this time**
+- [x] Flow: try to recall, tap **Show me**, then **I remembered**, **I
+      partly remembered** or **I did not remember**
 - [x] Review after 1, 3, 7, 14, 30, then 60 days; up to five new cards a day
 - [x] Optional Photo of the day, asked about a few days later
 - [x] **Rest this photo** on every card, removing it at once

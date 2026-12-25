@@ -222,13 +222,13 @@ void main() {
       expect(find.text('Card 1 of 3'), findsOneWidget);
       expect(find.text('Who is this?'), findsOneWidget);
       expect(find.text('Amara, your granddaughter'), findsNothing);
-      expect(find.text('Got it'), findsNothing);
+      expect(find.text('I remembered'), findsNothing);
 
       await tapText(tester, 'Show me');
       expect(find.text('Amara, your granddaughter'), findsOneWidget);
       expect(find.text('Show me'), findsNothing);
 
-      await tapText(tester, 'Got it');
+      await tapText(tester, 'I remembered');
       expect(find.text('Card 2 of 3'), findsOneWidget);
       expect(find.text('What happened?'), findsOneWidget);
       expect(find.text('Lunch with Grace'), findsOneWidget);
@@ -240,12 +240,12 @@ void main() {
         find.text('We had soup and talked about the garden.'),
         findsOneWidget,
       );
-      await tapText(tester, 'Partly');
+      await tapText(tester, 'I partly remembered');
 
       expect(find.text('Where was this taken?'), findsOneWidget);
       await tapText(tester, 'Show me');
       expect(find.text('Brighton beach, 2019'), findsOneWidget);
-      await tapText(tester, 'Not this time');
+      await tapText(tester, 'I did not remember');
 
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
 
@@ -277,11 +277,11 @@ void main() {
     ) async {
       await pump(tester, RecallCardsScreen(clock: () => _today));
       await tapText(tester, 'Show me');
-      await tapText(tester, 'Got it');
+      await tapText(tester, 'I remembered');
       await tapText(tester, 'Show me');
-      await tapText(tester, 'Got it');
+      await tapText(tester, 'I remembered');
       await tapText(tester, 'Show me');
-      await tapText(tester, 'Got it');
+      await tapText(tester, 'I remembered');
       expect(progress.sessions, hasLength(1));
 
       // Same day again: all three are due tomorrow.
@@ -307,7 +307,7 @@ void main() {
       expect(find.text('Card 1 of 5'), findsOneWidget);
       for (var i = 0; i < 5; i++) {
         await tapText(tester, 'Show me');
-        await tapText(tester, 'Got it');
+        await tapText(tester, 'I remembered');
       }
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
 
@@ -484,7 +484,7 @@ void main() {
     ) async {
       await pump(tester, RecallCardsScreen(clock: () => _today));
       await tapText(tester, 'Show me');
-      await tapText(tester, 'Got it');
+      await tapText(tester, 'I remembered');
       expect(progress.sessions, isEmpty);
 
       // Leave after one of three cards.
@@ -513,7 +513,7 @@ void main() {
       await pump(tester, RecallCardsScreen(clock: () => _today));
       for (var i = 0; i < 2; i++) {
         await tapText(tester, 'Show me');
-        await tapText(tester, 'Partly');
+        await tapText(tester, 'I partly remembered');
       }
       expect(progress.sessions, hasLength(1));
       await pump(tester, const SizedBox());
@@ -534,7 +534,11 @@ void main() {
         expect(size.height, greaterThanOrEqualTo(48), reason: label);
       }
       await tapText(tester, 'Show me');
-      for (final label in ['Got it', 'Partly', 'Not this time']) {
+      for (final label in [
+        'I remembered',
+        'I partly remembered',
+        'I did not remember',
+      ]) {
         final size = tester.getSize(
           find.ancestor(
             of: find.text(label),
