@@ -118,6 +118,66 @@ void main() {
     });
   });
 
+  group('on a small phone at 200% text, Save checks every box', () {
+    // A lazy list drops boxes scrolled far out of view, and a form only
+    // checks the boxes that are built, so an empty name could be saved.
+    Future<void> pumpSmall(
+      WidgetTester tester,
+      Widget screen, {
+      StoryRepository? stories,
+      MemoryRepository? memories,
+    }) async {
+      tester.view.physicalSize = const Size(320, 568) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppScope(
+          memories: memories ?? MemoryRepository(),
+          progress: ProgressStore(),
+          stories: stories ?? StoryRepository(),
+          profile: Profile(name: 'Ada'),
+          child: MaterialApp(
+            theme: kinfoldTheme(Brightness.light),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: screen,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// Scrolls down to [label] and taps it, as a person would.
+    Future<void> scrollAndTap(WidgetTester tester, String label) async {
+      final finder = find.text(label);
+      await tester.scrollUntilVisible(
+        finder,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Add a family photo', (tester) async {
+      final memories = MemoryRepository();
+      await pumpSmall(
+        tester,
+        AddMemoryScreen(photos: _FakePhotos()),
+        memories: memories,
+      );
+      await scrollAndTap(tester, 'Save family photo');
+      expect(memories.memories, isEmpty);
+      expect(find.byType(AddMemoryScreen), findsOneWidget);
+      // The box that needs filling in is brought into view.
+      expect(find.text('Please fill this in').hitTestable(), findsOneWidget);
+    });
+  });
+
   group('Tell today\'s story', () {
     testWidgets('says before Save that all four boxes are needed', (
       tester,

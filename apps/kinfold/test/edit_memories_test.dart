@@ -100,13 +100,17 @@ Future<void> _enter(WidgetTester tester, String label, String text) async {
   await tester.enterText(field, text);
 }
 
-/// The scrolling list of the page on top (not a text box's own scrolling).
-Finder get _pageList => find
-    .descendant(
-      of: find.byType(ListView).last,
-      matching: find.byType(Scrollable),
-    )
-    .first;
+/// The scrolling list or form of the page on top (not a text box's own
+/// scrolling).
+Finder get _pageList {
+  final form = find.byType(SingleChildScrollView);
+  return find
+      .descendant(
+        of: form.evaluate().isNotEmpty ? form.last : find.byType(ListView).last,
+        matching: find.byType(Scrollable),
+      )
+      .first;
+}
 
 String _value(WidgetTester tester, String label) => tester
     .widget<TextFormField>(find.widgetWithText(TextFormField, label))

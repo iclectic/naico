@@ -64,3 +64,33 @@ class _FormTextFieldState extends State<FormTextField> {
     textCapitalization: widget.textCapitalization,
   );
 }
+
+/// After [form] has been checked and found wanting, scrolls the first box
+/// with an error into view, so the message is seen. Save is often at the
+/// bottom of a long form, far below the box that needs filling in.
+void showFirstError(GlobalKey<FormState> form) {
+  final context = form.currentContext;
+  if (context == null) return;
+  FormFieldState<Object?>? first;
+  void visit(Element element) {
+    if (first != null) return;
+    if (element case StatefulElement(state: final FormFieldState<Object?> field)
+        when field.hasError) {
+      first = field;
+      return;
+    }
+    element.visitChildren(visit);
+  }
+
+  context.visitChildElements(visit);
+  final field = first;
+  if (field == null) return;
+  Scrollable.ensureVisible(
+    field.context,
+    // A little space above, so the box's label shows too.
+    alignment: 0.1,
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 300),
+  );
+}
