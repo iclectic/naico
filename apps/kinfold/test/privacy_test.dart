@@ -13,6 +13,34 @@ void main() {
     expect(manifest, isNot(contains('ACCESS_NETWORK_STATE')));
   });
 
+  test('the Android app opens nothing to other apps', () {
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    // Only the launcher activity is exported, as Android requires.
+    expect('android:exported="true"'.allMatches(manifest), hasLength(1));
+    expect(manifest, contains('android.intent.category.LAUNCHER'));
+    expect(manifest, isNot(contains('<provider')));
+    expect(manifest, isNot(contains('<receiver')));
+    expect(manifest, isNot(contains('<service')));
+    expect(manifest, isNot(contains('usesCleartextTraffic="true"')));
+    expect(manifest, isNot(contains('android:debuggable')));
+  });
+
+  test('iOS explains in plain words why it needs photos and the camera', () {
+    final plist = File('ios/Runner/Info.plist').readAsStringSync();
+    for (final key in [
+      'NSPhotoLibraryUsageDescription',
+      'NSCameraUsageDescription',
+    ]) {
+      final value = RegExp('<key>$key</key>\\s*<string>([^<]+)</string>')
+          .firstMatch(plist)
+          ?.group(1);
+      expect(value, contains('does not upload'), reason: key);
+    }
+    // The documents folder, where photos are kept, is not shown in Files.
+    expect(plist, isNot(contains('UIFileSharingEnabled')));
+  });
+
   test('no network code in the app or cognikit', () {
     final pattern = RegExp(
       r"dart:io'.*show.*(HttpClient|Socket)|HttpClient\(|Socket\.connect|"
