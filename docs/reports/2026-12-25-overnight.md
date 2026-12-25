@@ -251,8 +251,7 @@ These need a decision, a licence, a device or people. Each has a note in
   midnight (the session screen has no test clock). Both are small, and
   reviewed by reading.
 - **From the second walkthrough, not yet changed:** a new word is asked
-  before it is taught; adding a family photo needs six boxes; icons do
-  not grow with text. See `docs/usability/2026-12-25-walkthrough.md`.
+  before it is taught; adding a family photo needs six boxes. See `docs/usability/2026-12-25-walkthrough.md`.
 - **Words cannot be turned back on** once "Stop asking about this word"
   is tapped; the app says so.
 

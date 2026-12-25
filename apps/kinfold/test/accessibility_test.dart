@@ -458,6 +458,18 @@ void main() {
       });
     }
 
+    testWidgets('icons grow with the text', (tester) async {
+      await pumpApp(tester, textScale: 2);
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      // The back arrow, from the theme's icon size.
+      final back = find.descendant(
+        of: find.byType(BackButton),
+        matching: find.byType(Icon),
+      );
+      expect(tester.getSize(back).width, 36);
+    });
+
     testWidgets('the bar at the top fits its words at 200% text', (
       tester,
     ) async {

@@ -50,7 +50,15 @@ class ApplySettings extends StatelessWidget {
         data: theme.copyWith(
           appBarTheme: theme.appBarTheme.copyWith(
             toolbarHeight: toolbarHeightFor(scale),
+            iconTheme: (theme.appBarTheme.iconTheme ?? theme.iconTheme)
+                .copyWith(size: iconSizeFor(scale)),
+            actionsIconTheme:
+                (theme.appBarTheme.actionsIconTheme ?? theme.iconTheme)
+                    .copyWith(size: iconSizeFor(scale)),
           ),
+          // Icons grow with the text, more gently, so the back arrow and
+          // the arrows beside list rows stay easy to see.
+          iconTheme: theme.iconTheme.copyWith(size: iconSizeFor(scale)),
         ),
         child: child,
       ),
@@ -61,3 +69,6 @@ class ApplySettings extends StatelessWidget {
 /// The height of the bar at the top of each page for a text [scale]:
 /// the usual 56 at 100%, and 88 at 200%.
 double toolbarHeightFor(double scale) => 56 + (scale - 1).clamp(0, 1) * 32;
+
+/// The size of icons for a text [scale]: 24 at 100%, and 36 at 200%.
+double iconSizeFor(double scale) => 24 + (scale - 1).clamp(0, 1) * 12;
