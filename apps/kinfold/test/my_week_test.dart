@@ -174,6 +174,19 @@ void main() {
     expect(count, findsOneWidget);
   });
 
+  testWidgets('Save too early says what is needed', (tester) async {
+    final habits = HabitStore();
+    await pump(tester, habits: habits);
+    final save = find.text('Save my week');
+    await tester.scrollUntilVisible(save, 300, scrollable: scrollable());
+    await tester.ensureVisible(save);
+    await tester.pumpAndSettle();
+    await tester.tap(save);
+    await tester.pump();
+    expect(find.text('Please choose at least 3 things first.'), findsOneWidget);
+    expect(habits.thisWeek(), isEmpty);
+  });
+
   testWidgets('no more than five can be chosen', (tester) async {
     await pump(tester);
     for (final s in habitSuggestions.take(6)) {

@@ -186,13 +186,17 @@ class _ChoosePlanState extends State<_ChoosePlan> {
         const SizedBox(height: 8),
         FilledButton(
           style: FilledButton.styleFrom(minimumSize: const Size(48, 56)),
+          // Always tappable: a greyed-out button looks usable but does
+          // nothing, so a tap too early says what is needed instead.
           onPressed: enough
               ? () => _save([
                   for (final s in habitSuggestions)
                     if (chosen.contains(s.id)) s.id,
                 ])
-              : null,
-          child: Text(enough ? 'Save my week' : 'Choose at least 3'),
+              : () => ScaffoldMessenger.of(context)
+                  ..hideCurrentSnackBar()
+                  ..showSnackBar(const SnackBar(content: Text(_chooseThree))),
+          child: const Text('Save my week'),
         ),
       ],
     );
@@ -275,3 +279,5 @@ class _ChoosePlanState extends State<_ChoosePlan> {
     );
   }
 }
+
+const _chooseThree = 'Please choose at least 3 things first.';
