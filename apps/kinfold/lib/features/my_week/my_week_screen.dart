@@ -170,67 +170,98 @@ class _ChoosePlanState extends State<_ChoosePlan> {
     final last = habits.lastWeek();
     final enough = chosen.length >= HabitStore.minPerWeek;
     final full = chosen.length >= HabitStore.maxPerWeek;
-    return ListView(
-      padding: const EdgeInsets.all(16),
+    // The count and Save stay in view below the list, so the person can
+    // see how many they have chosen while ticking.
+    return Column(
       children: [
-        Heading(
-          'Choose 3 to 5 things to do this week.',
-          style: theme.textTheme.headlineSmall,
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'Small, everyday things you can fit around your week.',
-          style: theme.textTheme.bodyLarge,
-        ),
-        if (!widget.editing && last.isNotEmpty) ...[
-          const SizedBox(height: 16),
-          FilledButton.tonal(
-            style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
-            onPressed: () => _save([for (final h in last) h.habitId]),
-            child: const Text('Use last week\'s plan'),
-          ),
-        ],
-        for (final category in HabitCategory.values) ...[
-          const SizedBox(height: 20),
-          Heading(category.label, style: theme.textTheme.titleLarge),
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              Heading(
+                'Choose 3 to 5 things to do this week.',
+                style: theme.textTheme.headlineSmall,
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Small, everyday things you can fit around your week.',
+                style: theme.textTheme.bodyLarge,
+              ),
+              if (!widget.editing && last.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                FilledButton.tonal(
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(48, 52),
+                  ),
+                  onPressed: () => _save([for (final h in last) h.habitId]),
+                  child: const Text('Use last week\'s plan'),
+                ),
+              ],
+              for (final category in HabitCategory.values) ...[
+                const SizedBox(height: 20),
+                Heading(category.label, style: theme.textTheme.titleLarge),
 
-          const SizedBox(height: 4),
-          for (final s in habitSuggestions.where((s) => s.category == category))
-            CheckboxListTile(
-              contentPadding: EdgeInsets.zero,
-              controlAffinity: ListTileControlAffinity.leading,
-              value: chosen.contains(s.id),
-              onChanged: !chosen.contains(s.id) && full
-                  ? null
-                  : (on) => setState(
-                      () => on! ? chosen.add(s.id) : chosen.remove(s.id),
-                    ),
-              title: Text(s.text, style: theme.textTheme.bodyLarge),
-              subtitle: s.timesPerWeek > 1
-                  ? Text(
-                      '${s.timesPerWeek} times this week',
-                      style: theme.textTheme.bodyLarge,
-                    )
-                  : null,
-            ),
-        ],
-        const SizedBox(height: 16),
-        Text(
-          full
-              ? 'You have chosen 5, the most for one week.'
-              : 'Chosen: ${chosen.length}.',
-          style: theme.textTheme.bodyLarge,
+                const SizedBox(height: 4),
+                for (final s in habitSuggestions.where(
+                  (s) => s.category == category,
+                ))
+                  CheckboxListTile(
+                    contentPadding: EdgeInsets.zero,
+                    controlAffinity: ListTileControlAffinity.leading,
+                    value: chosen.contains(s.id),
+                    onChanged: !chosen.contains(s.id) && full
+                        ? null
+                        : (on) => setState(
+                            () => on! ? chosen.add(s.id) : chosen.remove(s.id),
+                          ),
+                    title: Text(s.text, style: theme.textTheme.bodyLarge),
+                    subtitle: s.timesPerWeek > 1
+                        ? Text(
+                            '${s.timesPerWeek} times this week',
+                            style: theme.textTheme.bodyLarge,
+                          )
+                        : null,
+                  ),
+              ],
+            ],
+          ),
         ),
-        const SizedBox(height: 8),
-        FilledButton(
-          style: FilledButton.styleFrom(minimumSize: const Size(48, 56)),
-          onPressed: enough
-              ? () => _save([
-                  for (final s in habitSuggestions)
-                    if (chosen.contains(s.id)) s.id,
-                ])
-              : null,
-          child: Text(enough ? 'Save my week' : 'Choose at least 3'),
+        Material(
+          color: theme.colorScheme.surfaceContainer,
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Semantics(
+                    liveRegion: true,
+                    child: Text(
+                      full
+                          ? 'You have chosen 5, the most for one week.'
+                          : 'Chosen: ${chosen.length} of 3 to 5.',
+                      style: theme.textTheme.bodyLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(48, 56),
+                    ),
+                    onPressed: enough
+                        ? () => _save([
+                            for (final s in habitSuggestions)
+                              if (chosen.contains(s.id)) s.id,
+                          ])
+                        : null,
+                    child: Text(enough ? 'Save my week' : 'Choose at least 3'),
+                  ),
+                ],
+              ),
+            ),
+          ),
         ),
       ],
     );
