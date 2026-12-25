@@ -79,6 +79,8 @@ time in the app.
 - [x] Accessibility settings: text size up to 200%, reduced motion
       (no exercise makes sounds yet, so there is no sound setting)
 - [ ] Encrypted local storage with versioned data and migrations
+      (versioned data and migrations done; encryption waits for a
+      [decision](docs/decisions/encrypted-storage.md))
 - [x] Onboarding in under three minutes: welcome, text size, goals, days and
       time, glasses or hearing aids (optional), a two-minute practice
 
@@ -112,7 +114,7 @@ simulator.
 - [ ] Card types: people (face, then name and a fact), moments (your
       photos), and new learning (licensed faces, plants, birds, landmarks or
       words)
-      (people and moments done; new learning needs a licensed picture set)
+      (people, moments and words done; picture sets need a licence)
 - [x] Flow: try to recall, tap **Show me**, then **Got it**, **Partly** or
       **Not this time**
 - [x] Review after 1, 3, 7, 14, 30, then 60 days; up to five new cards a day

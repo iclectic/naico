@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -50,6 +54,48 @@ void main() {
     await PhotoStore().delete('photo_1.jpg');
     await PhotoStore().delete('data:image/png;base64,AA==');
     await PhotoStore().delete(null);
+  });
+
+  group('pick', () {
+    late Directory docs;
+    setUp(() {
+      docs = Directory.systemTemp.createTempSync('kinfold_pick');
+      PhotoStore.documentsPath = docs.path;
+    });
+    tearDown(() {
+      PhotoStore.documentsPath = null;
+      docs.deleteSync(recursive: true);
+    });
+
+    test('saves a copy in the documents folder and returns its name', () async {
+      final store = PhotoStore(
+        picker: _FakePicker(
+          XFile.fromData(
+            Uint8List.fromList([1, 2, 3]),
+            path: '/picker/IMG_1.HEIC',
+          ),
+        ),
+      );
+      final saved = await store.pick(ImageSource.gallery);
+      expect(saved, matches(RegExp(r'^photo_\d+\.HEIC$')));
+      expect(File('${docs.path}/$saved').readAsBytesSync(), [1, 2, 3]);
+      expect(PhotoStore.resolve(saved), '${docs.path}/$saved');
+    });
+
+    test('a name with no extension is saved as .jpg', () async {
+      final store = PhotoStore(
+        picker: _FakePicker(
+          XFile.fromData(Uint8List.fromList([9]), path: '/picker/camera'),
+        ),
+      );
+      expect(await store.pick(ImageSource.camera), endsWith('.jpg'));
+    });
+
+    test('cancelling saves nothing', () async {
+      final store = PhotoStore(picker: _FakePicker(null));
+      expect(await store.pick(ImageSource.gallery), isNull);
+      expect(docs.listSync(), isEmpty);
+    });
   });
 
   test('deleteAll removes app copies and picker copies only', () async {
@@ -190,4 +236,20 @@ void main() {
       expect(await pump(), await pump());
     });
   });
+}
+
+/// Returns [file] for any pick, as if the person had chosen it.
+class _FakePicker extends ImagePicker {
+  _FakePicker(this.file);
+  final XFile? file;
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async => file;
 }
