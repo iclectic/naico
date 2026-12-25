@@ -418,6 +418,11 @@ It is designed to be:
 - Buttons are at least 48 × 48 points, and icons always have a word beside
   them.
 - **Reduce motion** turns off sliding pages and ripples.
+
+<p align="center">
+  <img src="docs/screenshots/15-dark-today.jpg" width="240"
+       alt="Today in the dark look: light text on a near-black background, with the session buttons in mint green.">
+</p>
 - Screen readers (TalkBack, VoiceOver) can jump between headings, hear
   photos described, and hear feedback in exercises. This still needs
   checking on real phones with people who use them.
