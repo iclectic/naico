@@ -14,10 +14,39 @@ import 'reminders.dart';
 /// Android and iOS only. Android reminders are inexact (no exact-alarm
 /// permission), so one may come a little after the chosen time.
 class LocalNotificationScheduler implements ReminderScheduler {
-  LocalNotificationScheduler();
+  /// [localZone] and [initialisePlugin] stand in for the phone in tests:
+  /// the time zone's name (such as "Europe/London"), and getting the
+  /// plugin ready.
+  LocalNotificationScheduler({
+    @visibleForTesting Future<String> Function()? localZone,
+    @visibleForTesting Future<void> Function()? initialisePlugin,
+  }) : _localZone = localZone ?? _phoneZone,
+       _initialisePlugin = initialisePlugin ?? _initialiseThePlugin;
 
   final _plugin = FlutterLocalNotificationsPlugin();
+  final Future<String> Function() _localZone;
+  final Future<void> Function() _initialisePlugin;
+
+  /// Set once getting ready has worked. Cleared if it fails, so the next
+  /// call tries again rather than failing for as long as Kinfold runs.
   Future<void>? _ready;
+
+  static Future<String> _phoneZone() async =>
+      (await FlutterTimezone.getLocalTimezone()).identifier;
+
+  static Future<void> _initialiseThePlugin() async {
+    await FlutterLocalNotificationsPlugin().initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_kinfold'),
+        // Permission is asked only when reminders are turned on.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+    );
+  }
 
   /// The Android notification channel, as listed in the phone's settings
   /// for Kinfold.
@@ -41,27 +70,44 @@ class LocalNotificationScheduler implements ReminderScheduler {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  Future<void> _init() => _ready ??= () async {
-    tz.initializeTimeZones();
+  Future<void> _init() async {
+    final ready = _ready ??= () async {
+      tz.initializeTimeZones();
+      await _readZone();
+      await _initialisePlugin();
+    }();
     try {
-      final zone = await FlutterTimezone.getLocalTimezone();
-      tz.setLocalLocation(tz.getLocation(zone.identifier));
+      await ready;
+    } on Object {
+      if (identical(_ready, ready)) _ready = null;
+      rethrow;
+    }
+  }
+
+  /// Reads the phone's time zone and schedules in it from now on. True if
+  /// it differs from the one used until now.
+  Future<bool> _readZone() async {
+    final before = tz.local.name;
+    tz.Location zone;
+    try {
+      zone = tz.getLocation(await _localZone());
     } on Object catch (error) {
       // Times then follow UTC; better than no reminder at all.
       logProblem('Could not find the time zone', error);
+      zone = tz.UTC;
     }
-    await _plugin.initialize(
-      settings: const InitializationSettings(
-        android: AndroidInitializationSettings('ic_stat_kinfold'),
-        // Permission is asked only when reminders are turned on.
-        iOS: DarwinInitializationSettings(
-          requestAlertPermission: false,
-          requestBadgePermission: false,
-          requestSoundPermission: false,
-        ),
-      ),
-    );
-  }();
+    tz.setLocalLocation(zone);
+    return zone.name != before;
+  }
+
+  /// Reads the phone's time zone again, as the person may have travelled
+  /// or changed it since Kinfold started. True if it changed, so the
+  /// reminders on the phone are at the old zone's clock time.
+  @override
+  Future<bool> timeZoneChanged() async {
+    await _init();
+    return _readZone();
+  }
 
   @override
   Future<bool> requestPermission() async {
@@ -129,6 +175,8 @@ class LocalNotificationScheduler implements ReminderScheduler {
     required String body,
   }) async {
     await _init();
+    // In case the time zone changed since it was last read.
+    await _readZone();
     await _plugin.cancelAll();
     for (final slot in slots) {
       await _plugin.zonedSchedule(

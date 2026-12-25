@@ -344,6 +344,52 @@ void main() {
       expect(await reminders.turnOn(), isFalse);
     });
 
+    group('after a change of time zone', () {
+      test('back in front in a new zone: the reminders are put on the '
+          'phone again, at the same clock time', () async {
+        final reminders = make();
+        await reminders.turnOn();
+        expect(phone.replaceCalls, 1);
+        phone.zoneChanged = true;
+        await reminders.resumed();
+        expect(phone.zoneChecks, 1);
+        expect(phone.replaceCalls, 2);
+        expect(phone.scheduled, reminderSlots(profile.preferences));
+        expect(reminders.countFrom, now, reason: 'the schedule is the same');
+      });
+
+      test(
+        'back in front in the same zone: nothing is scheduled again',
+        () async {
+          final reminders = make();
+          await reminders.turnOn();
+          await reminders.resumed();
+          expect(phone.zoneChecks, 1);
+          expect(phone.replaceCalls, 1);
+          expect(phone.allowedChecks, 1, reason: 'still checks the settings');
+        },
+      );
+
+      test('nothing is read or scheduled while reminders are off', () async {
+        final reminders = make();
+        phone.zoneChanged = true;
+        await reminders.resumed();
+        expect(phone.zoneChecks, 0);
+        expect(phone.replaceCalls, 0);
+      });
+
+      test('a phone error is logged, not thrown', () async {
+        await store.write(Reminders.storageKey, '{"on": true}');
+        final reminders = Reminders(
+          profile: profile,
+          store: store,
+          scheduler: _BrokenScheduler(),
+        );
+        await reminders.resumed();
+        expect(reminders.isOn, isTrue);
+      });
+    });
+
     group('suggesting fewer days', () {
       // Turned on on Tuesday 1 December 2026 at 9; reminders at 2 on
       // Monday, Wednesday and Friday.
@@ -608,6 +654,9 @@ class _BrokenScheduler implements ReminderScheduler {
 
   @override
   Future<bool?> notificationsAllowed() => throw StateError('no');
+
+  @override
+  Future<bool> timeZoneChanged() => throw StateError('no');
 
   @override
   Future<void> replaceAll(

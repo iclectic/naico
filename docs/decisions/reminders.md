@@ -64,6 +64,12 @@ wording. Built as follows:
   afresh from that moment, so the days while blocked never count. The
   finding is saved as `blockedSince`, so an "allowed again" between two
   starts is still noticed.
+- **Time zone.** Reminders follow the phone's clock: 10:00 means 10:00
+  wherever the person is. The phone's time zone (`flutter_timezone`) is
+  read when Kinfold starts, whenever reminders are scheduled, and when
+  Kinfold comes back to the front; if it changed (such as after
+  travelling), every reminder is scheduled again in the new zone. If the
+  zone cannot be found, reminders use UTC (logged).
 - **Web.** Not offered: a short explanation replaces the switch, and the
   web build leaves out the plugin.
 - **Delete everything** and turning the reminder off cancel every

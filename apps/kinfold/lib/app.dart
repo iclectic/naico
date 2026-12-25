@@ -210,10 +210,11 @@ class _HomeShellState extends State<HomeShell> {
   }
 
   /// Kinfold is back in front. The person may have changed the phone's
-  /// notification settings meanwhile, so the reminder checks again.
+  /// notification settings, or travelled to another time zone, meanwhile,
+  /// so the reminder checks again.
   void _resumed() {
     _checkDay();
-    AppScope.of(context).reminders.checkAllowed();
+    AppScope.of(context).reminders.resumed();
   }
 
   @override

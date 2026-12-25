@@ -29,6 +29,11 @@ abstract interface class ReminderScheduler {
   /// any time. Null when the phone cannot say.
   Future<bool?> notificationsAllowed();
 
+  /// Reads the phone's time zone again. True if it changed since it was
+  /// last read (such as after travelling), so reminders already on the
+  /// phone are at the old zone's clock time and need scheduling again.
+  Future<bool> timeZoneChanged();
+
   /// Removes every reminder, then schedules one for each slot, repeating
   /// weekly. At most one slot per weekday is ever given.
   Future<void> replaceAll(
@@ -53,6 +58,9 @@ class NoReminderScheduler implements ReminderScheduler {
 
   @override
   Future<bool?> notificationsAllowed() async => null;
+
+  @override
+  Future<bool> timeZoneChanged() async => false;
 
   @override
   Future<void> replaceAll(
@@ -192,6 +200,10 @@ String dayList(Set<int> days) {
 /// reminders in a row on days with no exercise, [shouldSuggestQuieter]
 /// offers fewer days, then stays quiet for [quietPause].
 ///
+/// When Kinfold comes back to the front, [resumed] puts the reminders on
+/// the phone again if the time zone changed, so they keep the chosen
+/// clock time after travelling.
+///
 /// The person can turn notifications off in the phone's own settings.
 /// [checkAllowed] notices (when Kinfold starts and comes back to the
 /// front): while [isBlocked], nothing is counted as ignored and fewer days
@@ -315,6 +327,22 @@ class Reminders extends ChangeNotifier {
       checkAllowed(),
     ]);
   }
+
+  /// Kinfold is back in front. Checks that the phone still lets it show
+  /// notifications ([checkAllowed]) and, if the time zone changed
+  /// meanwhile, puts the reminders on the phone again in the new zone, at
+  /// the same clock time. Does nothing while reminders are off.
+  Future<void> resumed() async {
+    if (!_isOn || !isSupported) return;
+    await Future.wait([checkAllowed(), _rescheduleIfZoneChanged()]);
+  }
+
+  Future<void> _rescheduleIfZoneChanged() => _then(() async {
+    if (!_isOn || !await scheduler.timeZoneChanged() || !_isOn) return;
+    final slots = reminderSlots(profile.preferences);
+    _scheduledFor = slots;
+    await scheduler.replaceAll(slots, title: title, body: body);
+  });
 
   /// Asks the phone, without a question to the person, whether Kinfold
   /// may still show notifications. Called when Kinfold starts and when it
