@@ -71,13 +71,29 @@ photo has no picture yet, which is intended.
 | 5 | Practised day vs Today's session card | Product | Agent: product | Done (merged) |
 | 6 | Security and privacy audit and fixes | Security | Agent: security | Done (merged) |
 | 7 | Performance audit and fixes | Performance | Agent: performance | Done (merged) |
-| 8 | Accessibility: dark-mode delete colour, icons in buttons, semantics sweep | Accessibility | Agent: accessibility | In progress |
+| 8 | Accessibility: dark-mode delete colour, icons in buttons, semantics sweep | Accessibility | Agent: accessibility | Done (merged) |
 | 9 | Architecture review of state and persistence | Architecture | Lead | Done |
-| 10 | Reassess against the brief after 1–9 | Lead | Lead | To do |
+| 10 | Reassess against the brief after 1–9 | Lead | Lead | In progress |
+| 11 | Review of the combined changes where the parallel work meets | Review | Agent: review | In progress |
+| 12 | Accessibility checks on the new screens; snack bars with Reduce motion; tab bar scaling; third walkthrough | Accessibility, usability | Agent: accessibility 2 | In progress |
 
 ## Completed
 
 _(newest first)_
+
+- **Accessibility** (agent):
+  - In dark mode, delete buttons are deep red with white words (over
+    9:1).
+  - Button icons grow with text: 18 at 100% to 27 at 200%.
+  - Every exercise and its summary fit a 320 × 568 phone at 200% text,
+    scrolling where needed.
+  - Flutter's four guideline checks run on every exercise, rotating
+    challenge and dialog, in light and dark.
+  - Button labels no longer fade, which removes a 200 ms low-contrast
+    flash on Remember the Letter.
+  - Screen readers: the Quick Reactions circle is a button, dialogs are
+    announced by their question, and reading order in dialogs is tested.
+  - Reduce motion also covers dialogs and the tab highlight.
 
 - **Security and privacy** (agent; see
   [docs/release/security-review.md](docs/release/security-review.md)):
@@ -130,6 +146,7 @@ _(newest first)_
 | When | Commit | Result |
 |---|---|---|
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
+| After all four first-wave merges | `c9e73df` | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 557, all passed |
 | After performance, product and security merges | merge of `agent/security` | `tool/check.sh`: format ok, analysis ok, cognikit 205, app 526, all passed. `tool/build_web.sh` release build with CSP; Chromium smoke test: no console errors |
 
 ## Blockers
@@ -149,6 +166,13 @@ options in [docs/decisions](docs/decisions/README.md).
 | Testing with people aged 55 and over, and with screen-reader users | Needs real people |
 
 ## Known issues
+
+- **For the owner to confirm:** in Switching, the two box questions stop
+  growing at 150% text (36 pt), so the screen does not need to scroll on
+  a typical phone at 200%.
+- The 200% layout tests use Flutter's test font, which is wider than real
+  fonts, so they overstate overflow. Real small phones should still be
+  checked.
 
 - On iOS, swipe-back is turned off on exercise pages so that leaving
   part-way can be confirmed. The back arrow still works.
