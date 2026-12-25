@@ -137,6 +137,25 @@ void main() {
     expect(find.byIcon(Icons.check_rounded), findsOneWidget);
   });
 
+  testWidgets('each set-up step opens at its top', (tester) async {
+    // Large text on a small phone, so steps scroll.
+    tester.view.physicalSize = const Size(720, 1280);
+    tester.view.devicePixelRatio = 2;
+    addTearDown(tester.view.reset);
+    await pumpSetUp(tester, profile: Profile());
+    await tester.enterText(find.byType(TextField), 'Ada');
+    await tapVisible(tester, 'Let\'s begin');
+    for (var step = 2; step <= 4; step++) {
+      // tapVisible scrolls down to Next; the next step must not stay there.
+      await tapVisible(tester, 'Next');
+      expect(find.text('Step ${step + 1} of 6'), findsOneWidget);
+      final scrollable = tester.state<ScrollableState>(
+        find.byType(Scrollable).first,
+      );
+      expect(scrollable.position.pixels, 0, reason: 'step ${step + 1}');
+    }
+  });
+
   testWidgets('the practice opens and can be left without saving', (
     tester,
   ) async {

@@ -91,6 +91,8 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
         body: SafeArea(
           child: Center(
             child: SingleChildScrollView(
+              // A new step opens at its top, not where the last one was.
+              key: ValueKey(_step),
               padding: const EdgeInsets.all(24),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 520),
