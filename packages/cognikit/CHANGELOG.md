@@ -1,5 +1,16 @@
 ## Unreleased
 
+* `FitOrScroll` and `ShrinkableHeight`: a task keeps its usual layout when
+  it fits and scrolls rather than cutting off when it does not, for
+  example at 200% text on a small phone. Used by Colour Words, Quick Look
+  and Switching; the task summary scrolls too and is a heading.
+* Quick Look with reduce motion rebuilds only when a fade changes (10
+  builds per presentation instead of 55).
+* A saved session with an impossible reaction time (such as infinity)
+  is kept, without that time, instead of failing to load.
+* Quick Reactions' circle is a button for screen readers; Remember the
+  Letter's buttons change label colour with their fill, with no
+  low-contrast moment.
 * `SpeedTask` (Quick Look): a picture shown for a few frames, then hidden,
   with an adaptive staircase (`SpeedStaircase`, `SpeedConfig`) that counts
   frames and keeps the level in milliseconds. Optional `introNote`.
