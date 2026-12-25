@@ -118,8 +118,8 @@ class YourDataScreen extends StatelessWidget {
             Heading('Copy my data', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Text(
-              'Copies everything, except the photos themselves, as text you '
-              'can paste into an email or a document.',
+              'Copies everything you have added and done, except the photos '
+              'themselves, as text you can paste into an email or a document.',
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 8),
