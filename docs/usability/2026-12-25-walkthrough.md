@@ -85,3 +85,70 @@ Not yet changed (need a product decision or more time):
 - The iOS swipe-back gesture is off on exercise pages, so leaving part-way
   can be confirmed; the back arrow still works.
 - Everything above needs confirming with real people.
+
+## Third walkthrough
+
+A third pass on the real release web build (`tool/build_web.sh`, served
+locally and driven in Chromium), again acting as a first-time user aged
+about 70. Phone size 390 × 844, then 200% text (on 390 × 844 and on a
+small 320 × 568 phone), then dark mode at 200%. It covered set-up, Today,
+a short session with an exercise stopped part-way, recall cards with a
+new word, adding a family photo with only a name, deleting it and Undo,
+My week, Progress, Settings, Your plan and Your data. Screenshots were
+taken at each step and looked at. Before it, the screens added by the
+product work (the "A new word" card, "Family photo deleted." with Undo,
+the lighter Add a family photo form and Today's "You have practised
+today" card) were added to the automated checks: Flutter's guidelines in
+light and dark, a small phone at 200% text, and what a screen reader
+hears.
+
+Confirmed working: set-up, the new-word card ("A new word", its meaning
+and example, one "Got it"), "Family photo deleted." with Undo putting the
+photo back, Today's session card, the stop question, My week's count,
+Progress's empty state, Your data, and the dark theme's red delete
+button.
+
+| # | Finding | Change |
+|---|---|---|
+| 1 | At 200% text on a small phone, Save on Add a family photo saved a photo **with no name**: the form was a lazy list, which drops boxes scrolled far out of view, and a form only checks the boxes that are built | The form is a Column, so every box is checked; a failed Save scrolls to the box that needs filling in. Tell today's story was changed the same way |
+| 2 | At 200% text on a small phone, every dialog ran off the bottom of the screen (by up to 350 px), hiding its buttons | Dialogs scroll, with their buttons in the scrolling part, and have narrower side margins; every dialog is checked at 200% on a 320 × 568 phone |
+| 3 | Questions inside text boxes were cut off: "How are they related? (opti…" at 100% on a 390-wide phone, and every question at 200% ("Who is in the …", "What year? (…") | Questions sit above their boxes, where they wrap, on every form (Add a family photo, Tell today's story, Photo of the day, Welcome, Your plan); screen readers hear the question and the box as one. Examples read "For example: Amara", so an empty box does not look filled in |
+| 4 | At 200% text on a small phone, the tab bar's words broke mid-word ("Exercis-es", "Progre-ss") and were cut off at the bottom; the icons were pushed above the bar | Tab words grow only while the longest still fits across a tab (never below 18 pt), the bar grows to the height its words take, and its icons grow gently (30 at 150% and above) |
+| 5 | The tab bar's icons and the icons given their own size (ticks beside answers, "Played today", Today's rows) stayed the same size at 200% text | They grow in step with other icons (a 28 becomes 42 at 200%) |
+| 6 | A tooltip repeating the tab's word covered the page after a mouse click | Tabs have no tooltip; their words are always shown |
+| 7 | "Add a family photo" was a floating button, which at 200% text was wider than a small phone, started off the left edge and covered the list | A full-width button at the top of Family photos and stories, whose words wrap |
+| 8 | Snack bars still grew and faded with Reduce motion on | They appear and go at once (Kinfold's switch or the phone's) |
+| 9 | After stopping an exercise: "Your answers so far won't be kept", then a tick and "What you have done is saved" | A pause icon and "Exercises you finished are saved." |
+| 10 | Today then offered "Carry on: 1 of 3 done", though nothing was finished | "Carry on with Recall cards (2 of 3)" |
+| 11 | After Undo, the photo came back with no word, so a screen reader user could not tell it had worked | "Family photo put back." |
+| 12 | "Kind of moment" choices read "home", "beach", "party" | "Home", "Beach", "Party" |
+
+Not changed (larger, or need a product decision):
+
+- **Reading a new word does not count.** After the only recall card of
+  the day was a new word, Today still said "Days practised this week: 0
+  of 3" and Progress listed Recall cards under "Not tried yet". This
+  follows the rule that reading a meaning is not scored, but a
+  first-time user may feel their effort was not seen. Suggestion: count
+  a word read as a practised day (not as a score), or say on the "Done"
+  page that new words are counted once they are asked about.
+- **"A new word" comes after the word.** The heading sits below the
+  word's own box, so someone moving by headings with a screen reader
+  lands past the word. Suggestion: put the heading first on new-word
+  cards (and consider it for the other recall cards, which share the
+  layout).
+- **Your plan says "Your name", then "Your first name".** Suggestion:
+  drop the section heading or reword the question.
+- **Set-up keeps nothing until it is finished.** Closing the browser at
+  step 4 starts set-up again from the name. Probably acceptable for
+  three minutes of set-up; worth checking with real people.
+- **At 200% text on a small phone, pages are long.** The Family page's
+  opening sentence alone is about half a screen high, and Today's session
+  card needs scrolling. Nothing is cut off, but a shorter opening line
+  on Family photos and stories would help.
+
+Notes: typing straight after tapping a box in the automated browser
+occasionally lost the first letter; with a short pause it never did,
+so this was put down to the automation rather than the app. As before,
+this pass was carried out by an AI agent, and everything above still
+needs confirming with real people, including screen-reader users.
