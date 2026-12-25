@@ -13,6 +13,7 @@ recommendation. Each note starts with what was done.
 | Photo-of-the-day card order | [daily-photo-order.md](daily-photo-order.md) | One new-card place a day is kept for a photo of the day |
 | Memory Lane and Story Recall beside recall cards | [quizzes-and-cards.md](quizzes-and-cards.md) | Kept in Exercises; sessions use recall cards instead |
 | Glasses and hearing questions | [sight-and-hearing.md](sight-and-hearing.md) | Glasses kept; the hearing aid question removed |
+| Phone backups | [backups.md](backups.md) | Backups stay allowed; the docs say so |
 
 ## Waiting for the owner
 
@@ -24,7 +25,6 @@ the app promises.
 |---|---|---|
 | Encrypting saved data | [encrypted-storage.md](encrypted-storage.md) | Encrypt the text data with a small, well-maintained package; leave photos to the phone's own encryption |
 | Daily reminders | [reminders.md](reminders.md) | One optional local reminder, off by default |
-| Phone backups | [backups.md](backups.md) | Allow backups, say so clearly (as now) |
 | Copy my data | [export.md](export.md) | Share a file instead of the clipboard |
 | Session lengths | [session-lengths.md](session-lengths.md) | Time them on a phone, then relabel or add exercises |
 | Boosters after the first weeks | [boosters.md](boosters.md) | Set the numbers, then a lighter rhythm on Today |

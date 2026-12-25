@@ -50,9 +50,10 @@ photo. It keeps its own copy of the photo inside the app.
 ## Backups
 
 Your phone may include Kinfold's data in its own backups (for example
-iCloud or Google backup), depending on your phone's settings. Kinfold does
-not control those backups. [Update once the backups decision in
-docs/decisions/backups.md is made.]
+iCloud or Google backup), depending on your phone's settings, as it does
+for most apps. This lets a new phone bring back your family photos'
+details and your progress. The backup goes to your own Google or iCloud
+account, not to us, and your phone's settings can turn backups off.
 
 ## Your choices and rights
 

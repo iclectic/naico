@@ -66,7 +66,10 @@ storage permission on current Android versions. Check this on a real device.
 ## Backups
 
 Phone backups (iCloud, Google) may include Kinfold's data, as the Your data
-page explains. *Decision needed:* whether to exclude the app from backups.
+page explains. **Decided:** backups stay allowed, so a new phone restores
+family photos' details and progress; the copy goes only to the person's own
+backup account ([decision](../decisions/backups.md)). Revisit together
+with encrypted storage.
 
 ## Special category data
 
@@ -96,7 +99,8 @@ with `tool/build_web.sh` carry a strict Content Security Policy.
 
 - [ ] Legal review of this checklist and a short privacy policy page
 - [ ] Decide on encrypted storage
-- [ ] Decide on backups and the clipboard export
+- [x] Decide on backups (allowed, see `docs/decisions/backups.md`)
+- [ ] Decide on the clipboard export
 - [ ] Confirm no network calls in the release build (proxy test)
 - [ ] Confirm the Android photo picker needs no extra permissions
 - [ ] Check the store listing passes the claims check and human review

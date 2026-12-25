@@ -1,5 +1,11 @@
 # Phone backups
 
+**Decided (25 December 2026):** option 1. Backups stay allowed, with no
+change to the app. The Your data page, the README FAQ, the privacy
+checklist, the privacy policy draft and the security review all say that
+the phone's own backup may include Kinfold's data, which goes only to the
+person's own account. Revisit with encrypted storage.
+
 **Question:** should Kinfold's data be included in iCloud and Google
 backups?
 

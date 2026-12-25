@@ -237,7 +237,7 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 |---|---|
 | **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet; on Android, the app does not even ask for internet access. |
 | **Are there adverts or trackers?** | No. |
-| **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
+| **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps, so a new phone can bring back your family photos' details and your progress. The backup goes only to your own Google or iCloud account, and your phone's settings can turn backups off. Kinfold itself sends nothing anywhere. |
 | **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves; [what each part means](docs/your-data-format.md)) and **Delete everything**. A single photo of the day can be deleted from its list. |
 | **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
 | **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**, including your name. |
