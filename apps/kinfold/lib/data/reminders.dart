@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 
+import '../clock.dart';
 import '../logging.dart';
 import 'persistence.dart';
 import 'profile.dart';
@@ -189,7 +190,7 @@ class Reminders extends ChangeNotifier {
     this.scheduler = const NoReminderScheduler(),
     DateTime Function()? clock,
   }) : _store = store ?? InMemoryStore(),
-       _clock = clock ?? DateTime.now {
+       _clock = clock ?? (() => AppClock.now()) {
     _read();
     profile.addListener(_preferencesChanged);
     _scheduledFor = _isOn ? reminderSlots(profile.preferences) : null;

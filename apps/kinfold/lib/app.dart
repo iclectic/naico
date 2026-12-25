@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_scope.dart';
+import 'clock.dart';
 import 'data/daily_photo.dart';
 import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
@@ -186,10 +187,6 @@ class KinfoldApp extends StatelessWidget {
 /// Four big, labelled tabs. Labels are always shown: icons alone are hard to
 /// learn for people new to smartphones.
 class HomeShell extends StatefulWidget {
-  /// The time now. Tests change it to move to another day.
-  @visibleForTesting
-  static DateTime Function() clock = DateTime.now;
-
   const HomeShell({super.key});
 
   @override
@@ -205,8 +202,7 @@ class _HomeShellState extends State<HomeShell> {
   late String _day = _today();
   late final _lifecycle = AppLifecycleListener(onResume: _checkDay);
 
-  static String _today() =>
-      HomeShell.clock().toIso8601String().substring(0, 10);
+  static String _today() => AppClock.now().toIso8601String().substring(0, 10);
 
   void _checkDay() {
     final today = _today();

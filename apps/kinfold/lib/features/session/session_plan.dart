@@ -8,6 +8,8 @@ import '../speed/quick_look_game.dart';
 
 import 'package:cognikit/cognikit.dart' show StroopTask;
 
+import '../../clock.dart';
+
 /// A short or standard session: a fixed order of exercises.
 enum SessionKind {
   short(
@@ -109,7 +111,7 @@ class SessionProgress {
   static SessionKind? finishedToday(KeyValueStore store, {DateTime? now}) {
     final (progress, _) = _read(store) ?? (null, null);
     if (progress == null) return null;
-    final today = dayOf(now ?? DateTime.now());
+    final today = dayOf(now ?? AppClock.now());
     return progress.day == today && progress.finished ? progress.kind : null;
   }
 
@@ -124,7 +126,7 @@ class SessionProgress {
   }) {
     final (progress, json) = _read(store) ?? (null, null);
     if (progress == null || json == null) return null;
-    final today = dayOf(now ?? DateTime.now());
+    final today = dayOf(now ?? AppClock.now());
     if (progress.day != today || progress.finished) return null;
     if (progress.nextIndex <= 0) return null;
     if (screenReader && !progress.screenReader) return null;

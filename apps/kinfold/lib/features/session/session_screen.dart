@@ -7,6 +7,7 @@ import '../games/exercise_exit_guard.dart';
 import '../games/game_catalog.dart';
 import '../../widgets/heading.dart';
 import 'session_plan.dart';
+import '../../clock.dart';
 
 /// Runs a short or standard session, one exercise after another.
 ///
@@ -49,7 +50,7 @@ class SessionScreen extends StatefulWidget {
 class _SessionScreenState extends State<SessionScreen> {
   /// The day the session began. A session that runs past midnight belongs
   /// to that day, so the next day starts fresh rather than "done".
-  final _day = SessionProgress.dayOf(DateTime.now());
+  final _day = SessionProgress.dayOf(AppClock.now());
 
   late int _index = widget.startAt;
 

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../widgets/heading.dart';
 import '../games/exercise_exit_guard.dart';
 import '../settings/settings_scope.dart';
+import '../../clock.dart';
 
 /// One multiple-choice recall question about a [source] item (a photo
 /// memory, a story, ...).
@@ -66,7 +67,7 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
     implements ExerciseInProgress {
   final _stopwatch = Stopwatch()..start();
   final _trials = <Trial>[];
-  final DateTime _startedAt = DateTime.now();
+  final DateTime _startedAt = AppClock.now();
   String? _chosen;
   bool _finished = false;
 

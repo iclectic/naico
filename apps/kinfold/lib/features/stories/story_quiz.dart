@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../data/story.dart';
 import '../recall/recall_quiz.dart';
+import '../../clock.dart';
 
 typedef StoryQuestion = RecallQuestion<Story>;
 
@@ -15,7 +16,7 @@ class StoryQuizGenerator {
     this.optionCount = 3,
     this.recentLimit = 10,
     DateTime? now,
-  }) : _now = now ?? DateTime.now();
+  }) : _now = now ?? AppClock.now();
 
   final Random _random;
   final int optionCount;

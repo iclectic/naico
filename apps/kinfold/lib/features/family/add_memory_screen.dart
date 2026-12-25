@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../../clock.dart';
 import '../../data/family_memory.dart';
 import '../../data/photo_store.dart';
 import '../../logging.dart';
@@ -143,8 +144,8 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
   String? _validYear(String? v) {
     if (v == null || v.trim().isEmpty) return null;
     final year = int.tryParse(v.trim());
-    if (year == null || year < 1900 || year > DateTime.now().year) {
-      return 'Enter a year between 1900 and ${DateTime.now().year}';
+    if (year == null || year < 1900 || year > AppClock.now().year) {
+      return 'Enter a year between 1900 and ${AppClock.now().year}';
     }
     return null;
   }
