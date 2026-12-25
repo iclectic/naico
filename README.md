@@ -314,6 +314,10 @@ cd apps/kinfold
 flutter run -d chrome
 ```
 
+> In a web browser, Kinfold keeps your photos inside the browser's own
+> storage, which has room for roughly 30 photos. If it fills up, Kinfold
+> says that it could not save. On a phone there is no such limit.
+
 <details>
 <summary>🛠️ <b>Something went wrong?</b></summary>
 
