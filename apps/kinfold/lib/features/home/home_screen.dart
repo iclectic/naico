@@ -87,7 +87,10 @@ class HomeScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Text('Today\'s exercises', style: theme.textTheme.titleLarge),
             const SizedBox(height: 8),
-            for (final game in suggestedGames(scope.profile.preferences.goals))
+            for (final game in suggestedGames(
+              scope.profile.preferences.goals,
+              empty: emptyExercises(scope),
+            ))
               GameCard(game: game, playedToday: playedToday(progress, game)),
             const SizedBox(height: 24),
             const InfoLinks(),
@@ -172,7 +175,13 @@ class _SessionCardState extends State<SessionCard> {
 
 /// Today's three suggestions, led by what the person chose to practise
 /// during set-up. With no choice: Quick Look, recall cards, Memory Lane.
-List<GameInfo> suggestedGames(Set<PractiseGoal> goals) {
+///
+/// Exercises in [empty] (nothing to show yet, such as Memory Lane before
+/// any photos are added) move to the end.
+List<GameInfo> suggestedGames(
+  Set<PractiseGoal> goals, {
+  Set<String> empty = const {},
+}) {
   const byGoal = {
     PractiseGoal.speed: ['speed', 'challenge_today'],
     PractiseGoal.memory: ['recall_cards', 'memory_lane', 'story_recall'],
@@ -190,7 +199,22 @@ List<GameInfo> suggestedGames(Set<PractiseGoal> goals) {
     for (final g in listed)
       if (!first.contains(g.taskId)) g,
   ];
-  return ordered.take(3).toList();
+  return [
+    ...ordered.where((g) => !empty.contains(g.taskId)),
+    ...ordered.where((g) => empty.contains(g.taskId)),
+  ].take(3).toList();
+}
+
+/// Exercises with nothing to show yet.
+Set<String> emptyExercises(AppScope scope) {
+  final noPhotos = scope.memories.active.isEmpty;
+  final noStories = scope.stories.stories.isEmpty;
+  return {
+    if (noPhotos) 'memory_lane',
+    if (noStories) 'story_recall',
+    if (noPhotos && noStories && scope.dailyPhotos.photos.isEmpty)
+      'recall_cards',
+  };
 }
 
 /// For people who chose everyday habits: this week's plan at a glance.

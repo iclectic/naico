@@ -247,4 +247,16 @@ void main() {
     expect(profile.preferences.days, {1, 3, 5, 7});
     expect(find.text('Kinfold does not send reminders yet.'), findsOneWidget);
   });
+
+  test('exercises with nothing to show move to the end', () {
+    final ids = [
+      for (final g in suggestedGames(
+        {PractiseGoal.memory},
+        empty: {'memory_lane', 'story_recall'},
+      ))
+        g.taskId,
+    ];
+    expect(ids.first, 'recall_cards');
+    expect(ids, isNot(contains('memory_lane')));
+  });
 }
