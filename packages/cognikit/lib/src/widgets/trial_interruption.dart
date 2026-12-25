@@ -20,6 +20,9 @@ mixin TrialInterruption<T extends StatefulWidget>
     on State<T>, WidgetsBindingObserver {
   bool _interrupted = false;
 
+  /// True between [holdTrials] and [releaseTrials].
+  bool _held = false;
+
   /// Whether a task is running, i.e. started and not yet complete.
   bool get trialsRunning;
 
@@ -33,6 +36,30 @@ mixin TrialInterruption<T extends StatefulWidget>
 
   /// Whether `inactive` on its own is ignored. False unless overridden.
   bool get ignoresInactive => false;
+
+  /// Pauses the task as if the app had left the foreground, e.g. while the
+  /// app asks a question over it. Does nothing unless [trialsRunning].
+  void holdTrials() {
+    if (_held) return;
+    _held = true;
+    if (!_interrupted && trialsRunning) {
+      _interrupted = true;
+      interruptTrial();
+    }
+  }
+
+  /// Ends [holdTrials]. The task carries on from the same trial, unless
+  /// the app is still in the background, in which case it does so on the
+  /// return.
+  void releaseTrials() {
+    if (!_held) return;
+    _held = false;
+    final state = WidgetsBinding.instance.lifecycleState;
+    if (_interrupted && (state == null || state == AppLifecycleState.resumed)) {
+      _interrupted = false;
+      if (trialsRunning) resumeTrial();
+    }
+  }
 
   @override
   void initState() {
@@ -49,7 +76,8 @@ mixin TrialInterruption<T extends StatefulWidget>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
-      if (_interrupted) {
+      // Still held: [releaseTrials] carries on instead.
+      if (_interrupted && !_held) {
         _interrupted = false;
         if (trialsRunning) resumeTrial();
       }

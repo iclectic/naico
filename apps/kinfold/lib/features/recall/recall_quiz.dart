@@ -4,6 +4,7 @@ import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../widgets/heading.dart';
+import '../games/exercise_exit_guard.dart';
 
 /// One multiple-choice recall question about a [source] item (a photo
 /// memory, a story, ...).
@@ -60,12 +61,17 @@ class RecallQuizView<T> extends StatefulWidget {
 }
 
 class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver
+    implements ExerciseInProgress {
   final _stopwatch = Stopwatch()..start();
   final _trials = <Trial>[];
   final DateTime _startedAt = DateTime.now();
   String? _chosen;
   bool _finished = false;
+
+  /// Asked about before back leaves part-way: answers are saved at the end.
+  @override
+  bool get inProgress => _questions.isNotEmpty && !_finished;
 
   @override
   void initState() {

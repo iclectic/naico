@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
@@ -138,62 +140,86 @@ class YourPlanScreen extends StatelessWidget {
   }
 }
 
-/// Changes the name used on Today. Saved with the Save button.
+/// Changes the name used on Today. Saved by itself, like the rest of the
+/// page: a moment after typing stops, when the box is left, and when the
+/// page is. An empty name is never saved.
 class _NameField extends StatefulWidget {
   const _NameField();
+
+  /// How long after the last key press the name is saved.
+  static const pause = Duration(milliseconds: 600);
 
   @override
   State<_NameField> createState() => _NameFieldState();
 }
 
 class _NameFieldState extends State<_NameField> {
-  late final _controller = TextEditingController(
-    text: AppScope.of(context).profile.name ?? '',
-  );
+  late final Profile _profile = AppScope.of(context).profile;
+  late final _controller = TextEditingController(text: _profile.name ?? '');
+  final _focus = FocusNode(debugLabel: 'Your first name');
+  Timer? _pending;
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    _focus.addListener(() {
+      if (!_focus.hasFocus) _save();
+    });
+  }
+
+  @override
   void dispose() {
+    // Leaving the page part-way through typing still keeps the name. Saved
+    // just after, as listeners cannot be told while the page is closing.
+    if (_pending?.isActive ?? false) {
+      _pending!.cancel();
+      final name = _controller.text.trim();
+      final profile = _profile;
+      if (name.isNotEmpty && name != profile.name) {
+        scheduleMicrotask(() => profile.setName(name));
+      }
+    }
+    _focus.dispose();
     _controller.dispose();
     super.dispose();
   }
 
+  void _changed(String text) {
+    // The message goes as soon as something is typed.
+    if (_error != null && text.trim().isNotEmpty) {
+      setState(() => _error = null);
+    }
+    _pending?.cancel();
+    _pending = Timer(_NameField.pause, _save);
+  }
+
   void _save() {
+    _pending?.cancel();
+    if (!mounted) return;
     final name = _controller.text.trim();
     if (name.isEmpty) {
       setState(() => _error = 'Please tell us your name');
       return;
     }
-    AppScope.of(context).profile.setName(name);
-    setState(() => _error = null);
-    FocusScope.of(context).unfocus();
-    ScaffoldMessenger.of(context)
-        .showSnackBar(const SnackBar(content: Text('Your name is saved.')));
+    if (_error != null) setState(() => _error = null);
+    if (name != _profile.name) _profile.setName(name);
   }
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        TextField(
-          controller: _controller,
-          textCapitalization: TextCapitalization.words,
-          // The same limit as at set-up.
-          inputFormatters: [LengthLimitingTextInputFormatter(60)],
-          decoration: InputDecoration(
-            labelText: 'Your first name',
-            errorText: _error,
-          ),
-          onSubmitted: (_) => _save(),
-        ),
-        const SizedBox(height: 8),
-        OutlinedButton(
-          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 56)),
-          onPressed: _save,
-          child: const Text('Save name'),
-        ),
-      ],
+    return TextField(
+      controller: _controller,
+      focusNode: _focus,
+      textCapitalization: TextCapitalization.words,
+      // The same limit as at set-up.
+      inputFormatters: [LengthLimitingTextInputFormatter(60)],
+      decoration: InputDecoration(
+        labelText: 'Your first name',
+        errorText: _error,
+      ),
+      onChanged: _changed,
+      onSubmitted: (_) => _save(),
     );
   }
 }

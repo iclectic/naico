@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/story.dart';
+import '../../widgets/form_text_field.dart';
 
 /// "Tell today's story": a short memory with who and where. Also used to
 /// correct a story already told.
@@ -17,6 +18,10 @@ class TellStoryScreen extends StatefulWidget {
   /// When editing, the form starts filled in, and saving keeps the story's
   /// id and the day it was told, so its recall card keeps its schedule.
   final Story? editing;
+
+  /// Shown at the top of the form.
+  static const allBoxesNeeded =
+      'Please fill in all four boxes. A few words in each is plenty.';
 
   @override
   State<TellStoryScreen> createState() => _TellStoryScreenState();
@@ -122,7 +127,7 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
       int maxLength = 80,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
-      child: TextFormField(
+      child: FormTextField(
         controller: c,
         decoration: InputDecoration(
           labelText: label,
@@ -133,7 +138,6 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
         maxLines: maxLines,
         // Keeps saved data and quiz options a sensible size.
         inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
-        textCapitalization: TextCapitalization.sentences,
       ),
     );
 
@@ -148,6 +152,14 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
+            // Said before Save, so four red boxes are not a surprise. Each
+            // box is needed: recall questions ask who was there and where,
+            // and recall cards show the title.
+            Text(
+              TellStoryScreen.allBoxesNeeded,
+              style: theme.textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 16),
             if (widget.editing == null) ...[
               Card(
                 color: theme.colorScheme.tertiaryContainer,

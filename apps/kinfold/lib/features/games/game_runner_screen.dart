@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import 'exercise_builder.dart';
+import 'exercise_exit_guard.dart';
 import 'game_catalog.dart';
 
 /// Hosts one game full screen, saves the result and shows a kind summary.
@@ -32,7 +33,7 @@ class GameRunnerScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(title: Text(game.title)),
-      body: SafeArea(child: body),
+      body: SafeArea(child: ExerciseExitGuard(child: body)),
     );
   }
 }

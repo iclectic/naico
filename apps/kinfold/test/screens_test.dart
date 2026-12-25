@@ -284,7 +284,7 @@ void main() {
 
     testWidgets('"Remove" removes only that memory', (tester) async {
       final memories = await open(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Remove'));
       await tester.pumpAndSettle();
       expect(memories.memories.map((m) => m.id), ['m1']);
       expect(find.text('Tunde, your son'), findsNothing);
@@ -300,7 +300,7 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove this memory'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Remove'));
       await tester.pumpAndSettle();
       expect(find.text('No memories yet'), findsOneWidget);
     });

@@ -28,4 +28,4 @@ export 'src/widgets/stroop_task.dart';
 export 'src/widgets/switching_challenge.dart';
 export 'src/widgets/task_intro.dart';
 export 'src/widgets/trial_interruption.dart'
-    show screenReaderOn, screenReaderTrialKey;
+    show TrialInterruption, screenReaderOn, screenReaderTrialKey;

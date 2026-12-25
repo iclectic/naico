@@ -291,17 +291,51 @@ void main() {
       scrollable: find.byType(Scrollable).last,
     );
     await tapVisible(tester, 'Your name, goals, days and new words');
+    // There is no Save button: the name saves itself, like the rest of
+    // the page.
+    expect(find.text('Save name'), findsNothing);
     await tester.enterText(find.byType(TextField), '  ');
-    await tapVisible(tester, 'Save name');
+    await tester.pump(const Duration(seconds: 1));
     expect(find.text('Please tell us your name'), findsOneWidget);
     expect(profile.name, 'Ada');
     await tester.enterText(find.byType(TextField), 'Adaeze');
-    await tapVisible(tester, 'Save name');
+    // The message goes as soon as something is typed.
+    await tester.pump();
+    expect(find.text('Please tell us your name'), findsNothing);
+    await tester.pump(const Duration(seconds: 1));
     expect(profile.name, 'Adaeze');
     // At most 60 letters, as at set-up.
     await tester.enterText(find.byType(TextField), 'A' * 100);
-    await tapVisible(tester, 'Save name');
+    await tester.pump(const Duration(seconds: 1));
     expect(profile.name, hasLength(60));
+  });
+
+  testWidgets('a name typed in Your plan is kept when leaving at once', (
+    tester,
+  ) async {
+    final profile = Profile(name: 'Ada');
+    await pumpSetUp(tester, profile: profile);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Your name, goals, days and new words'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapVisible(tester, 'Your name, goals, days and new words');
+    await tester.enterText(find.byType(TextField), 'Adaeze');
+    // Straight back, before the pause after typing.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(profile.name, 'Adaeze');
+    expect(find.text('Your first name'), findsNothing);
+
+    // An empty name is never saved, even when leaving.
+    await tapVisible(tester, 'Your name, goals, days and new words');
+    await tester.enterText(find.byType(TextField), '');
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(profile.name, 'Adaeze');
   });
 
   testWidgets('Today\'s suggestions update when a photo is added', (

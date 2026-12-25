@@ -7,6 +7,7 @@ import '../../data/recall_store.dart';
 import '../../widgets/memory_photo.dart';
 import 'daily_photo_screen.dart';
 import '../../widgets/heading.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// Every photo of the day taken so far, newest first, with the day and the
 /// note. Each can be rested, used again or deleted.
@@ -111,27 +112,16 @@ class _DailyPhotoTile extends StatelessWidget {
 
   Future<void> _confirmDelete(BuildContext context) async {
     final scope = AppScope.of(context);
-    final delete = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete this photo?'),
-        content: Text(
+    final delete = await confirmDialog(
+      context,
+      title: 'Delete this photo?',
+      content:
           'The photo from ${dayLabel(photo.takenOn, now: (clock ?? DateTime.now)())} and your note will be '
           'removed from this device.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
+      keepLabel: 'Keep it',
+      actionLabel: 'Delete',
     );
-    if (!(delete ?? false)) return;
+    if (!delete) return;
     scope.dailyPhotos.remove(photo.id);
     scope.recall.removeSource(RecallCardSource.daily, photo.id);
     await (photos ?? PhotoStore.shared).delete(photo.imagePath);
@@ -265,6 +255,10 @@ class _NoteDialogState extends State<_NoteDialog> {
       maxLength: 140,
       textCapitalization: TextCapitalization.sentences,
       decoration: InputDecoration(labelText: 'Your note', errorText: _error),
+      // The message goes once something is typed.
+      onChanged: (_) {
+        if (_error != null) setState(() => _error = null);
+      },
     ),
     actions: [
       TextButton(

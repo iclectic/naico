@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../games/exercise_builder.dart';
+import '../games/exercise_exit_guard.dart';
 import '../games/game_catalog.dart';
 import 'session_plan.dart';
 
@@ -92,12 +93,14 @@ class _SessionScreenState extends State<SessionScreen> {
       body: SafeArea(
         child: KeyedSubtree(
           key: ValueKey(_index),
-          child: Builder(
-            builder: (context) => buildExercise(
-              context,
-              _game,
-              onComplete: _done,
-              onSelfSavedDone: _done,
+          child: ExerciseExitGuard(
+            child: Builder(
+              builder: (context) => buildExercise(
+                context,
+                _game,
+                onComplete: _done,
+                onSelfSavedDone: _done,
+              ),
             ),
           ),
         ),

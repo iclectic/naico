@@ -9,6 +9,7 @@ import '../challenges/todays_challenge.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/copy_text.dart';
 import '../../widgets/heading.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// What Kinfold keeps, a copy of it, and a way to delete all of it.
 class YourDataScreen extends StatelessWidget {
@@ -16,6 +17,9 @@ class YourDataScreen extends StatelessWidget {
 
   /// Defaults to [PhotoStore.shared]; tests pass a fake.
   final PhotoStore? photos;
+
+  /// Shown on Welcome once everything has been deleted.
+  static const deletedMessage = 'Everything has been deleted.';
 
   /// Everything Kinfold has saved, as readable JSON. Photos are listed by
   /// file name only.
@@ -157,28 +161,27 @@ class YourDataScreen extends StatelessWidget {
 
   Future<void> _confirmDelete(BuildContext context, AppScope scope) async {
     final navigator = Navigator.of(context);
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete everything?'),
-        content: const Text(
+    // The app's own messenger, so the message stays when this page has
+    // gone and Welcome shows instead.
+    final messenger = ScaffoldMessenger.of(context);
+    final sure = await confirmDialog(
+      context,
+      title: 'Delete everything?',
+      content:
           'Your name, photos, stories, results and plans will be removed '
           'from Kinfold. This cannot be undone.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Keep my data'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Delete everything'),
-          ),
-        ],
-      ),
+      keepLabel: 'Keep my data',
+      actionLabel: 'Delete everything',
     );
-    if (sure != true) return;
+    if (!sure) return;
     navigator.popUntil((route) => route.isFirst);
     await deleteEverything(scope, photos: photos);
+    // Without a word, jumping to Welcome can look like something broke.
+    messenger.showSnackBar(
+      const SnackBar(
+        content: Text(YourDataScreen.deletedMessage),
+        duration: Duration(seconds: 10),
+      ),
+    );
   }
 }

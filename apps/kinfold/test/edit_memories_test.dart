@@ -437,7 +437,7 @@ void main() {
       final (stories, recall) = await open(tester);
       await _tap(tester, find.widgetWithText(TextButton, 'Delete'));
       expect(find.text('Delete this story?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
       await tester.pumpAndSettle();
 
       expect(stories.stories, isEmpty);
