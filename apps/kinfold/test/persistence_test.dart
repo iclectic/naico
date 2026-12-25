@@ -77,6 +77,25 @@ void main() {
     );
   });
 
+  test(
+    'takeWhere and restore put items back in their places, and save',
+    () async {
+      final store = InMemoryStore();
+      final memories = MemoryRepository(store: store, initial: demoMemories);
+      final ids = memories.memories.map((m) => m.id).toList();
+      final taken = memories.takeWhere((m) => m.id == ids[0] || m.id == ids[2]);
+      expect(taken.map((t) => t.$1), [0, 2]);
+      expect(memories.memories.map((m) => m.id), [ids[1], ...ids.skip(3)]);
+
+      memories.restore(taken);
+      expect(memories.memories.map((m) => m.id), ids);
+      await memories.saved;
+      expect(MemoryRepository(store: store).memories.map((m) => m.id), ids);
+      // Nothing matched: nothing taken, nothing to put back.
+      expect(memories.takeWhere((m) => m.id == 'none'), isEmpty);
+    },
+  );
+
   test('saved data wins over initial seed data', () {
     final store = InMemoryStore();
     MemoryRepository(store: store).add(demoMemories.first);

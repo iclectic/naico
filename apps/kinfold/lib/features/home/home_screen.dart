@@ -114,6 +114,14 @@ class HomeScreen extends StatelessWidget {
 class SessionCard extends StatefulWidget {
   const SessionCard({super.key});
 
+  /// Shown when any exercise, recall cards included, was done today but
+  /// no session was started. The day already counts towards the week, so
+  /// the card says so rather than reading as if nothing had been done.
+  static const practisedText =
+      'You have practised today, so today counts towards this week. A '
+      'session is here if you would like to do more: speed first, then '
+      'recall, then a challenge.';
+
   @override
   State<SessionCard> createState() => _SessionCardState();
 }
@@ -128,8 +136,16 @@ class _SessionCardState extends State<SessionCard> {
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
     final scope = AppScope.of(context);
+    // Rebuilt when an exercise is saved, which can change what it says.
+    return ListenableBuilder(
+      listenable: scope.progress,
+      builder: (context, _) => _build(context, scope),
+    );
+  }
+
+  Widget _build(BuildContext context, AppScope scope) {
+    final theme = Theme.of(context);
     final unfinished = SessionProgress.unfinishedToday(scope.store);
     final finished = unfinished == null
         ? SessionProgress.finishedToday(scope.store)
@@ -178,6 +194,8 @@ class _SessionCardState extends State<SessionCard> {
                   ),
                 ],
               )
+            else if (unfinished == null && scope.progress.practisedToday())
+              Text(SessionCard.practisedText, style: theme.textTheme.bodyLarge)
             else
               Text(
                 'Speed first, then recall, then a challenge. You can stop '

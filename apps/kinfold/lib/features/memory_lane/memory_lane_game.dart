@@ -55,10 +55,10 @@ class _MemoryLaneGameState extends State<MemoryLaneGame> {
 
     revealBuilder: (context, q, correct) => RevealCard(
       headline: correct
-          ? 'Yes! That\'s ${q.source.personName}, ${q.source.relationship}.'
+          ? 'Yes! That\'s ${q.source.whoLine}.'
           : 'It was ${q.answer}.',
-      body: q.source.caption,
-      footer: 'Shared by ${q.source.addedBy}',
+      body: q.source.caption.trim(),
+      footer: q.source.sharedBy,
     ),
   );
 }

@@ -87,11 +87,7 @@ Future<void> _pump(
 
 /// Scrolls [finder] into view in the page's list and taps it.
 Future<void> _tap(WidgetTester tester, Finder finder) async {
-  await tester.scrollUntilVisible(
-    finder,
-    200,
-    scrollable: find.byType(Scrollable).last,
-  );
+  await tester.scrollUntilVisible(finder, 200, scrollable: _pageList);
   await tester.pumpAndSettle();
   await tester.tap(finder);
   await tester.pumpAndSettle();
@@ -100,13 +96,17 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 /// Replaces the text of the form field labelled [label].
 Future<void> _enter(WidgetTester tester, String label, String text) async {
   final field = find.widgetWithText(TextFormField, label);
-  await tester.scrollUntilVisible(
-    field,
-    200,
-    scrollable: find.byType(Scrollable).last,
-  );
+  await tester.scrollUntilVisible(field, 200, scrollable: _pageList);
   await tester.enterText(field, text);
 }
+
+/// The scrolling list of the page on top (not a text box's own scrolling).
+Finder get _pageList => find
+    .descendant(
+      of: find.byType(ListView).last,
+      matching: find.byType(Scrollable),
+    )
+    .first;
 
 String _value(WidgetTester tester, String label) => tester
     .widget<TextFormField>(find.widgetWithText(TextFormField, label))
@@ -201,15 +201,27 @@ void main() {
 
       expect(find.text('Edit this family photo'), findsOneWidget);
       expect(_value(tester, 'Who is in the photo?'), 'Kemi');
-      expect(_value(tester, 'How are they related?'), 'your niece');
-      expect(_value(tester, 'Where was it?'), 'Abuja');
-      expect(_value(tester, 'What year?'), '2010');
-      expect(_value(tester, 'What\'s the story?'), 'Her first bike.');
-      expect(_value(tester, 'Your name'), 'Tola');
+      expect(_value(tester, 'How are they related? (optional)'), 'your niece');
+      expect(_value(tester, 'Where was it? (optional)'), 'Abuja');
+      expect(_value(tester, 'What year? (optional)'), '2010');
+      expect(
+        _value(tester, 'What\'s the story? (optional)'),
+        'Her first bike.',
+      );
+      await tester.scrollUntilVisible(
+        find.text('Who is adding this photo? (optional)'),
+        200,
+        scrollable: _pageList,
+      );
+      expect(_value(tester, 'Who is adding this photo? (optional)'), 'Tola');
 
-      await _enter(tester, 'Where was it?', 'Kano');
-      await _enter(tester, 'What year?', '2011');
-      await _enter(tester, 'What\'s the story?', 'Her first red bike.');
+      await _enter(tester, 'Where was it? (optional)', 'Kano');
+      await _enter(tester, 'What year? (optional)', '2011');
+      await _enter(
+        tester,
+        'What\'s the story? (optional)',
+        'Her first red bike.',
+      );
       await _tap(tester, find.text('Save changes'));
 
       final saved = memories.memories.single;
@@ -269,7 +281,7 @@ void main() {
       );
       await _tap(tester, find.byTooltip('Edit this family photo'));
       await _tap(tester, find.text('Choose photo'));
-      await _enter(tester, 'Where was it?', 'Kano');
+      await _enter(tester, 'Where was it? (optional)', 'Kano');
       await tester.pageBack();
       await tester.pumpAndSettle();
 
@@ -294,7 +306,7 @@ void main() {
       // Rested while the edit page is open: the edit keeps it resting.
       await _tap(tester, find.byTooltip('Edit this family photo'));
       memories.setResting('m1', resting: true);
-      await _enter(tester, 'Where was it?', 'Kano');
+      await _enter(tester, 'Where was it? (optional)', 'Kano');
       await _tap(tester, find.text('Save changes'));
       expect(memories.memories.single.resting, isTrue);
       expect(memories.memories.single.place, 'Kano');
@@ -325,7 +337,7 @@ void main() {
         recall: recall,
       );
       await _tap(tester, find.byTooltip('Edit this family photo'));
-      await _enter(tester, 'Your name', 'Tola A.');
+      await _enter(tester, 'Who is adding this photo? (optional)', 'Tola A.');
       await _tap(tester, find.text('Save changes'));
 
       expect(memories.memories.single.resting, isTrue);
@@ -353,15 +365,100 @@ void main() {
       return (memories, recall, photos);
     }
 
-    testWidgets('removes the file, the memory and its cards', (tester) async {
+    testWidgets('removes the memory and its cards, then the file once Undo '
+        'has gone', (tester) async {
       final (memories, recall, photos) = await open(tester);
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
       expect(memories.memories, isEmpty);
-      expect(photos.deleted, ['photo_kemi.jpg']);
       // Only the story's card is left.
       expect(recall.cards.map((c) => c.cardId), ['story:s1:what']);
+      // The file is kept while Undo is offered.
+      expect(find.text('Family photo deleted.'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+      expect(photos.deleted, isEmpty);
+
+      await tester.pump(FamilyScreen.undoTime);
+      await tester.pumpAndSettle();
+      expect(find.text('Family photo deleted.'), findsNothing);
+      expect(photos.deleted, ['photo_kemi.jpg']);
+      expect(memories.memories, isEmpty);
+    });
+
+    testWidgets('Undo puts back the photo and its cards exactly', (
+      tester,
+    ) async {
+      final photos = _FakePhotos();
+      const other = FamilyMemory(
+        id: 'm0',
+        personName: 'Tunde',
+        relationship: 'your son',
+        place: 'Lagos',
+        year: 1995,
+        caption: 'Graduation.',
+        addedBy: 'Tola',
+        imagePath: 'photo_tunde.jpg',
+      );
+      const after = FamilyMemory(
+        id: 'm2',
+        personName: 'Ama',
+        relationship: 'your sister',
+        place: 'Accra',
+        year: 1970,
+        caption: 'A wedding.',
+        addedBy: 'Tola',
+        imagePath: 'photo_ama.jpg',
+      );
+      final memories = MemoryRepository(initial: [other, _memory, after]);
+      final stories = StoryRepository(initial: [_story]);
+      final recall = _recallFor(memories, stories);
+      // Some progress beyond the first step, so a fresh card would differ.
+      recall.rate('memory:m1:who', RecallRating.gotIt, DateTime(2026, 6, 20));
+      final before = [...recall.cards];
+      final beforeMemories = [...memories.memories];
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: photos)),
+        memories: memories,
+        stories: stories,
+        recall: recall,
+      );
+      // Newest is listed first: Ama, then Kemi.
+      await tester.scrollUntilVisible(
+        find.text('Kemi, your niece'),
+        200,
+        scrollable: _pageList,
+      );
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Kemi, your niece'),
+            matching: find.byType(Card),
+          ),
+          matching: find.byTooltip('Delete this family photo'),
+        ),
+      );
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(memories.memories.map((m) => m.id), ['m0', 'm2']);
+      expect(
+        recall.cards.any((c) => c.cardId.startsWith('memory:m1:')),
+        isFalse,
+      );
+
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+      await tester.pumpAndSettle();
+      expect(memories.memories, beforeMemories);
+      expect(recall.cards, before);
+      expect(find.text('Kemi, your niece'), findsOneWidget);
+
+      // Long after: the photo file is still there.
+      await tester.pump(FamilyScreen.undoTime * 2);
+      await tester.pumpAndSettle();
+      expect(photos.deleted, isEmpty);
+      expect(memories.memories, beforeMemories);
     });
 
     testWidgets('"Keep it" changes nothing', (tester) async {

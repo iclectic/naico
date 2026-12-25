@@ -75,6 +75,10 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(memories.memories, isEmpty);
+    // Kept while Undo is offered, then deleted.
+    expect(photos.deleted, isEmpty);
+    await tester.pump(FamilyScreen.undoTime);
+    await tester.pumpAndSettle();
     expect(photos.deleted, ['photo_kemi.jpg']);
   });
 

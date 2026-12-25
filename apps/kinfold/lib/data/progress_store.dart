@@ -34,6 +34,13 @@ class ProgressStore extends PersistedList<TaskSession> {
 
   _SessionIndex? _indexCache;
 
+  /// Whether anything was practised on the day of [now]: the same test
+  /// that counts a day in [daysPlayedThisWeek].
+  bool practisedToday({DateTime? now}) {
+    final today = _dateOnly(now ?? DateTime.now());
+    return items.any((s) => _dateOnly(s.startedAt) == today);
+  }
+
   /// Days this week (Monday to Sunday) with at least one session.
   int daysPlayedThisWeek({DateTime? now}) =>
       _daysPlayedInWeekStarting(_weekStart(now ?? DateTime.now()));

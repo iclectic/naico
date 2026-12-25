@@ -24,6 +24,10 @@ class AddMemoryScreen extends StatefulWidget {
   /// id, so its recall cards keep their schedule.
   final FamilyMemory? editing;
 
+  /// Shown at the top of the form.
+  static const whichBoxesNeeded =
+      'Only "Who is in the photo?" is needed. The other boxes are optional.';
+
   @override
   State<AddMemoryScreen> createState() => _AddMemoryScreenState();
 }
@@ -56,11 +60,23 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
     _person.text = m.personName;
     _relationship.text = m.relationship;
     _place.text = m.place;
-    _year.text = '${m.year}';
+    _year.text = m.year > 0 ? '${m.year}' : '';
     _caption.text = m.caption;
     _addedBy.text = m.addedBy;
     _scene = m.scene;
     _imagePath = m.imagePath;
+  }
+
+  var _filledName = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // A new photo is most often added by the person using Kinfold, so
+    // their name is filled in; anyone else can change it.
+    if (_filledName || _editing) return;
+    _filledName = true;
+    _addedBy.text = AppScope.of(context).profile.name?.trim() ?? '';
   }
 
   /// Deletes a copy this screen picked, never the memory's saved photo.
@@ -117,11 +133,15 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
     super.dispose();
   }
 
+  static String? _optional(String? _) => null;
+
   String? _required(String? v) =>
       (v == null || v.trim().isEmpty) ? 'Please fill this in' : null;
 
+  /// The year is optional, but when given it must be a real one.
   String? _validYear(String? v) {
-    final year = int.tryParse(v ?? '');
+    if (v == null || v.trim().isEmpty) return null;
+    final year = int.tryParse(v.trim());
     if (year == null || year < 1900 || year > DateTime.now().year) {
       return 'Enter a year between 1900 and ${DateTime.now().year}';
     }
@@ -158,7 +178,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       personName: _person.text.trim(),
       relationship: _relationship.text.trim(),
       place: _place.text.trim(),
-      year: int.parse(_year.text),
+      year: int.tryParse(_year.text.trim()) ?? 0,
       caption: _caption.text.trim(),
       addedBy: _addedBy.text.trim(),
       scene: _scene,
@@ -194,7 +214,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       TextEditingController c,
       String label, {
       String? hint,
-      String? Function(String?)? validator,
+      String? Function(String?)? validator = _optional,
       TextInputType? keyboard,
       int maxLines = 1,
       int maxLength = 80,
@@ -207,7 +227,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
           hintText: hint,
           border: const OutlineInputBorder(),
         ),
-        validator: validator ?? _required,
+        validator: validator,
         keyboardType: keyboard,
         maxLines: maxLines,
         // Keeps saved data and quiz options a sensible size.
@@ -267,28 +287,38 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
               ],
             ),
             const SizedBox(height: 20),
-            field(_person, 'Who is in the photo?', hint: 'Amara'),
+            Text(
+              AddMemoryScreen.whichBoxesNeeded,
+              style: Theme.of(context).textTheme.bodyLarge,
+            ),
+            const SizedBox(height: 16),
+            field(
+              _person,
+              'Who is in the photo?',
+              hint: 'Amara',
+              validator: _required,
+            ),
             field(
               _relationship,
-              'How are they related?',
+              'How are they related? (optional)',
               hint: 'your granddaughter',
             ),
-            field(_place, 'Where was it?', hint: 'Brighton beach'),
+            field(_place, 'Where was it? (optional)', hint: 'Brighton beach'),
             field(
               _year,
-              'What year?',
+              'What year? (optional)',
               validator: _validYear,
               keyboard: TextInputType.number,
               maxLength: 4,
             ),
             field(
               _caption,
-              'What\'s the story?',
+              'What\'s the story? (optional)',
               hint: 'What happened that day?',
               maxLines: 3,
               maxLength: 1000,
             ),
-            field(_addedBy, 'Your name'),
+            field(_addedBy, 'Who is adding this photo? (optional)'),
             Text(
               'Kind of moment',
               style: Theme.of(context).textTheme.titleMedium,

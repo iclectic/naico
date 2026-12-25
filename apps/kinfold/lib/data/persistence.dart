@@ -169,6 +169,27 @@ class PersistedList<T> extends ChangeNotifier {
     if (changed) _changed();
   }
 
+  /// Removes the items matching [test], as [removeWhere] does, and returns
+  /// each with the place it had, so [restore] can put them back exactly.
+  List<(int, T)> takeWhere(bool Function(T) test) {
+    final taken = [
+      for (var i = 0; i < _items.length; i++)
+        if (test(_items[i])) (i, _items[i]),
+    ];
+    if (taken.isNotEmpty) removeWhere(test);
+    return taken;
+  }
+
+  /// Puts back items returned by [takeWhere], each at its old place (or at
+  /// the end, if the list has since become shorter), as one change.
+  void restore(List<(int, T)> taken) {
+    if (taken.isEmpty) return;
+    for (final (at, item) in [...taken]..sort((a, b) => a.$1 - b.$1)) {
+      _items.insert(at.clamp(0, _items.length), item);
+    }
+    _changed();
+  }
+
   void removeWhere(bool Function(T) test) {
     final before = _items.length;
     _items.removeWhere(test);

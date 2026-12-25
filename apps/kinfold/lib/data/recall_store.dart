@@ -285,14 +285,16 @@ class RecallStore extends PersistedList<CardState> {
       removeSource(RecallCardSource.memory, memoryId);
 
   /// Removes every card made from [sourceId] of the given [source].
-  void removeSource(RecallCardSource source, String sourceId) {
-    bool matches(CardState c) {
-      final ref = RecallCardRef.parse(c.cardId);
-      return ref != null && ref.source == source && ref.sourceId == sourceId;
-    }
+  void removeSource(RecallCardSource source, String sourceId) =>
+      takeSource(source, sourceId);
 
-    if (items.any(matches)) removeWhere(matches);
-  }
+  /// Removes every card made from [sourceId] of the given [source], and
+  /// returns them with their places and progress, for [restore].
+  List<(int, CardState)> takeSource(RecallCardSource source, String sourceId) =>
+      takeWhere((c) {
+        final ref = RecallCardRef.parse(c.cardId);
+        return ref != null && ref.source == source && ref.sourceId == sourceId;
+      });
 }
 
 bool _sameDay(DateTime a, DateTime b) =>

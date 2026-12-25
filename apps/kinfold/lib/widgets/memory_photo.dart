@@ -52,10 +52,7 @@ class MemoryPhoto extends StatelessWidget {
   /// screen reader should say it: "Photo of Amara, your granddaughter, at
   /// Brighton beach, 2019".
   static String describe(FamilyMemory memory) {
-    final who = [
-      memory.personName,
-      memory.relationship,
-    ].map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ');
+    final who = memory.whoLine;
     final place = memory.place.trim();
     final buffer = StringBuffer(who.isEmpty ? 'Family photo' : 'Photo of $who');
     if (place.isNotEmpty) buffer.write('${who.isEmpty ? '' : ','} at $place');
