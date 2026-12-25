@@ -185,6 +185,19 @@ void main() {
     await tester.pump();
     expect(find.text('Please choose at least 3 things first.'), findsOneWidget);
     expect(habits.thisWeek(), isEmpty);
+    // Said beside the button, not in a message that covers it: Save and
+    // the count can still be seen and tapped straight away.
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(save.hitTestable(), findsOneWidget);
+    expect(find.text('Chosen: 0 of 3 to 5.').hitTestable(), findsOneWidget);
+    // Announced by itself when it appears.
+    expect(
+      tester
+          .getSemantics(find.text('Please choose at least 3 things first.'))
+          .flagsCollection
+          .isLiveRegion,
+      isTrue,
+    );
   });
 
   testWidgets('no more than five can be chosen', (tester) async {
