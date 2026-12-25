@@ -247,6 +247,8 @@ class _NoteDialogState extends State<_NoteDialog> {
 
   @override
   Widget build(BuildContext context) => AlertDialog(
+    // Announced when the dialog opens, rather than Android's "Alert".
+    semanticLabel: 'What is it, and where?',
     title: const Text('What is it, and where?'),
     content: TextField(
       controller: _controller,

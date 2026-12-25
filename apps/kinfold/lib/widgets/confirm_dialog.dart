@@ -45,6 +45,8 @@ class ConfirmDialog extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
+      // Announced when the dialog opens, rather than Android's "Alert".
+      semanticLabel: title,
       title: Text(title),
       content: Text(content),
       actions: [
