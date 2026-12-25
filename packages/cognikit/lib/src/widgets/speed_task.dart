@@ -14,6 +14,8 @@ import 'trial_interruption.dart';
 
 /// Timing details of the latest presentation, for a developer screen.
 class SpeedTaskDebug {
+  /// Creates a report. Made by [SpeedTask] for its [SpeedTask.onDebug]
+  /// callback.
   const SpeedTaskDebug({
     required this.stage,
     required this.displayMs,
@@ -80,6 +82,7 @@ class SpeedTaskDebug {
 /// The default, [PlatformSpeedFrameTimings], uses the engine's frame
 /// numbers and [SchedulerBinding.addTimingsCallback]. Tests pass a fake.
 abstract class SpeedFrameTimings {
+  /// Allows subclasses to have const constructors.
   const SpeedFrameTimings();
 
   /// The number of the frame being drawn, matching [FrameTiming.frameNumber],
@@ -87,13 +90,17 @@ abstract class SpeedFrameTimings {
   /// callback).
   int? get currentFrameNumber;
 
+  /// Starts calling [callback] with batches of [FrameTiming]s as they
+  /// arrive.
   void addListener(TimingsCallback callback);
 
+  /// Stops calling a [callback] added with [addListener].
   void removeListener(TimingsCallback callback);
 }
 
 /// Frame numbers and timings from the Flutter engine.
 class PlatformSpeedFrameTimings extends SpeedFrameTimings {
+  /// Creates the engine-backed source. It holds no state.
   const PlatformSpeedFrameTimings();
 
   @override
@@ -146,6 +153,7 @@ class PlatformSpeedFrameTimings extends SpeedFrameTimings {
 /// scored (frames kept dropping), [onEndedEarly] is called instead of
 /// [onComplete].
 class SpeedTask extends StatefulWidget {
+  /// Creates the task. [trialCount] must be at least 1.
   const SpeedTask({
     super.key,
     required this.onComplete,
@@ -165,6 +173,7 @@ class SpeedTask extends StatefulWidget {
     this.introNote,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
+  /// The task id its sessions are saved under.
   static const taskId = 'speed';
 
   /// Shown when the session ends without a single scored trial.
@@ -189,6 +198,8 @@ class SpeedTask extends StatefulWidget {
   /// Scored trials per session. Repeated presentations do not count.
   final int trialCount;
 
+  /// The timing and staircase settings. The staircase throws an
+  /// [ArgumentError] if they are invalid; see [SpeedConfig.validate].
   final SpeedConfig config;
 
   /// Where the staircase starts. Pass a saved state's
@@ -200,6 +211,8 @@ class SpeedTask extends StatefulWidget {
   /// carry the level on.
   final ValueChanged<SpeedStaircaseState>? onStaircaseChanged;
 
+  /// The source of randomness for the pictures and dot positions; a new
+  /// [Random] if null.
   final Random? random;
 
   /// A gentler presentation with no flash: the field keeps one calm colour

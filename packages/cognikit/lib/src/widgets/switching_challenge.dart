@@ -22,6 +22,7 @@ import 'trial_interruption.dart';
 /// the app hides the number; it is shown again on return. A brief
 /// `inactive` state on its own (a system dialog) is ignored.
 class SwitchingChallenge extends StatefulWidget {
+  /// Creates the challenge. [trialCount] must be at least 1.
   const SwitchingChallenge({
     super.key,
     required this.onComplete,
@@ -31,11 +32,21 @@ class SwitchingChallenge extends StatefulWidget {
     this.feedbackDuration = const Duration(milliseconds: 800),
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
+  /// The task id its sessions are saved under, the same as
+  /// [ChallengeKind.switching].
   static const taskId = 'challenge_switching';
 
+  /// Called once, with the whole session, after the last number.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many numbers make up the session, at least 1.
   final int trialCount;
+
+  /// The source of randomness for the numbers and boxes; a new [Random] if
+  /// null.
   final Random? random;
+
+  /// How long each number waits for an answer before it counts as missed.
   final Duration responseWindow;
 
   /// How long "Right." or "Not this time." shows before the next number.

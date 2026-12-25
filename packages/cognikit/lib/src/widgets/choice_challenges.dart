@@ -20,6 +20,7 @@ import 'trial_interruption.dart';
 /// holds `level`, `answer` and `chosen`. The reaction time is recorded for
 /// information only.
 class EverydayMathsChallenge extends StatelessWidget {
+  /// Creates the challenge. [questionCount] must be at least 1.
   const EverydayMathsChallenge({
     super.key,
     required this.onComplete,
@@ -29,9 +30,14 @@ class EverydayMathsChallenge extends StatelessWidget {
     this.random,
   }) : assert(questionCount > 0, 'questionCount must be at least 1');
 
+  /// The task id its sessions are saved under, the same as
+  /// [ChallengeKind.maths].
   static const taskId = 'challenge_maths';
 
+  /// Called once, with the whole session, after the last question.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many questions to ask, at least 1.
   final int questionCount;
 
   /// The level to start at, from 1 to 3. Save the last level from
@@ -40,6 +46,9 @@ class EverydayMathsChallenge extends StatelessWidget {
 
   /// Called with the level after every answer.
   final ValueChanged<int>? onLevelChanged;
+
+  /// The source of randomness for the questions; a new [Random] if
+  /// null. Pass a seeded one for repeatable questions.
   final Random? random;
 
   @override
@@ -65,6 +74,7 @@ class EverydayMathsChallenge extends StatelessWidget {
 /// Works like [EverydayMathsChallenge]. Conditions start with `numbers_` or
 /// `shapes_` followed by the rule, such as `shapes_arrow_turns`.
 class PatternsChallenge extends StatelessWidget {
+  /// Creates the challenge. [questionCount] must be at least 1.
   const PatternsChallenge({
     super.key,
     required this.onComplete,
@@ -74,12 +84,25 @@ class PatternsChallenge extends StatelessWidget {
     this.random,
   }) : assert(questionCount > 0, 'questionCount must be at least 1');
 
+  /// The task id its sessions are saved under, the same as
+  /// [ChallengeKind.patterns].
   static const taskId = 'challenge_patterns';
 
+  /// Called once, with the whole session, after the last question.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many questions to ask, at least 1.
   final int questionCount;
+
+  /// The level to start at, from 1 to 3. Save the last level from
+  /// [onLevelChanged] to carry it on.
   final int initialLevel;
+
+  /// Called with the level after every answer.
   final ValueChanged<int>? onLevelChanged;
+
+  /// The source of randomness for the questions; a new [Random] if
+  /// null. Pass a seeded one for repeatable questions.
   final Random? random;
 
   @override
@@ -106,6 +129,7 @@ class PatternsChallenge extends StatelessWidget {
 /// Works like [EverydayMathsChallenge]. Conditions are `odd_one_out` or
 /// `clue`.
 class WordsChallenge extends StatelessWidget {
+  /// Creates the challenge. [questionCount] must be at least 1.
   const WordsChallenge({
     super.key,
     required this.onComplete,
@@ -115,12 +139,25 @@ class WordsChallenge extends StatelessWidget {
     this.random,
   }) : assert(questionCount > 0, 'questionCount must be at least 1');
 
+  /// The task id its sessions are saved under, the same as
+  /// [ChallengeKind.words].
   static const taskId = 'challenge_words';
 
+  /// Called once, with the whole session, after the last question.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many questions to ask, at least 1.
   final int questionCount;
+
+  /// The level to start at, from 1 to 3. Save the last level from
+  /// [onLevelChanged] to carry it on.
   final int initialLevel;
+
+  /// Called with the level after every answer.
   final ValueChanged<int>? onLevelChanged;
+
+  /// The source of randomness for the questions; a new [Random] if
+  /// null. Pass a seeded one for repeatable questions.
   final Random? random;
 
   @override
@@ -149,6 +186,7 @@ class WordsChallenge extends StatelessWidget {
 /// screen. The reaction time, recorded for information only, leaves out the
 /// time away. A brief `inactive` state (a system dialog) is ignored.
 class ChoiceChallenge extends StatefulWidget {
+  /// Creates the challenge. [questionCount] must be at least 1.
   const ChoiceChallenge({
     super.key,
     required this.taskId,
@@ -164,16 +202,40 @@ class ChoiceChallenge extends StatefulWidget {
     this.random,
   }) : assert(questionCount > 0, 'questionCount must be at least 1');
 
+  /// The task id the session is saved under.
   final String taskId;
+
+  /// The broad area recorded with the session.
   final CognitiveDomain domain;
+
+  /// The title shown on the introduction screen.
   final String title;
+
+  /// What to do, shown on the introduction screen before the first
+  /// question.
   final String instructions;
+
+  /// An optional icon shown with [title] on the introduction screen.
   final IconData? icon;
+
+  /// Makes the question generator, given the [Random] to use. Called once.
   final ChallengeGenerator Function(Random random) generatorBuilder;
+
+  /// Called once, with the whole session, after the last question.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many questions to ask, at least 1.
   final int questionCount;
+
+  /// The level to start at, kept between 1 and the generator's
+  /// [ChallengeGenerator.maxLevel].
   final int initialLevel;
+
+  /// Called with the level after every answer.
   final ValueChanged<int>? onLevelChanged;
+
+  /// The source of randomness passed to [generatorBuilder]; a new [Random]
+  /// if null.
   final Random? random;
 
   @override
@@ -448,17 +510,20 @@ class _FigureSequence extends StatelessWidget {
 
 /// Draws a [ShapeFigure] as an icon in a 64 by 64 box.
 class ShapeFigureIcon extends StatelessWidget {
+  /// Creates an icon for [figure].
   const ShapeFigureIcon({
     super.key,
     required this.figure,
     this.excludeLabel = false,
   });
 
+  /// The figure to draw.
   final ShapeFigure figure;
 
   /// Leave out the screen reader label, when the text is shown beside it.
   final bool excludeLabel;
 
+  /// The colour for each [ShapeColour] on light backgrounds.
   static const colours = {
     ShapeColour.blue: Color(0xFF1565C0),
     ShapeColour.orange: Color(0xFFE65100),
@@ -479,6 +544,7 @@ class ShapeFigureIcon extends StatelessWidget {
   static Map<ShapeColour, Color> coloursFor(Brightness brightness) =>
       brightness == Brightness.dark ? darkColours : colours;
 
+  /// The icon size, in logical pixels, for each [ShapeSize].
   static const sizes = {
     ShapeSize.small: 28.0,
     ShapeSize.medium: 42.0,

@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 /// Instructions shown before a task starts, with one large start button.
 class TaskIntro extends StatelessWidget {
+  /// Creates an introduction screen.
   const TaskIntro({
     super.key,
     required this.title,
@@ -10,9 +11,16 @@ class TaskIntro extends StatelessWidget {
     this.icon,
   });
 
+  /// The task's name, shown as a heading.
   final String title;
+
+  /// What to do, shown under the [title].
   final String instructions;
+
+  /// Called when the Start button is pressed.
   final VoidCallback onStart;
+
+  /// An optional large icon shown above the [title].
   final IconData? icon;
 
   @override
@@ -61,9 +69,13 @@ class TaskIntro extends StatelessWidget {
 
 /// Small progress label, e.g. "3 of 12".
 class TaskProgress extends StatelessWidget {
+  /// Creates a label reading "[current] of [total]".
   const TaskProgress({super.key, required this.current, required this.total});
 
+  /// The number of the current question, from 1.
   final int current;
+
+  /// How many questions there are in all.
   final int total;
 
   @override

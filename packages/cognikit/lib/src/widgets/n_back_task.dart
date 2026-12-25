@@ -13,6 +13,8 @@ import 'trial_interruption.dart';
 /// Measures working memory. The default 1-back suits older adults; raise [n]
 /// for a harder version.
 class NBackTask extends StatefulWidget {
+  /// Creates the task. [n] must be at least 1 and [length] greater than
+  /// [n].
   const NBackTask({
     super.key,
     required this.onComplete,
@@ -25,14 +27,35 @@ class NBackTask extends StatefulWidget {
   }) : assert(n >= 1, 'n must be at least 1'),
        assert(length > n, 'length must be greater than n');
 
+  /// The task id its sessions are saved under.
   static const taskId = 'n_back';
+
+  /// The letters that can appear.
   static const letters = ['A', 'B', 'C', 'D', 'E', 'H', 'K', 'M'];
 
+  /// Called once, with the whole session, after the last letter.
+  ///
+  /// Each scored letter is one [Trial] with condition `target` or
+  /// `nontarget`; it is correct when "Same" was tapped for a target or
+  /// not tapped otherwise.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many steps back a letter is compared with, at least 1.
   final int n;
+
+  /// How many letters are shown in all. The first [n] have nothing to be
+  /// compared with and are not scored, so a session has `length - n`
+  /// trials.
   final int length;
+
+  /// The source of randomness for the letters; a new [Random] if null.
   final Random? random;
+
+  /// How long each letter stays on screen, and so the time allowed to tap
+  /// "Same".
   final Duration stimulusDuration;
+
+  /// The blank gap between one letter and the next.
   final Duration gapDuration;
 
   /// Whether to leave out moving effects, for players who find motion

@@ -23,8 +23,12 @@ mixin TrialInterruption<T extends StatefulWidget>
   /// Whether a task is running, i.e. started and not yet complete.
   bool get trialsRunning;
 
+  /// Called once when the app leaves the foreground while [trialsRunning]
+  /// is true. Cancel timers and discard the unfinished trial.
   void interruptTrial();
 
+  /// Called when the app comes back after [interruptTrial], if
+  /// [trialsRunning] is still true. Carry on from the same trial.
   void resumeTrial();
 
   /// Whether `inactive` on its own is ignored. False unless overridden.
