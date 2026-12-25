@@ -13,6 +13,8 @@ the app promises.
 | Copy my data | [export.md](export.md) | Share a file instead of the clipboard |
 | Session lengths | [session-lengths.md](session-lengths.md) | Time them on a phone, then relabel or add exercises |
 | Photo-of-the-day card order | [daily-photo-order.md](daily-photo-order.md) | Keep one new-card place a day for them |
+| Boosters after the first weeks | [boosters.md](boosters.md) | Set the numbers, then a lighter rhythm on Today |
+| Memory Lane and Story Recall beside recall cards | [quizzes-and-cards.md](quizzes-and-cards.md) | Keep them, but not in sessions |
 | Glasses and hearing questions | [sight-and-hearing.md](sight-and-hearing.md) | Keep glasses; drop hearing until there is sound |
 
 The name, pricing, devices, licensed learning images and the human review
