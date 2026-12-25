@@ -23,6 +23,10 @@ class PhotoStore {
   /// web and before [init], for example in tests.
   static String? documentsPath;
 
+  /// The app's temporary folder, where the photo picker leaves its copies.
+  /// Set by [init]; looked up again when needed if null.
+  static String? temporaryPath;
+
   /// Shared instance used by screens unless one is passed in.
   static PhotoStore shared = PhotoStore();
 
@@ -31,9 +35,26 @@ class PhotoStore {
     if (kIsWeb) return;
     try {
       documentsPath = (await getApplicationDocumentsDirectory()).path;
+      temporaryPath = (await getTemporaryDirectory()).path;
     } on Object catch (error) {
-      debugPrint('Could not find the documents folder: $error');
+      debugPrint('Could not find the app folders: $error');
     }
+  }
+
+  static const _imageExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'heic',
+    'heif',
+    'webp',
+    'gif',
+  };
+
+  static bool _isImage(String name) {
+    final dot = name.lastIndexOf('.');
+    return dot >= 0 &&
+        _imageExtensions.contains(name.substring(dot + 1).toLowerCase());
   }
 
   /// The file path, or `data:` URL, for a saved photo value. Null when it
@@ -84,26 +105,41 @@ class PhotoStore {
   Future<void> deleteAll() async {
     // No folders are known on the web, or before [init] (as in tests).
     if (kIsWeb || documentsPath == null) return;
-    final folders = <String?>[documentsPath];
+    final docs = documentsPath!;
+    // Kinfold's own copies in the documents folder.
     try {
-      folders.add((await getTemporaryDirectory()).path);
-    } on Object catch (error) {
-      debugPrint('Could not find the temporary folder: $error');
-    }
-    for (final path in folders.nonNulls) {
-      try {
-        final dir = Directory(path);
-        if (!dir.existsSync()) continue;
+      final dir = Directory(docs);
+      if (dir.existsSync()) {
         for (final f in dir.listSync().whereType<File>()) {
-          final name = f.uri.pathSegments.last;
-          final isPhoto =
-              name.startsWith('photo_') ||
-              (path != documentsPath && name.startsWith('image_picker'));
-          if (isPhoto) await f.delete();
+          if (f.uri.pathSegments.last.startsWith('photo_')) await f.delete();
         }
-      } on Object catch (error) {
-        debugPrint('Could not delete photos in $path: $error');
       }
+    } on Object catch (error) {
+      debugPrint('Could not delete photos in $docs: $error');
+    }
+    // The photo picker's copies in the app's own temporary folder. Newer
+    // Android versions keep the original name inside a subfolder, so every
+    // image file there is removed. Nothing else uses this folder for images.
+    var temp = temporaryPath;
+    if (temp == null) {
+      try {
+        temp = (await getTemporaryDirectory()).path;
+      } on Object catch (error) {
+        debugPrint('Could not find the temporary folder: $error');
+      }
+    }
+    if (temp == null || temp == docs) return;
+    try {
+      final dir = Directory(temp);
+      if (!dir.existsSync()) return;
+      for (final f in dir.listSync(recursive: true).whereType<File>()) {
+        final name = f.uri.pathSegments.last;
+        if (name.startsWith('image_picker') || _isImage(name)) {
+          await f.delete();
+        }
+      }
+    } on Object catch (error) {
+      debugPrint('Could not delete photos in $temp: $error');
     }
   }
 

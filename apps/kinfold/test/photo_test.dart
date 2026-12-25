@@ -52,6 +52,39 @@ void main() {
     await PhotoStore().delete(null);
   });
 
+  test('deleteAll removes app copies and picker copies only', () async {
+    final docs = Directory.systemTemp.createTempSync('kinfold_docs');
+    final temp = Directory.systemTemp.createTempSync('kinfold_temp');
+    addTearDown(() {
+      docs.deleteSync(recursive: true);
+      temp.deleteSync(recursive: true);
+    });
+    PhotoStore.documentsPath = docs.path;
+    PhotoStore.temporaryPath = temp.path;
+    addTearDown(() {
+      PhotoStore.documentsPath = null;
+      PhotoStore.temporaryPath = null;
+    });
+    File make(String path) => File(path)
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1]);
+    final ours = make('${docs.path}/photo_1.jpg');
+    final otherDoc = make('${docs.path}/notes.jpg');
+    final picker = make('${temp.path}/image_picker_123.jpg');
+    // Newer Android photo picker: original name in a subfolder.
+    final nested = make('${temp.path}/0b7c/IMG_2041.HEIC');
+    final notImage = make('${temp.path}/cache.bin');
+
+    await PhotoStore().deleteAll();
+
+    expect(ours.existsSync(), isFalse);
+    expect(picker.existsSync(), isFalse);
+    expect(nested.existsSync(), isFalse);
+    // Only Kinfold's own photo_ files in documents; non-images stay.
+    expect(otherDoc.existsSync(), isTrue);
+    expect(notImage.existsSync(), isTrue);
+  });
+
   group('MemoryPhoto', () {
     FamilyMemory withImage(String? path) => FamilyMemory(
       id: 'm',

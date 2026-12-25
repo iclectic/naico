@@ -38,8 +38,9 @@ storage permission on current Android versions. Check this on a real device.
   clipboard). *Decision needed:* the clipboard may be read by other apps;
   consider a file share instead.
 - **Erasure:** Your data → Delete everything removes every record, the
-  stored photo files and the app's copies of picked photos. *Check on
-  device:* some Android photo picker cache files may use other names.
+  stored photo files and every image the photo picker left in the app's
+  own temporary folder, including subfolders. *Check on a real Android
+  and iOS phone* that no copies remain elsewhere.
 - **Rectification:** set-up choices can be changed in Settings → Your
   plan. Editing a family photo's details or a story is being added on
   branch `claude/edit-memories`; until it lands, the only way to correct
