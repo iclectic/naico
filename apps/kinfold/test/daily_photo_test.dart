@@ -15,6 +15,8 @@ import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/recall_store.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/daily_photo/daily_photo_screen.dart';
+import 'package:kinfold/features/daily_photo/photos_of_the_day_screen.dart';
+import 'package:kinfold/features/family/family_screen.dart';
 import 'package:kinfold/features/recall_cards/recall_cards_screen.dart';
 import 'package:kinfold/features/your_data/your_data_screen.dart';
 import 'package:kinfold/widgets/memory_photo.dart';
@@ -303,9 +305,15 @@ void main() {
       expect(find.text('Photo of the day taken'), findsOneWidget);
       expect(find.textContaining('In a few days'), findsWidgets);
 
-      // Done for today: the card no longer opens the photo page.
+      // Done for today: the card opens the photos taken so far instead.
       await tapText(tester, 'Photo of the day taken');
       expect(find.text('Save photo'), findsNothing);
+      expect(find.widgetWithText(AppBar, 'Photos of the day'), findsOneWidget);
+      expect(
+        find.text('Blossom on the cherry tree by the bus stop'),
+        findsOneWidget,
+      );
+      expect(find.text(dayLabel(saved.takenOn)), findsOneWidget);
     });
 
     testWidgets('leaving without saving deletes the copy of the photo', (
@@ -422,6 +430,158 @@ void main() {
         RecallCardsScreen(clock: () => DateTime(2026, 6, 20, 9)),
       );
       expect(find.text('Nothing to review today.'), findsOneWidget);
+    });
+  });
+
+  group('photos of the day list', () {
+    late DailyPhotoStore daily;
+    late RecallStore recall;
+    late _FakePhotos photos;
+    final june13 = DateTime(2026, 6, 13, 9);
+
+    setUp(() {
+      daily = DailyPhotoStore(
+        initial: [
+          _photo('p8', DateTime(2026, 6, 8), note: 'Sweet peas by the gate'),
+          _photo('p10', _june10),
+          _photo('p9', DateTime(2026, 6, 9), note: 'A red bus in the rain'),
+        ],
+      );
+      recall = RecallStore();
+      photos = _FakePhotos();
+    });
+
+    Future<void> pump(WidgetTester tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppScope(
+          memories: MemoryRepository(),
+          progress: ProgressStore(),
+          stories: StoryRepository(),
+          profile: Profile(name: 'Ada'),
+          recall: recall,
+          dailyPhotos: daily,
+          child: MaterialApp(
+            home: PhotosOfTheDayScreen(photos: photos, clock: () => june13),
+          ),
+        ),
+      );
+    }
+
+    /// Taps [text] in the card for the photo taken on [day].
+    Future<void> tapIn(WidgetTester tester, String day, String text) async {
+      final finder = find.descendant(
+        of: find.ancestor(of: find.text(day), matching: find.byType(Card)),
+        matching: find.text(text),
+      );
+      await tester.ensureVisible(finder);
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    double top(WidgetTester tester, String text) =>
+        tester.getTopLeft(find.text(text)).dy;
+
+    testWidgets('lists the photos newest first, with day and note', (
+      tester,
+    ) async {
+      await pump(tester);
+      // A tall screen, so every photo is laid out at once.
+      tester.view.physicalSize = const Size(1080, 6000);
+      await tester.pumpAndSettle();
+      final days = ['Wednesday 10 June', 'Tuesday 9 June', 'Monday 8 June'];
+      final notes = [
+        'A robin on the fence, in the garden',
+        'A red bus in the rain',
+        'Sweet peas by the gate',
+      ];
+      for (var i = 0; i < days.length; i++) {
+        expect(find.text(days[i]), findsOneWidget);
+        // Each note sits just under its day.
+        expect(top(tester, notes[i]), greaterThan(top(tester, days[i])));
+        if (i > 0) {
+          expect(top(tester, days[i]), greaterThan(top(tester, notes[i - 1])));
+        }
+      }
+    });
+
+    testWidgets('shows a calm message when there are none', (tester) async {
+      daily = DailyPhotoStore();
+      await pump(tester);
+      expect(find.text('No photos of the day yet'), findsOneWidget);
+    });
+
+    testWidgets('Rest this photo removes its card; Use again brings it back', (
+      tester,
+    ) async {
+      recall.sync(const [], const [], dailyPhotos: daily.photos, now: june13);
+      expect(recall.cards.map((c) => c.cardId), contains('daily:p10:what'));
+      await pump(tester);
+
+      await tapIn(tester, 'Wednesday 10 June', 'Rest this photo');
+      expect(daily.photos.firstWhere((p) => p.id == 'p10').resting, isTrue);
+      expect(
+        recall.cards.map((c) => c.cardId),
+        isNot(contains('daily:p10:what')),
+      );
+      expect(recall.cards, hasLength(2));
+      expect(find.text('Resting'), findsOneWidget);
+
+      await tapIn(tester, 'Wednesday 10 June', 'Use again');
+      expect(daily.photos.firstWhere((p) => p.id == 'p10').resting, isFalse);
+      expect(recall.cards.map((c) => c.cardId), contains('daily:p10:what'));
+      expect(recall.cards, hasLength(3));
+      expect(find.text('Resting'), findsNothing);
+    });
+
+    testWidgets('Delete asks first, then removes the file, photo and card', (
+      tester,
+    ) async {
+      recall.sync(const [], const [], dailyPhotos: daily.photos, now: june13);
+      await pump(tester);
+
+      await tapIn(tester, 'Wednesday 10 June', 'Delete');
+      expect(find.text('Delete this photo?'), findsOneWidget);
+      await tester.tap(find.text('Keep it'));
+      await tester.pumpAndSettle();
+      expect(daily.photos, hasLength(3));
+      expect(photos.deleted, isEmpty);
+
+      await tapIn(tester, 'Wednesday 10 June', 'Delete');
+      await tester.tap(find.widgetWithText(FilledButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(photos.deleted, ['photo_p10.jpg']);
+      expect(daily.photos.map((p) => p.id), ['p8', 'p9']);
+      expect(
+        recall.cards.map((c) => c.cardId),
+        unorderedEquals(['daily:p8:what', 'daily:p9:what']),
+      );
+      expect(find.text('Wednesday 10 June'), findsNothing);
+    });
+
+    testWidgets('opens from the Family screen', (tester) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppScope(
+          memories: MemoryRepository(),
+          progress: ProgressStore(),
+          stories: StoryRepository(),
+          profile: Profile(name: 'Ada'),
+          recall: recall,
+          dailyPhotos: daily,
+          child: MaterialApp(
+            home: Scaffold(body: FamilyScreen(photos: photos)),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Photos of the day'));
+      await tester.pumpAndSettle();
+      expect(find.text('Wednesday 10 June'), findsOneWidget);
     });
   });
 

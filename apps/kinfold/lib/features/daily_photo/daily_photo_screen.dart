@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/memory_photo.dart';
+import 'photos_of_the_day_screen.dart';
 
 /// Photo of the day: one photo of something the person notices today, and
 /// a short sentence about it. A few days later it comes back as a recall
@@ -221,17 +222,20 @@ class DailyPhotoCard extends StatelessWidget {
             ),
             subtitle: Text(
               taken
-                  ? 'In a few days, see if you remember what it was.'
+                  ? 'In a few days, see if you remember what it was. Tap to '
+                        'see your photos.'
                   : 'Take a photo of something you notice today.',
             ),
-            trailing: taken ? null : const Icon(Icons.chevron_right_rounded),
-            onTap: taken
-                ? null
-                : () => Navigator.of(context).push(
-                    MaterialPageRoute<void>(
-                      builder: (_) => DailyPhotoScreen(clock: clock),
-                    ),
-                  ),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                // Once today's photo is taken, the card opens the photos
+                // taken so far.
+                builder: (_) => taken
+                    ? PhotosOfTheDayScreen(clock: clock)
+                    : DailyPhotoScreen(clock: clock),
+              ),
+            ),
           ),
         );
       },

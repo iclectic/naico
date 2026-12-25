@@ -208,6 +208,8 @@ void main() {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
     await openFamily(tester);
+    await tester.ensureVisible(find.text('Try a sample family'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Try a sample family'));
     await tester.pumpAndSettle();
     expect(memories.memories, hasLength(demoMemories.length));

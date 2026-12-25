@@ -5,6 +5,7 @@ import 'package:cognikit/cognikit.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app.dart';
+import 'package:kinfold/data/daily_photo.dart';
 import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/persistence.dart';
@@ -107,6 +108,8 @@ Future<AppSettings> pumpApp(
   Profile? profile,
   MemoryRepository? memories,
   ProgressStore? progress,
+  StoryRepository? stories,
+  DailyPhotoStore? dailyPhotos,
 }) async {
   tester.view.physicalSize = phone * 3;
   tester.view.devicePixelRatio = 3;
@@ -116,9 +119,10 @@ Future<AppSettings> pumpApp(
     KinfoldApp(
       profile: profile ?? Profile(name: 'Ngozi'),
       memories: memories ?? MemoryRepository(initial: demoMemories),
-      stories: StoryRepository(initial: demoStories()),
+      stories: stories ?? StoryRepository(initial: demoStories()),
       progress: progress ?? ProgressStore(initial: demoHistory(), isDemo: true),
       settings: settings,
+      dailyPhotos: dailyPhotos,
     ),
   );
   await tester.pumpAndSettle();
@@ -136,6 +140,40 @@ Future<void> openTab(WidgetTester tester, String tab) async {
     return;
   }
   await tester.tap(find.widgetWithText(NavigationDestination, tab));
+  await tester.pumpAndSettle();
+}
+
+/// Two photos of the day, one resting, and a skipped story first, so the
+/// Family pages show every kind of row.
+DailyPhotoStore samplePhotos() => DailyPhotoStore(
+  initial: [
+    DailyPhoto(
+      id: 'p1',
+      takenOn: DateTime(2026, 6, 9),
+      imagePath: 'photo_p1.jpg',
+      note: 'A red bus in the rain',
+      resting: true,
+    ),
+    DailyPhoto(
+      id: 'p2',
+      takenOn: DateTime(2026, 6, 10),
+      imagePath: 'photo_p2.jpg',
+      note: 'A robin on the fence, in the garden',
+    ),
+  ],
+);
+
+StoryRepository sampleStories() {
+  final stories = demoStories();
+  return StoryRepository(
+    initial: [stories.first.withSkipped(true), ...stories.skip(1)],
+  );
+}
+
+/// Opens [page] from the top of the Family screen.
+Future<void> openFamilyPage(WidgetTester tester, String page) async {
+  await openTab(tester, 'Family');
+  await tapInList(tester, find.text(page));
   await tester.pumpAndSettle();
 }
 
@@ -346,6 +384,26 @@ void main() {
       expectNoSmallText(tester, 'Photo of the day');
       handle.dispose();
     });
+
+    for (final page in ['Photos of the day', 'Your stories']) {
+      testWidgets('$page meets the same rules', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpApp(
+          tester,
+          stories: sampleStories(),
+          dailyPhotos: samplePhotos(),
+        );
+        await openFamilyPage(tester, page);
+        expect(find.widgetWithText(AppBar, page), findsOneWidget);
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        expectNoSmallText(tester, page);
+        await scrollThrough(tester, where: page);
+        expectNoSmallText(tester, page);
+        handle.dispose();
+      });
+    }
 
     testWidgets('exercise intros and tasks have no small text', (tester) async {
       await pumpApp(tester);
@@ -588,6 +646,21 @@ void main() {
       }
       await scrollThrough(tester, where: 'Set-up practice');
     });
+
+    for (final page in ['Photos of the day', 'Your stories']) {
+      testWidgets(page, (tester) async {
+        await pumpApp(
+          tester,
+          textScale: 2,
+          stories: sampleStories(),
+          dailyPhotos: samplePhotos(),
+        );
+        await openFamilyPage(tester, page);
+        expect(tester.takeException(), isNull);
+        await scrollThrough(tester, where: page);
+        expectNoSmallText(tester, page);
+      });
+    }
 
     testWidgets('Today links, story and Add a memory', (tester) async {
       await pumpApp(tester, textScale: 2);

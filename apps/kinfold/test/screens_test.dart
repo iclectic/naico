@@ -257,6 +257,8 @@ void main() {
       final memories = MemoryRepository(initial: demoMemories.take(2));
       await _pump(tester, const FamilyScreen(), memories: memories);
       // Newest is listed first, so the first delete button is for m2.
+      await tester.ensureVisible(find.byTooltip('Remove this memory').first);
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove this memory').first);
       await tester.pumpAndSettle();
       expect(find.text('Remove this memory?'), findsOneWidget);
@@ -294,6 +296,8 @@ void main() {
     ) async {
       final memories = MemoryRepository(initial: demoMemories.take(1));
       await _pump(tester, const FamilyScreen(), memories: memories);
+      await tester.ensureVisible(find.byTooltip('Remove this memory'));
+      await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Remove this memory'));
       await tester.pumpAndSettle();
       await tester.tap(find.widgetWithText(FilledButton, 'Remove'));

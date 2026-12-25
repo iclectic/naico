@@ -115,6 +115,12 @@ class DailyPhotoStore extends PersistedList<DailyPhoto> {
   void setResting(String id, {required bool resting}) =>
       updateWhere((p) => p.id == id, (p) => p.withResting(resting));
 
+  /// Removes the photo with [id]. Its file and recall card are the
+  /// caller's to remove.
+  void remove(String id) {
+    if (items.any((p) => p.id == id)) removeWhere((p) => p.id == id);
+  }
+
   /// Photos old enough to be recall cards on the day of [now]: taken at
   /// least [recallAfterDays] calendar days before, and not resting.
   static Iterable<DailyPhoto> readyForRecall(

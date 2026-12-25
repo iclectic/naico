@@ -67,6 +67,8 @@ void main() {
     final memories = MemoryRepository(initial: [_memory]);
     await _pump(tester, Scaffold(body: FamilyScreen(photos: photos)), memories);
 
+    await tester.ensureVisible(find.byTooltip('Remove this memory'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove this memory'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Remove'));
@@ -81,6 +83,8 @@ void main() {
     final memories = MemoryRepository(initial: [_memory]);
     await _pump(tester, Scaffold(body: FamilyScreen(photos: photos)), memories);
 
+    await tester.ensureVisible(find.byTooltip('Remove this memory'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove this memory'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keep it'));
