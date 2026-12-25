@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/settings.dart';
 import 'settings_scope.dart';
+import 'about_screen.dart';
 import 'your_plan_screen.dart';
 
 /// Text size and motion, with a preview that changes as you choose.
@@ -112,6 +113,19 @@ class SettingsScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const YourPlanScreen()),
+              ),
+            ),
+            const SizedBox(height: 24),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 56,
+              title: const Text('About Kinfold'),
+              subtitle: const Text('Version, and what Kinfold is and is not.'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const AboutKinfoldScreen(),
+                ),
               ),
             ),
           ],

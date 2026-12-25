@@ -13,6 +13,7 @@ import 'data/progress_store.dart';
 import 'data/recall_store.dart';
 import 'data/settings.dart';
 import 'data/story.dart';
+import 'widgets/calm_error.dart';
 
 /// `--dart-define=KINFOLD_DEMO=true` starts with a sample family, stories and
 /// three weeks of made-up history. Demo mode keeps everything in memory, so
@@ -21,6 +22,7 @@ const _demo = bool.fromEnvironment('KINFOLD_DEMO');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  CalmError.install();
   await PhotoStore.init();
 
   if (_demo) {
