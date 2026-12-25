@@ -349,6 +349,12 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
               ),
             ),
           ),
+        // A new word's heading comes first, so moving by headings with a
+        // screen reader reaches the word itself.
+        if (card.teach) ...[
+          Heading('A new word', style: theme.textTheme.headlineMedium),
+          const SizedBox(height: 16),
+        ],
         if (card.word case final word?)
           Card(
             child: Padding(
@@ -370,18 +376,19 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
               ),
             ),
           ),
-        const SizedBox(height: 16),
-        Heading(switch (card) {
-          _Card(word: final _?, teach: true) => 'A new word',
-          _Card(word: final word?) => "What does '${word.word}' mean?",
-          _Card(daily: final daily?) =>
-            'What did you photograph on ${dayLabel(daily.takenOn, now: _now())}?',
-          _Card(kind: RecallCardKind.who) => 'Who is this?',
-          _Card(kind: RecallCardKind.where) => 'Where was this taken?',
-          _Card(kind: RecallCardKind.what) => 'What happened?',
-          // Only word cards ask for a meaning.
-          _Card(kind: RecallCardKind.meaning) => 'What does it mean?',
-        }, style: theme.textTheme.headlineMedium),
+        if (!card.teach) ...[
+          const SizedBox(height: 16),
+          Heading(switch (card) {
+            _Card(word: final word?) => "What does '${word.word}' mean?",
+            _Card(daily: final daily?) =>
+              'What did you photograph on ${dayLabel(daily.takenOn, now: _now())}?',
+            _Card(kind: RecallCardKind.who) => 'Who is this?',
+            _Card(kind: RecallCardKind.where) => 'Where was this taken?',
+            _Card(kind: RecallCardKind.what) => 'What happened?',
+            // Only word cards ask for a meaning.
+            _Card(kind: RecallCardKind.meaning) => 'What does it mean?',
+          }, style: theme.textTheme.headlineMedium),
+        ],
         const SizedBox(height: 16),
         if (card.teach) ...[
           Semantics(

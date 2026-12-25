@@ -333,6 +333,11 @@ void main() {
       // First sight: the word, its meaning and example, and one button.
       expect(find.text('Card 1 of 1'), findsOneWidget);
       expect(find.text('A new word'), findsOneWidget);
+      // The heading comes before the word, for heading navigation.
+      expect(
+        tester.getTopLeft(find.text('A new word')).dy,
+        lessThan(tester.getTopLeft(find.text(word.word).first).dy),
+      );
       expect(find.text(word.meaning), findsOneWidget);
       expect(find.text(word.example), findsOneWidget);
       expect(find.text("What does '${word.word}' mean?"), findsNothing);

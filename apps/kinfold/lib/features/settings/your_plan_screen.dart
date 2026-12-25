@@ -58,7 +58,6 @@ class YourPlanScreen extends StatelessWidget {
                   'Changes are saved as you go.',
                   style: theme.textTheme.bodyLarge,
                 ),
-                section('Your name'),
                 const _NameField(),
                 section('What would you like to practise?'),
                 Text(
