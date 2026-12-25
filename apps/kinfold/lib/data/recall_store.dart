@@ -1,5 +1,6 @@
 import 'package:cognikit/cognikit.dart';
 
+import '../content/new_words.dart';
 import 'daily_photo.dart';
 import 'family_memory.dart';
 import 'persistence.dart';
@@ -16,6 +17,9 @@ enum RecallCardKind {
   /// A story the person told: "What happened?", or a photo of the day:
   /// "What did you photograph on ...?"
   what,
+
+  /// A word to learn: "What does this word mean?"
+  meaning,
 }
 
 /// What a recall card was made from.
@@ -28,13 +32,16 @@ enum RecallCardSource {
 
   /// A photo of the day.
   daily,
+
+  /// A word from [newWords], when "Learn a new word" is on.
+  word,
 }
 
 /// Which memory, story or photo of the day a card is about, read from its
 /// card id.
 ///
-/// Ids look like `memory:<memoryId>:who`, `story:<storyId>:what` or
-/// `daily:<photoId>:what`, so a card can always be traced back to what it
+/// Ids look like `memory:<memoryId>:who`, `story:<storyId>:what`,
+/// `daily:<photoId>:what` or `word:<word>:meaning`, so a card can always be traced back to what it
 /// came from.
 class RecallCardRef {
   const RecallCardRef({
@@ -74,6 +81,11 @@ class RecallCardRef {
 /// person's own stories (what happened) and from their photos of the day
 /// once a few days have passed. Resting photos and skipped stories have no
 /// cards.
+///
+/// When "Learn a new word" is on, words from [newWords] are added too, at
+/// most one new word a day. Turning it off stops new words, but words
+/// already started stay and come back when due, so no progress is lost;
+/// each can be rested from its card.
 class RecallStore extends PersistedList<CardState> {
   RecallStore({
     super.store,
@@ -134,34 +146,99 @@ class RecallStore extends PersistedList<CardState> {
   ///
   /// When [dailyPhotos] is null, cards for photos of the day are left as
   /// they are.
+  ///
+  /// When [learnWords] is null, word cards are left as they are. When it is
+  /// true, the next word is added if no word card is waiting to be seen and
+  /// none was first seen today. When it is false, an unseen word card is
+  /// removed, but words already started are kept. Words in [restedWords],
+  /// or no longer in [newWords], have no card.
   void sync(
     Iterable<FamilyMemory> memories,
     Iterable<Story> stories, {
     Iterable<DailyPhoto>? dailyPhotos,
+    bool? learnWords,
+    Set<String> restedWords = const {},
     DateTime? now,
   }) {
+    final at = now ?? DateTime.now();
     final wanted = cardIdsFor(
       memories,
       stories,
       dailyPhotos: dailyPhotos ?? const [],
-      now: now,
+      now: at,
     );
     final wantedSet = wanted.toSet();
-    bool keep(CardState c) =>
-        wantedSet.contains(c.cardId) ||
-        (dailyPhotos == null &&
-            RecallCardRef.parse(c.cardId)?.source == RecallCardSource.daily);
+    bool keepWord(CardState c, String word) =>
+        learnWords == null ||
+        (newWordNamed(word) != null &&
+            !restedWords.contains(word) &&
+            (learnWords || !c.isNew));
+    bool keep(CardState c) {
+      if (wantedSet.contains(c.cardId)) return true;
+      final ref = RecallCardRef.parse(c.cardId);
+      return switch (ref?.source) {
+        RecallCardSource.daily => dailyPhotos == null,
+        RecallCardSource.word => keepWord(c, ref!.sourceId),
+        _ => false,
+      };
+    }
+
     if (items.any((c) => !keep(c))) removeWhere((c) => !keep(c));
     final have = {for (final c in items) c.cardId};
+    final nextWord = learnWords == true
+        ? nextWordCardId(items, restedWords: restedWords, now: at)
+        : null;
     final missing = [
       for (final id in wanted)
         if (!have.contains(id)) CardState.fresh(id),
+      if (nextWord != null) CardState.fresh(nextWord),
     ];
     if (missing.isNotEmpty) addAll(missing);
   }
 
-  /// Today's cards: due reviews first, then a few new ones.
-  List<CardState> today(DateTime now) => schedule.pickToday(items, now);
+  /// The card id of the next word to learn, or null if none is due to be
+  /// added on the day of [now].
+  ///
+  /// None is added while a word card is still waiting to be seen, or once
+  /// one has been seen for the first time today, so there is at most one
+  /// new word a day. Words are taken in the order of [newWords], skipping
+  /// any with a card already and any in [restedWords].
+  static String? nextWordCardId(
+    Iterable<CardState> cards, {
+    Set<String> restedWords = const {},
+    required DateTime now,
+  }) {
+    final today = ReviewSchedule.dayOf(now);
+    final words = [
+      for (final c in cards)
+        if (RecallCardRef.parse(c.cardId)?.source == RecallCardSource.word) c,
+    ];
+    if (words.any((c) => c.isNew || c.firstSeen == today)) return null;
+    final have = {for (final c in words) c.cardId};
+    for (final w in newWords) {
+      final id = wordCardId(w.word);
+      if (!have.contains(id) && !restedWords.contains(w.word)) return id;
+    }
+    return null;
+  }
+
+  /// The card id for [word]: `word:<word>:meaning`.
+  static String wordCardId(String word) => RecallCardRef(
+    source: RecallCardSource.word,
+    sourceId: word,
+    kind: RecallCardKind.meaning,
+  ).cardId;
+
+  /// Today's cards: due reviews first, then a few new ones. New word cards
+  /// come after every other kind of new card.
+  List<CardState> today(DateTime now) {
+    bool isWord(CardState c) =>
+        RecallCardRef.parse(c.cardId)?.source == RecallCardSource.word;
+    return schedule.pickToday([
+      ...items.where((c) => !isWord(c)),
+      ...items.where(isWord),
+    ], now);
+  }
 
   /// Records how the person rated [cardId] on the day of [now].
   void rate(String cardId, RecallRating rating, DateTime now) => updateWhere(

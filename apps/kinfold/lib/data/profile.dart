@@ -31,6 +31,8 @@ class Preferences {
     this.timeOfDay,
     this.readingGlasses,
     this.hearingAid,
+    this.learnWords = false,
+    this.restedWords = const {},
   });
 
   /// Monday, Wednesday and Friday ([DateTime.weekday] numbers).
@@ -44,6 +46,15 @@ class Preferences {
   final bool? readingGlasses;
   final bool? hearingAid;
 
+  /// Whether "Learn a new word" recall cards are on. Off unless chosen.
+  ///
+  /// Turning it off stops new word cards. Words already started keep
+  /// coming back when due, so progress is not lost, until each is rested.
+  final bool learnWords;
+
+  /// Words the person has rested: they never come back as cards.
+  final Set<String> restedWords;
+
   /// Sessions to aim for each week: one per chosen day.
   int get weeklyGoalDays => days.isEmpty ? 3 : days.length;
 
@@ -53,12 +64,16 @@ class Preferences {
     TimeOfDayChoice? timeOfDay,
     bool? readingGlasses,
     bool? hearingAid,
+    bool? learnWords,
+    Set<String>? restedWords,
   }) => Preferences(
     goals: goals ?? this.goals,
     days: days ?? this.days,
     timeOfDay: timeOfDay ?? this.timeOfDay,
     readingGlasses: readingGlasses ?? this.readingGlasses,
     hearingAid: hearingAid ?? this.hearingAid,
+    learnWords: learnWords ?? this.learnWords,
+    restedWords: restedWords ?? this.restedWords,
   );
 
   Map<String, Object?> toJson() => {
@@ -67,6 +82,8 @@ class Preferences {
     'timeOfDay': timeOfDay?.name,
     'readingGlasses': readingGlasses,
     'hearingAid': hearingAid,
+    'learnWords': learnWords,
+    'restedWords': restedWords.toList()..sort(),
   };
 
   /// Unknown or damaged values fall back to the defaults.
@@ -91,6 +108,13 @@ class Preferences {
       timeOfDay: byName(TimeOfDayChoice.values, json['timeOfDay']),
       readingGlasses: json['readingGlasses'] as bool?,
       hearingAid: json['hearingAid'] as bool?,
+      // Saves from before new words read as off, with nothing rested.
+      learnWords: json['learnWords'] == true,
+      restedWords: {
+        if (json['restedWords'] case final List<Object?> words)
+          for (final w in words)
+            if (w is String) w,
+      },
     );
   }
 }
