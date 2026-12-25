@@ -406,6 +406,144 @@ void main() {
         expect(make().shouldSuggestQuieter(never), isFalse);
       });
     });
+
+    group('when the phone\'s settings block notifications', () {
+      bool never(DateTime _) => false;
+
+      test('noticed at start; nothing is asked of the person', () async {
+        await make().turnOn();
+        phone.notificationsOn = false;
+        final requestsBefore = phone.permissionRequests;
+        now = DateTime(2026, 12, 3, 9);
+        final again = make();
+        expect(again.isBlocked, isFalse);
+        await again.start();
+        expect(phone.allowedChecks, 1);
+        expect(phone.permissionRequests, requestsBefore);
+        expect(again.isOn, isTrue, reason: 'the person chose it; kept');
+        expect(again.isBlocked, isTrue);
+        expect(again.blockedSince, now);
+      });
+
+      test('noticed when checked again, and listeners are told', () async {
+        final reminders = make();
+        await reminders.turnOn();
+        var told = 0;
+        reminders.addListener(() => told++);
+        await reminders.checkAllowed();
+        expect(told, 0, reason: 'still allowed: nothing changed');
+        phone.notificationsOn = false;
+        await reminders.checkAllowed();
+        expect(reminders.isBlocked, isTrue);
+        expect(told, 1);
+        await reminders.checkAllowed();
+        expect(told, 1, reason: 'already known');
+      });
+
+      test(
+        'blocked days are not counted; fewer days are not offered',
+        () async {
+          final reminders = make();
+          await reminders.turnOn();
+          // Blocked straight away; a week later three reminders have passed
+          // with no exercise, but none could arrive.
+          phone.notificationsOn = false;
+          await reminders.checkAllowed();
+          now = DateTime(2026, 12, 8, 8);
+          expect(reminders.shouldSuggestQuieter(never), isFalse);
+        },
+      );
+
+      test('allowed again: counting starts again from that moment', () async {
+        final reminders = make();
+        await reminders.turnOn();
+        phone.notificationsOn = false;
+        await reminders.checkAllowed();
+        // Allowed again on Tuesday 8th at 8.
+        now = DateTime(2026, 12, 8, 8);
+        phone.notificationsOn = true;
+        await reminders.checkAllowed();
+        expect(reminders.isBlocked, isFalse);
+        expect(reminders.blockedSince, isNull);
+        expect(reminders.countFrom, now);
+        expect(reminders.shouldSuggestQuieter(never), isFalse);
+        // Wednesday 9th, Friday 11th and Monday 14th then pass.
+        now = DateTime(2026, 12, 15, 8);
+        expect(reminders.shouldSuggestQuieter(never), isTrue);
+      });
+
+      test('kept between starts, so being allowed again is noticed', () async {
+        final reminders = make();
+        await reminders.turnOn();
+        phone.notificationsOn = false;
+        await reminders.checkAllowed();
+        final blockedAt = now;
+        now = DateTime(2026, 12, 8, 8);
+        var again = make();
+        expect(again.isBlocked, isTrue);
+        expect(again.blockedSince, blockedAt);
+        expect(again.toJson()['blockedSince'], blockedAt.toIso8601String());
+        phone.notificationsOn = true;
+        await again.start();
+        again = make();
+        expect(again.isBlocked, isFalse);
+        expect(again.countFrom, now);
+      });
+
+      test('an unknown answer or a phone error changes nothing', () async {
+        final reminders = make();
+        await reminders.turnOn();
+        phone.notificationsOn = null;
+        await reminders.checkAllowed();
+        expect(reminders.isBlocked, isFalse);
+        phone.notificationsOn = false;
+        await reminders.checkAllowed();
+        phone.notificationsOn = null;
+        await reminders.checkAllowed();
+        expect(reminders.isBlocked, isTrue);
+
+        await reminders.turnOff();
+        await reminders.turnOn();
+        // Saved as on; a phone that fails to answer.
+        final broken = Reminders(
+          profile: profile,
+          store: store,
+          scheduler: _BrokenScheduler(),
+        );
+        expect(broken.isOn, isTrue);
+        await broken.checkAllowed();
+        expect(broken.isBlocked, isFalse);
+      });
+
+      test('not checked while reminders are off', () async {
+        final reminders = make();
+        await reminders.checkAllowed();
+        await reminders.start();
+        expect(phone.allowedChecks, 0);
+      });
+
+      test('turning off, turning on again, or clearing forgets it', () async {
+        final reminders = make();
+        await reminders.turnOn();
+        phone.notificationsOn = false;
+        await reminders.checkAllowed();
+        await reminders.turnOff();
+        expect(reminders.blockedSince, isNull);
+        await reminders.turnOn();
+        expect(reminders.isBlocked, isFalse);
+        phone.notificationsOn = false;
+        await reminders.checkAllowed();
+        await reminders.clear();
+        expect(reminders.blockedSince, isNull);
+      });
+
+      test('checks at the same moment ask the phone once', () async {
+        final reminders = make();
+        await reminders.turnOn();
+        await Future.wait([reminders.checkAllowed(), reminders.checkAllowed()]);
+        expect(phone.allowedChecks, 1);
+      });
+    });
   });
 
   group('the phone schedule', () {
@@ -453,6 +591,9 @@ class _BrokenScheduler implements ReminderScheduler {
 
   @override
   Future<bool> requestPermission() => throw StateError('no');
+
+  @override
+  Future<bool?> notificationsAllowed() => throw StateError('no');
 
   @override
   Future<void> replaceAll(

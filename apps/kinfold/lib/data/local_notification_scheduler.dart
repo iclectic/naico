@@ -83,6 +83,46 @@ class LocalNotificationScheduler implements ReminderScheduler {
   }
 
   @override
+  Future<bool?> notificationsAllowed() async {
+    await _init();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) {
+      final enabled = await android.areNotificationsEnabled();
+      if (enabled == false) return false;
+      // The person can also turn off just Kinfold's "Reminders" category.
+      if (await _reminderChannelOff(android)) return false;
+      return enabled;
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    final options = await ios?.checkPermissions();
+    if (options == null) return null;
+    return options.isEnabled || options.isProvisionalEnabled;
+  }
+
+  /// Whether the reminders category (Android 8 and later) is turned off in
+  /// the phone's settings. False when the phone cannot say, or before the
+  /// first reminder has made the category.
+  Future<bool> _reminderChannelOff(
+    AndroidFlutterLocalNotificationsPlugin android,
+  ) async {
+    try {
+      final channels = await android.getNotificationChannels() ?? const [];
+      return channels.any(
+        (c) => c.id == _channel.channelId && c.importance == Importance.none,
+      );
+    } on Object catch (error) {
+      logProblem('Could not read the notification categories', error);
+      return false;
+    }
+  }
+
+  @override
   Future<void> replaceAll(
     List<ReminderSlot> slots, {
     required String title,

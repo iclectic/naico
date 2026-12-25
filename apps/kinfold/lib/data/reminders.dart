@@ -23,6 +23,11 @@ abstract interface class ReminderScheduler {
   /// notifications. True if allowed.
   Future<bool> requestPermission();
 
+  /// Whether the phone lets Kinfold show notifications now, without
+  /// asking. The person can turn them off in the phone's own settings at
+  /// any time. Null when the phone cannot say.
+  Future<bool?> notificationsAllowed();
+
   /// Removes every reminder, then schedules one for each slot, repeating
   /// weekly. At most one slot per weekday is ever given.
   Future<void> replaceAll(
@@ -44,6 +49,9 @@ class NoReminderScheduler implements ReminderScheduler {
 
   @override
   Future<bool> requestPermission() async => false;
+
+  @override
+  Future<bool?> notificationsAllowed() async => null;
 
   @override
   Future<void> replaceAll(
@@ -182,6 +190,11 @@ String dayList(Set<int> days) {
 /// when they change, the reminders are scheduled again. After three
 /// reminders in a row on days with no exercise, [shouldSuggestQuieter]
 /// offers fewer days, then stays quiet for [quietPause].
+///
+/// The person can turn notifications off in the phone's own settings.
+/// [checkAllowed] notices (when Kinfold starts and comes back to the
+/// front): while [isBlocked], nothing is counted as ignored and fewer days
+/// are not offered; when allowed again, counting starts afresh.
 class Reminders extends ChangeNotifier {
   Reminders({
     required this.profile,
@@ -217,6 +230,8 @@ class Reminders extends ChangeNotifier {
   bool _isOn = false;
   DateTime? _countFrom;
   DateTime? _suggestionAnsweredAt;
+  DateTime? _blockedSince;
+  Future<void>? _checking;
 
   /// The slots last put on the phone, so an unrelated change to the
   /// preferences (such as glasses) does not schedule everything again.
@@ -237,6 +252,15 @@ class Reminders extends ChangeNotifier {
   /// When a quieter schedule was last offered and answered.
   DateTime? get suggestionAnsweredAt => _suggestionAnsweredAt;
 
+  /// When Kinfold found the phone not showing its notifications, while
+  /// reminders were on. Null when they are allowed, or not known to be
+  /// blocked.
+  DateTime? get blockedSince => _blockedSince;
+
+  /// Whether reminders are on but the phone's settings do not let Kinfold
+  /// show them, so none can arrive.
+  bool get isBlocked => _isOn && _blockedSince != null;
+
   /// Finishes when every change so far has reached the phone.
   Future<void> get settled => _work;
 
@@ -250,6 +274,7 @@ class Reminders extends ChangeNotifier {
       _suggestionAnsweredAt = DateTime.tryParse(
         json['suggestionAnsweredAt'] as String? ?? '',
       );
+      _blockedSince = DateTime.tryParse(json['blockedSince'] as String? ?? '');
     } on Object catch (error) {
       logProblem('Could not read $storageKey', error);
       _isOn = false;
@@ -260,6 +285,7 @@ class Reminders extends ChangeNotifier {
     'on': _isOn,
     'countFrom': _countFrom?.toIso8601String(),
     'suggestionAnsweredAt': _suggestionAnsweredAt?.toIso8601String(),
+    'blockedSince': _blockedSince?.toIso8601String(),
   };
 
   void _save() => safeWrite(_store, storageKey, jsonEncode(toJson()));
@@ -275,14 +301,51 @@ class Reminders extends ChangeNotifier {
         }
       });
 
-  /// Puts the reminders on the phone again if they are on. Called when
-  /// Kinfold starts, in case the phone lost them (such as after an
-  /// update) or the time zone changed.
-  Future<void> start() {
-    if (!_isOn || !isSupported) return Future.value();
+  /// Puts the reminders on the phone again if they are on, and checks
+  /// that the phone still lets Kinfold show them. Called when Kinfold
+  /// starts, in case the phone lost them (such as after an update) or the
+  /// time zone changed.
+  Future<void> start() async {
+    if (!_isOn || !isSupported) return;
     final slots = reminderSlots(profile.preferences);
     _scheduledFor = slots;
-    return _then(() => scheduler.replaceAll(slots, title: title, body: body));
+    await Future.wait([
+      _then(() => scheduler.replaceAll(slots, title: title, body: body)),
+      checkAllowed(),
+    ]);
+  }
+
+  /// Asks the phone, without a question to the person, whether Kinfold
+  /// may still show notifications. Called when Kinfold starts and when it
+  /// comes back to the front, as the person may have changed the phone's
+  /// settings meanwhile. Does nothing while reminders are off, or if the
+  /// phone cannot say.
+  Future<void> checkAllowed() {
+    if (!_isOn || !isSupported) return Future.value();
+    return _checking ??= _checkAllowed().whenComplete(() => _checking = null);
+  }
+
+  Future<void> _checkAllowed() async {
+    bool? allowed;
+    try {
+      allowed = await scheduler.notificationsAllowed();
+    } on Object catch (error) {
+      logProblem('Could not check notifications', error);
+      return;
+    }
+    if (allowed == null || !_isOn) return;
+    if (!allowed && _blockedSince == null) {
+      _blockedSince = _clock();
+    } else if (allowed && _blockedSince != null) {
+      _blockedSince = null;
+      // Reminders could not arrive while blocked, so those days are not
+      // counted as ignored: counting starts again now.
+      _countFrom = _clock();
+    } else {
+      return;
+    }
+    _save();
+    notifyListeners();
   }
 
   /// Asks the phone for permission and, if allowed, turns reminders on.
@@ -306,6 +369,7 @@ class Reminders extends ChangeNotifier {
     }
     _isOn = true;
     _countFrom = _clock();
+    _blockedSince = null;
     _save();
     final slots = reminderSlots(profile.preferences);
     _scheduledFor = slots;
@@ -319,6 +383,7 @@ class Reminders extends ChangeNotifier {
     if (!_isOn) return _work;
     _isOn = false;
     _countFrom = null;
+    _blockedSince = null;
     _scheduledFor = null;
     _save();
     notifyListeners();
@@ -339,9 +404,10 @@ class Reminders extends ChangeNotifier {
 
   /// Whether Today should offer a quieter schedule: reminders are on, the
   /// last three came on days with no exercise, and none was offered in
-  /// the last [quietPause].
+  /// the last [quietPause]. Never while the phone is not showing them
+  /// ([isBlocked]): those reminders did not arrive.
   bool shouldSuggestQuieter(bool Function(DateTime day) practisedOn) {
-    if (!_isOn || !isSupported) return false;
+    if (!_isOn || !isSupported || isBlocked) return false;
     final now = _clock();
     final answered = _suggestionAnsweredAt;
     if (answered != null && now.isBefore(answered.add(quietPause))) {
@@ -392,6 +458,7 @@ class Reminders extends ChangeNotifier {
     _isOn = false;
     _countFrom = null;
     _suggestionAnsweredAt = null;
+    _blockedSince = null;
     _scheduledFor = null;
     notifyListeners();
     return _then(scheduler.cancelAll);
