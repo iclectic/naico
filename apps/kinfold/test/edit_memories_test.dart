@@ -463,6 +463,8 @@ void main() {
 
       await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
       await tester.pumpAndSettle();
+      // Said as well as seen.
+      expect(find.text('Family photo put back.'), findsOneWidget);
       expect(memories.memories, beforeMemories);
       expect(recall.cards, before);
       expect(find.text('Kemi, your niece'), findsOneWidget);

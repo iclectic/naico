@@ -204,7 +204,13 @@ class FamilyScreen extends StatelessWidget {
         )
         .closed;
     await closed;
-    if (undone) return;
+    if (undone) {
+      // Said, as well as seen, so a screen reader user knows Undo worked.
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Family photo put back.')),
+      );
+      return;
+    }
     // The photo file is only removed once Undo has gone, and only if no
     // other memory shares it.
     final path = m.imagePath;
