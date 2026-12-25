@@ -69,7 +69,11 @@ wording. Built as follows:
   read when Kinfold starts, whenever reminders are scheduled, and when
   Kinfold comes back to the front; if it changed (such as after
   travelling), every reminder is scheduled again in the new zone. If the
-  zone cannot be found, reminders use UTC (logged).
+  zone cannot be found (logged), reminders use the phone clock's current
+  difference from UTC rather than UTC itself, so they still come at the
+  chosen clock time. That difference has no summer time of its own: when
+  the clocks change, reminders are scheduled again the next time Kinfold
+  starts or comes back to the front.
 - **Web.** Not offered: a short explanation replaces the switch, and the
   web build leaves out the plugin.
 - **Delete everything** and turning the reminder off cancel every

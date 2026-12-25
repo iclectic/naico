@@ -1,6 +1,7 @@
 // The plugin-backed reminder scheduler, with the phone's time zone and
 // the plugin's set-up stood in for: reading the time zone again after
-// travelling, and trying the set-up again after it fails.
+// travelling, falling back to the clock's offset from UTC, and trying the
+// set-up again after it fails.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/data/local_notification_scheduler.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -32,6 +33,58 @@ void main() {
       ), tz.TZDateTime(tz.local, 2026, 12, 10, 12));
       expect(next.hour, 10);
       expect(next.timeZoneOffset, const Duration(hours: 9));
+    });
+
+    test('if the zone cannot be found, the clock\'s current offset from UTC '
+        'is used rather than UTC', () async {
+      final scheduler = LocalNotificationScheduler(
+        localZone: () async => throw StateError('no zone'),
+        currentOffset: () => const Duration(hours: 5, minutes: 30),
+        initialisePlugin: () async {},
+      );
+      await scheduler.timeZoneChanged();
+      expect(tz.local.name, 'UTC+05:30');
+      final now = tz.TZDateTime.now(tz.local);
+      expect(now.timeZoneOffset, const Duration(hours: 5, minutes: 30));
+      final next = LocalNotificationScheduler.nextOccurrence((
+        weekday: 4,
+        hour: 10,
+        minute: 0,
+      ), tz.TZDateTime(tz.local, 2026, 12, 10, 9));
+      expect(next, tz.TZDateTime(tz.local, 2026, 12, 10, 10));
+      expect(
+        next.toUtc(),
+        DateTime.utc(2026, 12, 10, 4, 30),
+        reason: '10:00 on the phone\'s clock, not 10:00 UTC',
+      );
+    });
+
+    test('with the fallback, a change of offset counts as a change', () async {
+      var offset = const Duration(hours: 1);
+      final scheduler = LocalNotificationScheduler(
+        localZone: () async => throw StateError('no zone'),
+        currentOffset: () => offset,
+        initialisePlugin: () async {},
+      );
+      expect(await scheduler.timeZoneChanged(), isFalse);
+      offset = const Duration(hours: -4);
+      expect(await scheduler.timeZoneChanged(), isTrue);
+      expect(tz.local.name, 'UTC-04:00');
+    });
+
+    test('fixed-offset zones are named by their offset', () {
+      expect(
+        LocalNotificationScheduler.fixedOffsetZone(Duration.zero).name,
+        'UTC+00:00',
+      );
+      final newfoundland = LocalNotificationScheduler.fixedOffsetZone(
+        const Duration(hours: -3, minutes: -30),
+      );
+      expect(newfoundland.name, 'UTC-03:30');
+      expect(
+        newfoundland.currentTimeZone.offset,
+        const Duration(hours: -3, minutes: -30),
+      );
     });
   });
 

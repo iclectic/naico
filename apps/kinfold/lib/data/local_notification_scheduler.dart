@@ -14,17 +14,20 @@ import 'reminders.dart';
 /// Android and iOS only. Android reminders are inexact (no exact-alarm
 /// permission), so one may come a little after the chosen time.
 class LocalNotificationScheduler implements ReminderScheduler {
-  /// [localZone] and [initialisePlugin] stand in for the phone in tests:
-  /// the time zone's name (such as "Europe/London"), and getting the
-  /// plugin ready.
+  /// [localZone], [currentOffset] and [initialisePlugin] stand in for the
+  /// phone in tests: the time zone's name (such as "Europe/London"), the
+  /// clock's current difference from UTC, and getting the plugin ready.
   LocalNotificationScheduler({
     @visibleForTesting Future<String> Function()? localZone,
+    @visibleForTesting Duration Function()? currentOffset,
     @visibleForTesting Future<void> Function()? initialisePlugin,
   }) : _localZone = localZone ?? _phoneZone,
+       _currentOffset = currentOffset ?? _phoneOffset,
        _initialisePlugin = initialisePlugin ?? _initialiseThePlugin;
 
   final _plugin = FlutterLocalNotificationsPlugin();
   final Future<String> Function() _localZone;
+  final Duration Function() _currentOffset;
   final Future<void> Function() _initialisePlugin;
 
   /// Set once getting ready has worked. Cleared if it fails, so the next
@@ -33,6 +36,8 @@ class LocalNotificationScheduler implements ReminderScheduler {
 
   static Future<String> _phoneZone() async =>
       (await FlutterTimezone.getLocalTimezone()).identifier;
+
+  static Duration _phoneOffset() => DateTime.now().timeZoneOffset;
 
   static Future<void> _initialiseThePlugin() async {
     await FlutterLocalNotificationsPlugin().initialize(
@@ -92,12 +97,27 @@ class LocalNotificationScheduler implements ReminderScheduler {
     try {
       zone = tz.getLocation(await _localZone());
     } on Object catch (error) {
-      // Times then follow UTC; better than no reminder at all.
+      // The phone's clock still says how far it is from UTC, so reminders
+      // come at the right time today; better than no reminder at all.
       logProblem('Could not find the time zone', error);
-      zone = tz.UTC;
+      zone = fixedOffsetZone(_currentOffset());
     }
     tz.setLocalLocation(zone);
     return zone.name != before;
+  }
+
+  /// A time zone that is always [offset] from UTC, with no summer time,
+  /// for when the phone's time zone cannot be found.
+  @visibleForTesting
+  static tz.Location fixedOffsetZone(Duration offset) {
+    final minutes = offset.inMinutes.abs();
+    String two(int n) => n.toString().padLeft(2, '0');
+    final name =
+        'UTC${offset.isNegative ? '-' : '+'}'
+        '${two(minutes ~/ 60)}:${two(minutes % 60)}';
+    return tz.Location(name, [tz.minTime], [0], [
+      tz.TimeZone(offset, isDst: false, abbreviation: name),
+    ]);
   }
 
   /// Reads the phone's time zone again, as the person may have travelled
