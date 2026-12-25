@@ -68,8 +68,8 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
   @override
   bool get trialsRunning => _started && !_completed;
 
-  @override
-  bool get ignoresInactive => true;
+  // Timed, so `inactive` (an incoming call, the Control Centre) pauses it
+  // like leaving the app: the number is shown again rather than missed.
 
   @override
   void interruptTrial() {

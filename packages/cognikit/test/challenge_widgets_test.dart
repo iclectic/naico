@@ -301,15 +301,18 @@ void main() {
       );
     });
 
-    testWidgets('a brief inactive state does not pause the number', (
+    testWidgets('inactive pauses the timed number instead of missing it', (
       tester,
     ) async {
       final s = await start(tester, count: 2, seed: 11, onComplete: (_) {});
       expect(find.text('${s[0].number}'), findsOneWidget);
       await _lifecycle(tester, [AppLifecycleState.inactive]);
-      expect(find.text('Paused'), findsNothing);
-      expect(find.text('${s[0].number}'), findsOneWidget);
+      expect(find.text('Paused'), findsOneWidget);
+      // Longer than the five seconds allowed: still not marked missed.
+      await tester.pump(const Duration(seconds: 8));
+      expect(find.textContaining('Not this time'), findsNothing);
       await _lifecycle(tester, [AppLifecycleState.resumed]);
+      await tester.pump(const Duration(seconds: 2));
       expect(find.text('${s[0].number}'), findsOneWidget);
     });
 
