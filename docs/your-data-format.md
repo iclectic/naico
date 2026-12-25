@@ -1,7 +1,7 @@
 # What is in "Copy my data"
 
-Today → Your data → **Copy my data** gives everything Kinfold has saved,
-as one block of JSON text. This page explains each part, so the person, or
+Today → Your data → **Copy my data** gives everything Kinfold has saved
+about you, as one block of JSON text. This page explains each part, so the person, or
 anyone they choose to share it with, can read it.
 
 Photos themselves are not included: only the name of each photo file on
@@ -21,6 +21,17 @@ the phone (or "photo (web)" in the web version).
 | `challengeLevels` | The level reached in each of Today's challenges (1 to 5) |
 | `photographyCourseWeeksTried` | Weeks of the photography course ticked "I tried week N", as text such as `"1,3"` |
 | `settings` | `textSize` and `reduceMotion` |
+
+## Not included
+
+A few values only help Kinfold keep its place, and say nothing about the
+person, so they are left out of the copy. **Delete everything** removes
+them too.
+
+- The version of the saved data (`schema.version`), used when Kinfold is
+  updated.
+- Where an unfinished session stopped today, so it can carry on.
+- The day the last new word was added, so there is at most one a day.
 
 ## Card ids
 
