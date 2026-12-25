@@ -36,7 +36,7 @@
 |---|---|
 | Commits on `claude/integration` since `main` (`fe9814a`) | about 160 |
 | Change | 196 files, about 24,400 lines added, 520 removed |
-| App tests | 490 passing, 97% line coverage |
+| App tests | 491 passing, 97% line coverage |
 | cognikit tests | 202 passing, 97% line coverage |
 | Analysis | No issues, infos included |
 | CI | Passing (format, analyze, both suites, release web build) |
