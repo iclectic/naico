@@ -70,7 +70,27 @@ class GameInfo {
   /// Shown on the Progress tab. Today's challenge has no results of its
   /// own: each challenge's sessions are shown under its own name.
   final bool inProgress;
+
+  /// Can only be followed by sight, so it is hidden while a screen reader
+  /// is on (see docs/decisions/colour-words-screen-readers.md).
+  bool get visualOnly => visualOnlyTaskIds.contains(taskId);
 }
+
+/// Exercises that cannot be done by ear. Colour Words is spoken as "the
+/// word red in blue ink", which gives the answer away; Quick Look shows a
+/// picture for a fraction of a second; Quick Reactions waits for a circle
+/// to appear.
+const visualOnlyTaskIds = {
+  QuickLookGame.taskId,
+  ReactionTimeTask.taskId,
+  StroopTask.taskId,
+};
+
+/// Shown on Exercises while a screen reader is on, in place of the
+/// exercises it hides.
+const visualOnlyNote =
+    'Quick Look, Quick Reactions and Colour Words are hidden while a screen '
+    'reader is on, because they are about what you see.';
 
 /// Whether [game] was done today. Today's challenge counts any of the
 /// rotating challenges, since each saves under its own name.

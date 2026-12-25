@@ -1,5 +1,12 @@
 # Visual exercises with a screen reader
 
+**Decided (25 December 2026):** option 1. While a screen reader is on,
+Colour Words, Quick Look and Quick Reactions are hidden from Exercises
+and Today's suggestions, with a short note on Exercises saying why, and
+sessions leave them out (a session then starts with recall cards). An
+option 2 audio version can be considered later with people who use
+screen readers.
+
 **Question:** how should the visual, timed exercises (Colour Words,
 Quick Look and Quick Reactions) work for someone using TalkBack or
 VoiceOver?

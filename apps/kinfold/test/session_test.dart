@@ -4,7 +4,9 @@ import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/features/challenges/todays_challenge.dart';
 import 'package:kinfold/features/games/game_catalog.dart';
 import 'package:kinfold/features/home/home_screen.dart';
+import 'package:kinfold/features/recall_cards/recall_cards_screen.dart';
 import 'package:kinfold/features/session/session_plan.dart';
+import 'package:kinfold/features/speed/quick_look_game.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinfold/app.dart';
 import 'package:kinfold/data/memory_repository.dart';
@@ -497,5 +499,146 @@ void main() {
     );
     store.write(SessionProgress.storageKey, 'not json');
     expect(SessionProgress.finishedToday(store), isNull);
+  });
+
+  group('With a screen reader', () {
+    void readerOn(WidgetTester tester) {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+    }
+
+    const visual = ['speed', 'reaction_time', 'stroop'];
+
+    test('sessions leave out the exercises that need sight', () {
+      expect(visualOnlyTaskIds, {
+        QuickLookGame.taskId,
+        ReactionTimeTask.taskId,
+        StroopTask.taskId,
+      });
+      for (final kind in SessionKind.values) {
+        final ids = kind.taskIdsFor(screenReader: true);
+        expect(ids, isNotEmpty);
+        for (final id in ids) {
+          expect(visualOnlyTaskIds, isNot(contains(id)), reason: id);
+        }
+        expect(kind.taskIdsFor(screenReader: false), kind.taskIds);
+      }
+      expect(SessionKind.short.taskIdsFor(screenReader: true), [
+        RecallCardsScreen.taskId,
+        TodaysChallenge.taskId,
+      ]);
+    });
+
+    test('a session planned for a screen reader keeps its own order', () {
+      final store = InMemoryStore();
+      final now = DateTime(2026, 12, 24, 15);
+      SessionProgress(
+        kind: SessionKind.short,
+        day: SessionProgress.dayOf(now),
+        nextIndex: 1,
+        screenReader: true,
+      ).save(store);
+      final back = SessionProgress.unfinishedToday(
+        store,
+        now: now,
+        screenReader: true,
+      )!;
+      expect(back.screenReader, isTrue);
+      expect(back.taskIds[back.nextIndex], TodaysChallenge.taskId);
+
+      // A session started without a screen reader may have Quick Look or
+      // Colour Words still to come: a new one is offered instead.
+      SessionProgress(
+        kind: SessionKind.standard,
+        day: SessionProgress.dayOf(now),
+        nextIndex: 2,
+      ).save(store);
+      expect(
+        SessionProgress.unfinishedToday(store, now: now, screenReader: true),
+        isNull,
+      );
+      expect(SessionProgress.unfinishedToday(store, now: now), isNotNull);
+    });
+
+    testWidgets('Today and Exercises hide the exercises that need sight', (
+      tester,
+    ) async {
+      readerOn(tester);
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        KinfoldApp(
+          profile: Profile(name: 'Ngozi'),
+          memories: MemoryRepository(),
+          stories: StoryRepository(),
+          progress: ProgressStore(),
+          store: InMemoryStore(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(
+        find.text(
+          'Recall first, then a challenge. You can stop between exercises.',
+        ),
+        findsOneWidget,
+      );
+      for (final id in visual) {
+        expect(
+          find.text(gameById(id)!.title, skipOffstage: false),
+          findsNothing,
+          reason: id,
+        );
+      }
+
+      await tester.tap(find.text('Exercises'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text(visualOnlyNote),
+        200,
+        scrollable: find.byType(Scrollable).last,
+      );
+      expect(find.text(visualOnlyNote), findsOneWidget);
+      for (final id in visual) {
+        expect(
+          find.text(gameById(id)!.title, skipOffstage: false),
+          findsNothing,
+          reason: id,
+        );
+      }
+    });
+
+    testWidgets('a session starts with recall cards', (tester) async {
+      readerOn(tester);
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      final store = InMemoryStore();
+      await tester.pumpWidget(
+        KinfoldApp(
+          profile: Profile(name: 'Ngozi'),
+          memories: MemoryRepository(),
+          stories: StoryRepository(),
+          progress: ProgressStore(),
+          store: store,
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tapVisible(tester, 'Short session (about 12 minutes)');
+      expect(find.text('1 of 2: Recall cards'), findsOneWidget);
+      await tapVisible(tester, 'Continue');
+      expect(
+        find.text('That\'s 1 of 2 done. Next: Today\'s challenge.'),
+        findsOneWidget,
+      );
+      await tapVisible(tester, 'Stop for now');
+      expect(
+        find.text('Carry on with Today\'s challenge (2 of 2)'),
+        findsOneWidget,
+      );
+    });
   });
 }

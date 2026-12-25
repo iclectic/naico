@@ -1,3 +1,4 @@
+import 'package:cognikit/cognikit.dart' show screenReaderOn;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
@@ -14,6 +15,7 @@ class GamesScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final progress = AppScope.of(context).progress;
+    final reader = screenReaderOn(context);
     return ListenableBuilder(
       listenable: progress,
       builder: (context, _) => ListView(
@@ -78,8 +80,18 @@ class GamesScreen extends StatelessWidget {
               style: Theme.of(context).textTheme.titleLarge,
             ),
           ),
-          for (final game in gameCatalog.where((g) => g.inExercises))
+          for (final game in gameCatalog.where(
+            (g) => g.inExercises && !(reader && g.visualOnly),
+          ))
             GameCard(game: game, playedToday: playedToday(progress, game)),
+          if (reader)
+            Padding(
+              padding: const EdgeInsets.only(top: 4),
+              child: Text(
+                visualOnlyNote,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+            ),
         ],
       ),
     );

@@ -13,18 +13,32 @@ import 'session_plan.dart';
 /// Between exercises the person can carry on or stop. Stopping keeps what
 /// is done, and Today offers to carry on later the same day.
 class SessionScreen extends StatefulWidget {
-  const SessionScreen({super.key, required this.kind, this.startAt = 0});
+  const SessionScreen({
+    super.key,
+    required this.kind,
+    this.startAt = 0,
+    this.screenReader = false,
+  });
 
   final SessionKind kind;
   final int startAt;
+
+  /// Planned for someone using a screen reader: exercises that can only
+  /// be followed by sight are left out.
+  final bool screenReader;
 
   static Future<void> open(
     BuildContext context,
     SessionKind kind, {
     int startAt = 0,
+    bool screenReader = false,
   }) => Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => SessionScreen(kind: kind, startAt: startAt),
+      builder: (_) => SessionScreen(
+        kind: kind,
+        startAt: startAt,
+        screenReader: screenReader,
+      ),
     ),
   );
 
@@ -45,7 +59,9 @@ class _SessionScreenState extends State<SessionScreen> {
   /// The title of an exercise stopped part-way, shown on the next page.
   String? _stopped;
 
-  List<String> get _ids => widget.kind.taskIds;
+  late final List<String> _ids = widget.kind.taskIdsFor(
+    screenReader: widget.screenReader,
+  );
 
   GameInfo get _game => gameById(_ids[_index])!;
 
@@ -65,6 +81,7 @@ class _SessionScreenState extends State<SessionScreen> {
       kind: widget.kind,
       day: _day,
       nextIndex: next,
+      screenReader: widget.screenReader,
     ).save(scope.store);
     setState(() {
       _index = next;

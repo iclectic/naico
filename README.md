@@ -424,8 +424,10 @@ It is designed to be:
        alt="Today in the dark look: light text on a near-black background, with the session buttons in mint green.">
 </p>
 - Screen readers (TalkBack, VoiceOver) can jump between headings, hear
-  photos described, and hear feedback in exercises. This still needs
-  checking on real phones with people who use them.
+  photos described, and hear feedback in exercises. Quick Look, Quick
+  Reactions and Colour Words, which are about what you see, are hidden
+  while a screen reader is on. This still needs checking on real phones
+  with people who use them.
 - On a tablet, Kinfold keeps to a comfortable column.
 
 </details>
