@@ -680,4 +680,18 @@ void main() {
       expect(store.read('daily_photos.v1'), isNull);
     });
   });
+
+  test('an edited note is saved and read back', () async {
+    final store = InMemoryStore();
+    final photos = DailyPhotoStore(store: store);
+    photos.addToday(
+      imagePath: 'photo_a.jpg',
+      note: 'First',
+      now: DateTime(2026, 6, 10, 9),
+    );
+    await photos.saved;
+    photos.setNote(photos.photos.single.id, 'Second');
+    await photos.saved;
+    expect(DailyPhotoStore(store: store).photos.single.note, 'Second');
+  });
 }
