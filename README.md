@@ -400,6 +400,27 @@ the final name is still to be decided.
 
 </details>
 
+<details>
+<summary><b>Is Kinfold easy to see and use?</b></summary>
+
+<br>
+
+It is designed to be:
+
+- Text is at least 18 point, and can be made up to twice as large in
+  Settings. Kinfold also follows the phone's own text size.
+- Text contrast is at least 7:1 (the highest WCAG level), in both the light
+  and the dark look. Kinfold follows the phone's dark mode setting.
+- Buttons are at least 48 × 48 points, and icons always have a word beside
+  them.
+- **Reduce motion** turns off sliding pages and ripples.
+- Screen readers (TalkBack, VoiceOver) can jump between headings, hear
+  photos described, and hear feedback in exercises. This still needs
+  checking on real phones with people who use them.
+- On a tablet, Kinfold keeps to a comfortable column.
+
+</details>
+
 ---
 
 ## 📚 Glossary

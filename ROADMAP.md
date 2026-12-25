@@ -145,6 +145,9 @@ Story Recall stay as quizzes for now.
 ## ⏳ Phase 6: Release preparation
 
 - [ ] Full accessibility pass
+      (automated checks done: 7:1 contrast in light and dark, 18 pt text, 48 dp
+      targets, 200% text, headings, photo labels and live regions for screen
+      readers; still to do: testing with TalkBack and VoiceOver users)
 - [x] Store listing that follows the claims rules (draft in
       [docs/release/store-listing.md](docs/release/store-listing.md), checked automatically)
 - [ ] UK GDPR checklist, privacy policy, app store data declarations
