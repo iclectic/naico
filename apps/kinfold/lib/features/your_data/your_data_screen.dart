@@ -14,6 +14,7 @@ import 'share_data.dart';
 import '../../widgets/heading.dart';
 import '../../theme.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../settings/settings_scope.dart';
 
 /// What Kinfold keeps, a copy of it, and a way to delete all of it.
 class YourDataScreen extends StatelessWidget {
@@ -22,7 +23,7 @@ class YourDataScreen extends StatelessWidget {
   /// Defaults to [PhotoStore.shared]; tests pass a fake.
   final PhotoStore? photos;
 
-  /// Opens the share sheet. Defaults to share_plus; tests pass their own.
+  /// Opens the share sheet. Defaults to [defaultShareSheet].
   final ShareSheet? shareSheet;
 
   /// Shown on Welcome once everything has been deleted.
@@ -170,6 +171,7 @@ class YourDataScreen extends StatelessWidget {
     // The app's own messenger, so the message stays when this page has
     // gone and Welcome shows instead.
     final messenger = ScaffoldMessenger.of(context);
+    final settings = SettingsScope.maybeOf(context);
     final sure = await confirmDialog(
       context,
       title: 'Delete everything?',
@@ -187,6 +189,8 @@ class YourDataScreen extends StatelessWidget {
       ..removeCurrentSnackBar();
     navigator.popUntil((route) => route.isFirst);
     await deleteEverything(scope, photos: photos);
+    // Text size and Reduce motion were saved too, and are gone.
+    settings?.forget();
     // Without a word, jumping to Welcome can look like something broke.
     messenger.showSnackBar(
       const SnackBar(
@@ -202,7 +206,7 @@ class YourDataScreen extends StatelessWidget {
 class ShareCopySection extends StatefulWidget {
   const ShareCopySection({super.key, this.shareSheet});
 
-  /// Opens the share sheet. Defaults to share_plus; tests pass their own.
+  /// Opens the share sheet. Defaults to [defaultShareSheet].
   final ShareSheet? shareSheet;
 
   static const shareLabel = 'Share a copy of my data';
