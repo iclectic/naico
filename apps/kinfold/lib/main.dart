@@ -1,3 +1,5 @@
+import 'dart:async' show unawaited;
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -13,6 +15,7 @@ import 'data/progress_store.dart';
 import 'data/recall_store.dart';
 import 'data/settings.dart';
 import 'data/story.dart';
+import 'features/your_data/share_data.dart';
 import 'logging.dart';
 import 'widgets/calm_error.dart';
 
@@ -26,6 +29,13 @@ Future<void> main() async {
   CalmError.install();
   installReleaseErrorLogging();
   await PhotoStore.init();
+  // A copy of the person's data shared earlier and not yet removed (see
+  // ExportFiles). Not waited for: it never throws and nothing depends on it.
+  if (PhotoStore.temporaryPath case final temp?) {
+    unawaited(
+      ExportFiles.deleteLeftovers(temp, olderThan: const Duration(hours: 1)),
+    );
+  }
 
   if (_demo) {
     runApp(

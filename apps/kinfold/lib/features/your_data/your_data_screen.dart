@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:cognikit/cognikit.dart' show ChallengeKind;
@@ -9,22 +10,27 @@ import '../challenges/todays_challenge.dart';
 import '../../data/persistence.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/copy_text.dart';
+import 'share_data.dart';
 import '../../widgets/heading.dart';
 import '../../theme.dart';
 import '../../widgets/confirm_dialog.dart';
 
 /// What Kinfold keeps, a copy of it, and a way to delete all of it.
 class YourDataScreen extends StatelessWidget {
-  const YourDataScreen({super.key, this.photos});
+  const YourDataScreen({super.key, this.photos, this.shareSheet});
 
   /// Defaults to [PhotoStore.shared]; tests pass a fake.
   final PhotoStore? photos;
+
+  /// Opens the share sheet. Defaults to share_plus; tests pass their own.
+  final ShareSheet? shareSheet;
 
   /// Shown on Welcome once everything has been deleted.
   static const deletedMessage = 'Everything has been deleted.';
 
   /// Everything Kinfold has saved, as readable JSON. Photos are listed by
-  /// file name only.
+  /// file name only: the files themselves go in the zip made by
+  /// [shareMyData], beside this text.
   static String exportJson(AppScope scope) {
     String? photoName(String? p) =>
         p == null ? null : (p.startsWith('data:') ? 'photo (web)' : p);
@@ -86,6 +92,8 @@ class YourDataScreen extends StatelessWidget {
       await photoStore.delete(p.imagePath);
     }
     await photoStore.deleteAll();
+    // Any copy of the data made for sharing and not yet removed.
+    await ExportFiles.deleteAll();
     scope.memories.clear();
     scope.stories.clear();
     scope.progress.clear();
@@ -129,24 +137,7 @@ class YourDataScreen extends StatelessWidget {
             const SizedBox(height: 24),
             Heading('Copy my data', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
-            Text(
-              'Copies everything you have added and done, except the photos '
-              'themselves, as text you can paste into an email or a document.',
-              style: theme.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 8),
-            OutlinedButton.icon(
-              style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
-              icon: const Icon(Icons.copy_rounded),
-              label: const Text('Copy my data'),
-              onPressed: () => copyText(
-                context,
-                exportJson(scope),
-                done:
-                    'Copied. Open an email or a document, then choose '
-                    'Paste.',
-              ),
-            ),
+            ShareCopySection(shareSheet: shareSheet),
             const SizedBox(height: 32),
             Heading('Delete everything', style: theme.textTheme.titleLarge),
 
@@ -199,6 +190,141 @@ class YourDataScreen extends StatelessWidget {
         content: Text(YourDataScreen.deletedMessage),
         duration: Duration(seconds: 10),
       ),
+    );
+  }
+}
+
+/// "Share a copy of my data", the main way to get a copy, and "Copy as
+/// text" for anyone who cannot share a file.
+class ShareCopySection extends StatefulWidget {
+  const ShareCopySection({super.key, this.shareSheet});
+
+  /// Opens the share sheet. Defaults to share_plus; tests pass their own.
+  final ShareSheet? shareSheet;
+
+  static const shareLabel = 'Share a copy of my data';
+  static const makingLabel = 'Making your copy…';
+  static const copyLabel = 'Copy as text';
+
+  /// What happens when [shareLabel] is pressed, said before it is.
+  static String explanation({required bool web}) {
+    final then = web
+        ? 'Your browser then saves it, usually in your Downloads folder, or '
+              'asks where to send it.'
+        : 'Your phone then asks where to send it, for example to your own '
+              'email or to Files.';
+    return 'Kinfold makes one file holding everything you have added and '
+        'done, with your photos. $then Anyone who has the file can read it, '
+        'so choose somewhere you trust.';
+  }
+
+  /// What [copyLabel] does, and that other apps can read the clipboard.
+  static String copyExplanation({required bool web}) =>
+      'If you cannot share a file, you can copy the same details as text '
+      'instead, without the photos, and paste them into an email or a '
+      'document. Other apps on this ${web ? 'computer' : 'phone'} can read '
+      'what you copy.';
+
+  /// What to say once the share sheet has closed, or null to say nothing.
+  static String? message(ShareReport report, {bool web = kIsWeb}) {
+    final said = switch (report.outcome) {
+      ShareOutcome.shared => 'Done. Your copy has gone where you chose.',
+      ShareOutcome.dismissed =>
+        'Nothing was shared. You can make a copy at any time.',
+      ShareOutcome.unknown =>
+        web
+            ? 'If your browser saved the file rather than sharing it, you '
+                  'will find it in your Downloads folder.'
+            : null,
+      ShareOutcome.failed =>
+        'Could not make the copy. Please try again, or use Copy as text '
+            'below.',
+    };
+    if (said == null || report.outcome == ShareOutcome.failed) return said;
+    final missing = report.photosMissing;
+    if (missing == 0) return said;
+    final photos = missing == 1
+        ? '1 photo could not be found, so it is'
+        : '$missing photos could not be found, so they are';
+    return '$said $photos not in the copy. The file README.txt in it says '
+        'which.';
+  }
+
+  @override
+  State<ShareCopySection> createState() => _ShareCopySectionState();
+}
+
+class _ShareCopySectionState extends State<ShareCopySection> {
+  var _making = false;
+
+  Future<void> _share(BuildContext buttonContext) async {
+    final scope = AppScope.of(context);
+    final messenger = ScaffoldMessenger.of(context);
+    // Where the share sheet points from on an iPad.
+    final box = buttonContext.findRenderObject() as RenderBox?;
+    final origin = box != null && box.hasSize
+        ? box.localToGlobal(Offset.zero) & box.size
+        : null;
+    setState(() => _making = true);
+    final report = await shareMyData(
+      scope,
+      shareSheet: widget.shareSheet,
+      origin: origin,
+    );
+    if (mounted) setState(() => _making = false);
+    final text = ShareCopySection.message(report);
+    if (text == null) return;
+    messenger.showSnackBar(
+      SnackBar(content: Text(text), duration: const Duration(seconds: 10)),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scope = AppScope.of(context);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          ShareCopySection.explanation(web: kIsWeb),
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 8),
+        Builder(
+          builder: (buttonContext) => FilledButton.icon(
+            style: FilledButton.styleFrom(minimumSize: const Size(48, 52)),
+            icon: const Icon(Icons.share_rounded),
+            label: Semantics(
+              liveRegion: _making,
+              child: Text(
+                _making
+                    ? ShareCopySection.makingLabel
+                    : ShareCopySection.shareLabel,
+              ),
+            ),
+            // Stays looking the same while the copy is made, so its words
+            // keep their contrast; a second tap does nothing.
+            onPressed: () => _making ? null : _share(buttonContext),
+          ),
+        ),
+        const SizedBox(height: 20),
+        Text(
+          ShareCopySection.copyExplanation(web: kIsWeb),
+          style: theme.textTheme.bodyLarge,
+        ),
+        const SizedBox(height: 8),
+        OutlinedButton.icon(
+          style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
+          icon: const Icon(Icons.copy_rounded),
+          label: const Text(ShareCopySection.copyLabel),
+          onPressed: () => copyText(
+            context,
+            YourDataScreen.exportJson(scope),
+            done: 'Copied. Open an email or a document, then choose Paste.',
+          ),
+        ),
+      ],
     );
   }
 }

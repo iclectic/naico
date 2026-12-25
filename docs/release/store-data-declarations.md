@@ -13,8 +13,18 @@
 | Do you provide a way for users to request that their data is deleted? | Yes, in the app | Today → Your data → Delete everything. |
 | Independent security review | No | |
 
-Check that `image_picker`, `shared_preferences` and `path_provider` add no
-network activity or SDK data collection in the versions shipped.
+Check that `image_picker`, `shared_preferences`, `path_provider`,
+`share_plus` and `archive` add no network activity or SDK data collection
+in the versions shipped. `share_plus` (13.3.1) only opens the system share
+sheet (on the web, the browser's share or a download) and has no
+analytics; its Android part adds a file provider and a receiver, neither
+exported, and no permissions. `archive` (4.8.0) is Dart only.
+
+**Share a copy of my data** sends the person's own data only where they
+choose, from the share sheet, each time they ask. Kinfold receives none
+of it, so it is not "collected" or "shared" in Google's or Apple's sense;
+Google's guidance lists user-initiated transfers like this as an
+exception to sharing. Check the current wording of both forms.
 
 ## Apple: App Privacy ("nutrition label")
 
