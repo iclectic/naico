@@ -47,7 +47,7 @@ My week / Progress. Phases 0–6 are in [ROADMAP.md](ROADMAP.md).
 | Encrypted storage | **Needs owner** | With phone backups on, a restored phone gets the data but not the keystore key, so everything would be lost. Material risk, so asked |
 | Store listing, privacy policy, data declarations | Drafted | Review by a qualified person **blocked** |
 | Testing with five people aged 55+, TalkBack and VoiceOver | **Blocked** | Needs real people |
-| Android and iOS builds | **In progress** | CI now builds a release APK and an unsigned iOS app (first run on `328b1a2`) |
+| Android and iOS builds | Done (compiles) | CI run 51852335501 on `658962a`: release APK built (53.6 MB, all ABIs; permissions: only Android's own dynamic-receiver permission, no INTERNET), unsigned iOS release build succeeded. Running on real devices still to do |
 | App name and icon | **Blocked** | Owner's choice |
 
 ## Audit (25 December 2026)
@@ -210,6 +210,7 @@ _(newest first)_
 | When | Commit | Result |
 |---|---|---|
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
+| Round 3, CI with mobile builds | `658962a` | GitHub Actions run 51852335501: test job (format, analyze, both suites, web build with CSP), Android release APK, iOS unsigned release: all passed |
 | Final, lead follow-ups | `2a2db3f` | `tool/check.sh`: format ok, analysis ok (no issues, infos included), cognikit 207 passed, app 594 passed. `tool/build_web.sh` release build with CSP (`main.dart.js` 3.1 MB); Chromium smoke test: set-up, Today, a session, Progress, My week, no console errors. CI does not run on this branch until a pull request is opened. |
 | After review and second accessibility pass | merge of `agent/a11y2` | `tool/check.sh`: cognikit 207, app 594, all passed |
 | After all four first-wave merges | `c9e73df` | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 557, all passed |
