@@ -206,6 +206,15 @@ void main() {
         await tester.pumpAndSettle();
         await expectReadable(tester, '$title intro');
         final start = find.text('Start');
+        // Timed exercises open on an intro with a Start button; a renamed
+        // button must not let the mid-task check be skipped quietly.
+        const timed = {
+          'Quick Reactions',
+          'Colour Words',
+          'Remember the Letter',
+          'Quick Look',
+        };
+        if (timed.contains(title)) expect(start, findsOneWidget, reason: title);
         if (start.evaluate().isNotEmpty) {
           await tester.ensureVisible(start);
           await tester.tap(start);

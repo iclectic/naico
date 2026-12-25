@@ -366,7 +366,10 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
         ] else ...[
           Focus(
             focusNode: _answerFocus,
-            child: Semantics(container: true, child: _Answer(card: card)),
+            child: Semantics(
+              container: true,
+              child: _Answer(card: card, now: _now()),
+            ),
           ),
           const SizedBox(height: 20),
           Text('How did you do?', style: theme.textTheme.titleLarge),
@@ -490,9 +493,12 @@ final _bigButton = ButtonStyle(
 
 /// The answer, in the family's own words.
 class _Answer extends StatelessWidget {
-  const _Answer({required this.card});
+  const _Answer({required this.card, required this.now});
 
   final _Card card;
+
+  /// The screen's clock, so dates read the same as in the question.
+  final DateTime now;
 
   @override
   Widget build(BuildContext context) {
@@ -508,7 +514,8 @@ class _Answer extends StatelessWidget {
               MemoryPhoto.daily(
                 imagePath: daily.imagePath,
                 height: 260,
-                label: 'Your photo of the day from ${dayLabel(daily.takenOn)}',
+                label:
+                    'Your photo of the day from ${dayLabel(daily.takenOn, now: now)}',
               ),
 
               const SizedBox(height: 16),

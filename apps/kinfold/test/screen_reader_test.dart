@@ -65,6 +65,7 @@ Future<void> _pumpScreen(
   WidgetTester tester,
   Widget child, {
   bool photosOnly = false,
+  RecallStore? recall,
 }) async {
   _phoneView(tester);
   await tester.pumpWidget(
@@ -75,7 +76,7 @@ Future<void> _pumpScreen(
       progress: ProgressStore(),
       stories: StoryRepository(initial: photosOnly ? [] : demoStories()),
       profile: Profile(name: 'Ngozi'),
-      recall: RecallStore(),
+      recall: recall ?? RecallStore(),
       dailyPhotos: photosOnly ? DailyPhotoStore() : _samplePhotos(),
       child: MaterialApp(home: Scaffold(body: child)),
     ),
@@ -310,7 +311,9 @@ void main() {
   });
 
   group('photos', () {
-    testWidgets('family photos say who, where and when', (tester) async {
+    testWidgets('family photos are labelled once, without repeating the text', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await _pumpApp(tester);
       await _openTab(tester, 'Exercises');
@@ -321,10 +324,14 @@ void main() {
       expect(label, contains(m.place));
       expect(label, contains('${m.year}'));
       await _scrollTo(tester, find.text('${m.personName}, ${m.relationship}'));
-      final photo = find.bySemanticsLabel(label);
+      // On the Family page the details are written beside the photo, so
+      // the photo itself is only "Photo", not read out twice.
+      expect(find.bySemanticsLabel(label), findsNothing);
+      final photos = find.bySemanticsLabel('Photo');
+      expect(photos, findsWidgets);
       expect(
-        tester.getSemantics(photo),
-        isSemantics(isImage: true, label: label),
+        tester.getSemantics(photos.first),
+        isSemantics(isImage: true, label: 'Photo'),
       );
       handle.dispose();
     });
@@ -350,17 +357,18 @@ void main() {
       );
     });
 
-    testWidgets('photos of the day say the date', (tester) async {
+    testWidgets('photos of the day: the date is read once, from the heading', (
+      tester,
+    ) async {
       final handle = tester.ensureSemantics();
       await _pumpScreen(
         tester,
         PhotosOfTheDayScreen(clock: () => DateTime(2026, 6, 12)),
       );
-      final photo = find.bySemanticsLabel(
-        'Your photo of the day from Wednesday 10 June',
-      );
+      final photo = find.bySemanticsLabel('Your photo of the day');
       expect(photo, findsOneWidget);
       expect(tester.getSemantics(photo), isSemantics(isImage: true));
+      expect(find.text('Wednesday 10 June'), findsOneWidget);
       handle.dispose();
     });
 
@@ -370,18 +378,45 @@ void main() {
         tester,
         RecallCardsScreen(clock: () => DateTime(2026, 6, 10, 9)),
         photosOnly: true,
+        // A "where" card due for review comes first, then new "who" cards.
+        recall: RecallStore(
+          initial: [
+            CardState(
+              cardId: 'memory:${demoMemories.first.id}:where',
+              step: 0,
+              dueDate: DateTime(2026, 6, 10),
+              firstSeen: DateTime(2026, 6, 9),
+              lastSeen: DateTime(2026, 6, 9),
+            ),
+          ],
+        ),
       );
-      final photo = tester.widget<MemoryPhoto>(find.byType(MemoryPhoto));
-      final m = photo.memory;
-      final label = photo.semanticsLabel;
-      if (find.text('Who is this?').evaluate().isNotEmpty) {
-        expect(label, isNot(contains(m.personName)));
-        expect(label, contains(m.place));
-      } else {
-        expect(label, isNot(contains(m.place)));
-        expect(label, contains(m.personName));
+      // Go through the cards until both kinds of question have been seen.
+      final seen = <String>{};
+      for (var i = 0; i < 12 && seen.length < 2; i++) {
+        if (find.byType(MemoryPhoto).evaluate().isEmpty) break;
+        final photo = tester.widget<MemoryPhoto>(find.byType(MemoryPhoto));
+        final m = photo.memory;
+        final label = photo.semanticsLabel;
+        if (find.text('Who is this?').evaluate().isNotEmpty) {
+          seen.add('who');
+          expect(label, isNot(contains(m.personName)));
+          expect(label, isNot(contains(m.relationship)));
+          expect(label, contains(m.place));
+        } else if (find.text('Where was this taken?').evaluate().isNotEmpty) {
+          seen.add('where');
+          expect(label, isNot(contains(m.place)));
+          expect(label, isNot(contains('${m.year}')));
+          expect(label, contains(m.personName));
+        }
+        expect(find.bySemanticsLabel(label), findsOneWidget);
+        await tester.tap(find.text('Show me'));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Got it'));
+        await tester.tap(find.text('Got it'));
+        await tester.pumpAndSettle();
       }
-      expect(find.bySemanticsLabel(label), findsOneWidget);
+      expect(seen, {'who', 'where'});
       handle.dispose();
     });
 

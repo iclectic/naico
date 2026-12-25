@@ -160,7 +160,8 @@ class _DailyPhotoTile extends StatelessWidget {
             MemoryPhoto.daily(
               imagePath: photo.imagePath,
               height: 160,
-              label: 'Your photo of the day from $day',
+              // The date is read from the heading below.
+              label: 'Your photo of the day',
             ),
             const SizedBox(height: 12),
             Heading(day, style: theme.textTheme.titleLarge),

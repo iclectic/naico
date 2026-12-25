@@ -92,7 +92,8 @@ class FamilyScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      MemoryPhoto(memory: m, height: 140),
+                      // Who, where and when are read from the text below.
+                      MemoryPhoto(memory: m, height: 140, label: 'Photo'),
                       const SizedBox(height: 12),
                       Heading(
                         '${m.personName}, ${m.relationship}',
