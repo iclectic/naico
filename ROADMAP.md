@@ -168,6 +168,7 @@ more languages, a formal university study.
 | Source of the licensed new-learning images | Licensing must be clear before release |
 | Backups | Android and iOS back up app data by default; choose whether to allow it |
 | Human review of `claims.md` and the memory concerns page | Needed before release |
+| Reminders, data export format, session lengths, sight and hearing questions | Written up with options in [docs/decisions](docs/decisions/README.md) |
 
 ---
 
