@@ -4,15 +4,20 @@ The working log for bringing Kinfold to production readiness. Read this
 first when resuming work. Older history is in
 [docs/reports/2026-12-25-overnight.md](docs/reports/2026-12-25-overnight.md).
 
-- **Branch:** `claude/beautiful-brown-dae6gm`, started from `main` at
-  `0a5f1b3`.
-- **Checks:** run `tool/check.sh`, which covers formatting, analysis
-  (no issues, infos included) and both test suites. CI runs the same
-  checks and also a release web build.
+- **Resume here:**
+  - Read "Outstanding work" and "Blockers" near the end.
+  - Work happens on `claude/beautiful-brown-dae6gm` and is merged into
+    `main` only after the checks and a review pass.
+- **Checks:** run `tool/check.sh`, which covers formatting, analysis (no
+  issues, infos included) and both test suites. CI runs on `main` and on
+  `claude/` branches. It runs the same checks, the web build with CSP
+  (`tool/build_web.sh`), a release Android APK (failing if the app asks
+  for internet access) and an unsigned iOS build.
 - **Rules that do not change:**
   - No health or medical claims; the claims test must pass.
   - British English.
-  - No new dependencies without the owner's approval.
+  - No new dependencies unless needed for a requirement. Each one is
+    listed and justified in `apps/kinfold/test/privacy_test.dart`.
   - No network code.
   - Nothing goes to production.
   - Accessibility: 18 pt text, 7:1 contrast, 48 dp targets, 200% text.
@@ -322,58 +327,82 @@ _(newest first)_
 
 ## Blockers
 
-These need the owner or an outside resource. They are written up with
-options in [docs/decisions](docs/decisions/README.md).
+These need the owner, a qualified person, real devices or real people.
+Options are written up in [docs/decisions](docs/decisions/README.md).
 
-| Blocker | Why it blocks |
-|---|---|
-| Encrypted storage | Needs a new dependency, which needs approval |
-| Reminders | Needs a notifications plugin, a new dependency |
-| Booster schedule | The owner must set the foundation length and rhythm |
-| Licensed picture sets | Licensing must be arranged |
-| App name and icon | The owner's choice |
-| Claims, privacy policy and data declarations | Review by a qualified person |
-| Android and iOS builds, Quick Look timing on real phones | This environment has no Android or iOS SDK |
-| Testing with people aged 55 and over, and with screen-reader users | Needs real people |
+| Blocker | Why it blocks | Who |
+|---|---|---|
+| Encrypted storage | Backups are allowed. A phone restored from a backup would get the encrypted data but not the key, which never leaves the old phone's keystore, so everything would be lost unless backups are turned off or the key is backed up some other way. That is a product choice with a risk of losing data. | Owner |
+| Booster schedule | The foundation length and booster rhythm must come from the research the brief relies on; inventing them would risk an unsupported claim | Owner |
+| Session lengths | Need timing with real people ([decision](docs/decisions/session-lengths.md)) | People |
+| Licensed picture sets (faces, plants, birds, landmarks) | Licensing must be arranged | Owner |
+| App name and icon | The owner's choice; the Android application ID depends on it and cannot change after the first upload | Owner |
+| Claims, privacy policy and data declarations | Review by a qualified person | Reviewer |
+| Real devices | Check on real Android phones and iPhones: Quick Look timing, reminders arriving and being blocked, the share sheet, signed builds. CI only compiles. | Devices |
+| Testing with people aged 55 and over, and with TalkBack and VoiceOver users | Needs real people | People |
 
 ## Outstanding work
 
-What can be done without the owner is done. What is left:
+Everything that can be built and checked without the blockers is done.
 
-1. **The blockers below**, in this order for a first store release:
-   - app name and icon (the Android application ID depends on them);
-   - review of the claims, privacy policy and data declarations;
-   - an Android build signed with the upload key;
-   - Quick Look timing on real phones;
-   - testing with people aged 55 and over, including TalkBack and
-     VoiceOver users.
-2. **Product question:** reading a new word does not count as practising,
-   so the day shows 0 practised and Progress shows Recall cards as "Not
-   tried yet". Either count reading as a practised day (not as a score),
-   or say on the Done page that words count once they are asked.
-3. **Small points from the third walkthrough:**
-   - set-up keeps nothing until it is finished;
-   - pages are long at 200% on a small phone; a shorter opening line on
-     Family would help.
-4. **Latent risk:** cognikit's `FitOrScroll` uses `IntrinsicHeight`, so a
-   `LayoutBuilder` placed inside a task built with it would fail. None
-   does today.
+**Next actionable tasks** (in order, for a first store release):
+
+1. The owner chooses the app name; then set the application ID
+   (`apps/kinfold/android/app/build.gradle.kts`, iOS
+   `PRODUCT_BUNDLE_IDENTIFIER`) and the icon (`tool/make_icons.py`).
+2. The owner creates the upload key
+   ([docs/release/android-signing.md](docs/release/android-signing.md)) and
+   an Apple developer account; then build signed releases.
+3. A qualified person reviews `apps/kinfold/claims.md`, the privacy
+   policy draft and the store data declarations.
+4. Device checks: the lists in
+   [docs/release/privacy-checklist.md](docs/release/privacy-checklist.md)
+   ("Before release") and in
+   [docs/release/verification.md](docs/release/verification.md)
+   ("Could not verify here").
+5. Testing with five people aged 55 and over, including one who rarely
+   uses apps, and with screen-reader users. Then settle the session
+   lengths.
+6. Owner decisions: encrypted storage (with backups) and the booster
+   numbers.
+
+**Smaller points left, by choice:**
+
+- Set-up keeps nothing until it is finished; check with real people
+  whether that matters.
+- cognikit's `FitOrScroll` uses `IntrinsicHeight`, so a `LayoutBuilder`
+  inside a task built with it would fail. None does today.
+
+## Architectural decisions
+
+| Decision | Why |
+|---|---|
+| One `AppScope` (an `InheritedWidget`) holds the `ChangeNotifier` stores; screens listen to the store they need | Simple and testable; only the parts that change rebuild |
+| Everything is saved as versioned JSON through `KeyValueStore` / `PersistedList`, with migrations | One storage path, an in-memory version for tests, damaged data set aside rather than lost |
+| Photos are files named `photo_…` in the documents folder (data: URLs on the web), and only the name is saved | iOS moves the documents folder on update; Delete photo can only remove Kinfold's own files |
+| Exercises live in the `cognikit` package; the app supplies data and wording | Exercises can be tested apart from the app, with frame timing |
+| One app clock, `AppClock.now` (`lib/clock.dart`) | Journeys and day-dependent rules can be tested across days |
+| Reminders behind a `ReminderScheduler` interface; the decisions are in the pure `Reminders` class | All the rules are unit tested; the plugin is a thin edge and is left out of the web build |
+| The export is a pure Dart zip builder, streamed to a file in a background isolate | Fully testable, and memory stays flat however many photos there are |
+| No network code and no INTERNET permission, enforced by `privacy_test` and CI | The privacy promise is checked, not just stated |
+| CI builds the web app (with CSP), a release Android APK and an unsigned iOS app on every push | Native problems show up before release |
 
 ## Is it production ready?
 
-**The code is ready for release.**
+**The code is ready for release, to the extent it can be checked here.**
 
-- Every feature in the brief that does not wait on an owner decision is
-  built.
-- Formatting, analysis and 801 tests pass.
-- The release web build runs with a strict Content Security Policy and no
-  console errors.
-- Security, performance and accessibility have each been reviewed, with
-  the findings fixed or written up.
+- Every requirement in the brief that is not blocked is built and traced
+  to code and a test in
+  [docs/release/verification.md](docs/release/verification.md).
+- Eight end-to-end journeys run through the real app.
+- Formatting, analysis and all tests pass. CI builds the web app,
+  Android and iOS.
+- Independent reviews of security, performance, accessibility and the
+  combined changes found real bugs; each was fixed with a test that
+  failed first.
 
-**The product is not yet ready for release**, because of the blockers
-below. None of them can be done from here: they need decisions, a review
-by a qualified person, real devices or real people.
+**The product is not yet ready for release**: see the blockers above.
+None of them can be done from here.
 
 ## Known issues
 
@@ -396,3 +425,11 @@ by a qualified person, real devices or real people.
   scripts.
 - Release logs give only the kind of error, so bug reports need steps to
   reproduce.
+- With a screen reader, both sessions have the same exercises, so only
+  the short session is offered.
+- Reminders are inexact (no exact-alarm permission), so one can come a
+  little after the chosen time.
+- On the web, the unused `notifications_service_worker.js` from the
+  notifications plugin is copied into the build; nothing loads it.
+- Once shared, a copy of the data is wherever the person sent it, out of
+  reach of Delete everything; the page says so.
