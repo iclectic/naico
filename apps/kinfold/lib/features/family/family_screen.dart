@@ -20,6 +20,10 @@ class FamilyScreen extends StatelessWidget {
   /// Where photos are kept. Defaults to [PhotoStore.shared].
   final PhotoStore? photos;
 
+  /// The page's opening line: short, so at 200% text on a small phone it
+  /// does not push everything else off the screen.
+  static const introText = 'The exercises ask about these photos and stories.';
+
   @override
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).memories;
@@ -47,11 +51,7 @@ class FamilyScreen extends StatelessWidget {
               label: const Text('Add a family photo'),
             ),
             const SizedBox(height: 16),
-            Text(
-              'Photos and stories shared by your family. Recall cards, '
-              'Memory Lane and Story Recall ask about them.',
-              style: theme.textTheme.titleMedium,
-            ),
+            Text(introText, style: theme.textTheme.titleMedium),
             const SizedBox(height: 16),
             _LinkCard(
               icon: Icons.photo_camera_rounded,

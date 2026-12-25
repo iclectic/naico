@@ -15,6 +15,7 @@ import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/games/exercise_exit_guard.dart';
 import 'package:kinfold/features/home/home_screen.dart';
+import 'package:kinfold/features/family/family_screen.dart';
 import 'package:kinfold/features/recall_cards/recall_cards_screen.dart';
 import 'package:kinfold/theme.dart';
 import 'package:kinfold/widgets/form_text_field.dart';
@@ -1547,6 +1548,26 @@ void main() {
         expect(find.byType(LabelAbove), findsNWidgets(boxes.evaluate().length));
       });
     }
+
+    testWidgets('the Family page opening line is short at 200% text', (
+      tester,
+    ) async {
+      await pumpApp(tester, textScale: 2, size: const Size(320, 568));
+      await openTab(tester, 'Family');
+      final intro = find.text(FamilyScreen.introText);
+      final paragraph = tester.renderObject<RenderParagraph>(
+        find.descendant(of: intro, matching: find.byType(RichText)),
+      );
+      final style = paragraph.text.style!;
+      final lineHeight =
+          paragraph.textScaler.scale(style.fontSize!) * (style.height ?? 1);
+      final lines = (tester.getSize(intro).height / lineHeight).round();
+      // Test glyphs are square, so a line here holds about half the words
+      // it would on a phone: eight lines here is about four there. The
+      // old line took eighteen, filling three screens of this size.
+      expect(lines, lessThanOrEqualTo(8));
+      expect(tester.takeException(), isNull);
+    });
 
     testWidgets('Add a family photo stays on a small phone at 200% text', (
       tester,
