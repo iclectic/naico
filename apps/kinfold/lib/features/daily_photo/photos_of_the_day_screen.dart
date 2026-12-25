@@ -8,6 +8,7 @@ import '../../widgets/memory_photo.dart';
 import 'daily_photo_screen.dart';
 import '../../widgets/heading.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../clock.dart';
 
 /// Every photo of the day taken so far, newest first, with the day and the
 /// note. Each can be rested, used again or deleted.
@@ -17,7 +18,7 @@ class PhotosOfTheDayScreen extends StatelessWidget {
   /// Where photos are kept. Defaults to [PhotoStore.shared].
   final PhotoStore? photos;
 
-  /// The current time. Defaults to [DateTime.now]; tests pass a fixed day.
+  /// The current time. Defaults to [AppClock.now]; tests pass a fixed day.
   final DateTime Function()? clock;
 
   @override
@@ -105,7 +106,7 @@ class _DailyPhotoTile extends StatelessWidget {
         scope.memories.memories,
         scope.stories.stories,
         dailyPhotos: scope.dailyPhotos.photos,
-        now: (clock ?? DateTime.now)(),
+        now: (clock ?? AppClock.now)(),
       );
     }
   }
@@ -116,7 +117,7 @@ class _DailyPhotoTile extends StatelessWidget {
       context,
       title: 'Delete this photo?',
       content:
-          'The photo from ${dayLabel(photo.takenOn, now: (clock ?? DateTime.now)())} and your note will be '
+          'The photo from ${dayLabel(photo.takenOn, now: (clock ?? AppClock.now)())} and your note will be '
           'removed from this device.',
       keepLabel: 'Keep it',
       actionLabel: 'Delete',
@@ -140,7 +141,7 @@ class _DailyPhotoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final day = dayLabel(photo.takenOn, now: (clock ?? DateTime.now)());
+    final day = dayLabel(photo.takenOn, now: (clock ?? AppClock.now)());
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(

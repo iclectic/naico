@@ -1,5 +1,6 @@
 import '../content/habit_suggestions.dart';
 import 'persistence.dart';
+import '../clock.dart';
 
 /// One action chosen for one week, and how many times it has been done.
 class PlannedHabit {
@@ -63,17 +64,17 @@ class HabitStore extends PersistedList<PlannedHabit> {
   ];
 
   List<PlannedHabit> thisWeek({DateTime? now}) =>
-      weekOf(weekStartOf(now ?? DateTime.now()));
+      weekOf(weekStartOf(now ?? AppClock.now()));
 
   List<PlannedHabit> lastWeek({DateTime? now}) {
-    final start = weekStartOf(now ?? DateTime.now());
+    final start = weekStartOf(now ?? AppClock.now());
     return weekOf(DateTime(start.year, start.month, start.day - 7));
   }
 
   /// Replaces this week's plan, keeping progress on actions that stay.
   void plan(List<String> habitIds, {DateTime? now}) {
     assert(habitIds.length <= maxPerWeek);
-    final start = weekStartOf(now ?? DateTime.now());
+    final start = weekStartOf(now ?? AppClock.now());
     final kept = {for (final h in weekOf(start)) h.habitId: h};
     replaceWhere((h) => h.weekStart == start, [
       for (final id in habitIds)
@@ -90,7 +91,7 @@ class HabitStore extends PersistedList<PlannedHabit> {
       _adjust(habitId, -1, now: now, weekStart: weekStart);
 
   void _adjust(String habitId, int by, {DateTime? now, DateTime? weekStart}) {
-    final start = weekStart ?? weekStartOf(now ?? DateTime.now());
+    final start = weekStart ?? weekStartOf(now ?? AppClock.now());
     final current = weekOf(start).where((h) => h.habitId == habitId);
     if (current.isEmpty) return;
     final h = current.first;

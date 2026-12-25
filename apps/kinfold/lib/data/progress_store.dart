@@ -1,6 +1,7 @@
 import 'package:cognikit/cognikit.dart';
 
 import 'persistence.dart';
+import '../clock.dart';
 
 /// Every completed game session, oldest first, saved on the device.
 class ProgressStore extends PersistedList<TaskSession> {
@@ -20,7 +21,7 @@ class ProgressStore extends PersistedList<TaskSession> {
   List<TaskSession> sessionsFor(String taskId) => [...?_index.byTask[taskId]];
 
   bool playedToday(String taskId, {DateTime? now}) =>
-      _index.daysByTask[taskId]?.contains(_dateOnly(now ?? DateTime.now())) ??
+      _index.daysByTask[taskId]?.contains(_dateOnly(now ?? AppClock.now())) ??
       false;
 
   /// Sessions by task, and the days each task was played on, worked out
@@ -36,7 +37,7 @@ class ProgressStore extends PersistedList<TaskSession> {
 
   /// Whether anything was practised on the day of [now]: the same test
   /// that counts a day in [daysPlayedThisWeek].
-  bool practisedToday({DateTime? now}) => practisedOn(now ?? DateTime.now());
+  bool practisedToday({DateTime? now}) => practisedOn(now ?? AppClock.now());
 
   /// Whether anything was practised on [day] (any time that day).
   bool practisedOn(DateTime day) {
@@ -46,11 +47,11 @@ class ProgressStore extends PersistedList<TaskSession> {
 
   /// Days this week (Monday to Sunday) with at least one session.
   int daysPlayedThisWeek({DateTime? now}) =>
-      _daysPlayedInWeekStarting(_weekStart(now ?? DateTime.now()));
+      _daysPlayedInWeekStarting(_weekStart(now ?? AppClock.now()));
 
   /// Days last week with at least one session.
   int daysPlayedLastWeek({DateTime? now}) {
-    final start = _weekStart(now ?? DateTime.now());
+    final start = _weekStart(now ?? AppClock.now());
     return _daysPlayedInWeekStarting(
       DateTime(start.year, start.month, start.day - 7),
     );

@@ -9,6 +9,7 @@ import '../../widgets/form_text_field.dart';
 import '../../widgets/memory_photo.dart';
 import 'photos_of_the_day_screen.dart';
 import '../settings/settings_scope.dart';
+import '../../clock.dart';
 
 /// Photo of the day: one photo of something the person notices today, and
 /// a short sentence about it. A few days later it comes back as a recall
@@ -19,7 +20,7 @@ class DailyPhotoScreen extends StatefulWidget {
   /// Where photos are kept. Defaults to [PhotoStore.shared].
   final PhotoStore? photos;
 
-  /// The current time. Defaults to [DateTime.now]; tests pass a fixed day.
+  /// The current time. Defaults to [AppClock.now]; tests pass a fixed day.
   final DateTime Function()? clock;
 
   @override
@@ -83,7 +84,7 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
     final added = AppScope.of(context).dailyPhotos.addToday(
       imagePath: path,
       note: _note.text,
-      now: (widget.clock ?? DateTime.now)(),
+      now: (widget.clock ?? AppClock.now)(),
     );
     final messenger = ScaffoldMessenger.maybeOf(context);
     if (added) {
@@ -137,7 +138,7 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
                     height: 220,
                     label:
                         'Your photo of the day from '
-                        '${dayLabel((widget.clock ?? DateTime.now)())}',
+                        '${dayLabel((widget.clock ?? AppClock.now)())}',
                   ),
 
                   const SizedBox(height: 12),
@@ -213,7 +214,7 @@ class DailyPhotoCard extends StatelessWidget {
     return ListenableBuilder(
       listenable: daily,
       builder: (context, _) {
-        final taken = daily.takenToday(now: (clock ?? DateTime.now)());
+        final taken = daily.takenToday(now: (clock ?? AppClock.now)());
         return Card(
           clipBehavior: Clip.antiAlias,
           child: ListTile(
@@ -243,7 +244,7 @@ class DailyPhotoCard extends StatelessWidget {
                 // taken so far.
                 // Checked again on tap, in case the day changed while the
                 // app was open.
-                builder: (_) => daily.takenToday(now: (clock ?? DateTime.now)())
+                builder: (_) => daily.takenToday(now: (clock ?? AppClock.now)())
                     ? PhotosOfTheDayScreen(clock: clock)
                     : DailyPhotoScreen(clock: clock),
               ),

@@ -2,6 +2,7 @@ import 'dart:math';
 
 import '../../data/family_memory.dart';
 import '../recall/recall_quiz.dart';
+import '../../clock.dart';
 
 typedef MemoryQuestion = RecallQuestion<FamilyMemory>;
 
@@ -82,6 +83,6 @@ class MemoryQuizGenerator {
   /// Years far enough apart to be fair, near enough to need real recall.
   Iterable<String> _nearbyYears(int year) => [-10, -6, -3, 3, 6, 10]
       .map((d) => year + d)
-      .where((y) => y <= DateTime.now().year)
+      .where((y) => y <= AppClock.now().year)
       .map((y) => '$y');
 }

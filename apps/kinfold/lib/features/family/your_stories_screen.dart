@@ -7,6 +7,7 @@ import '../daily_photo/daily_photo_screen.dart' show dayLabel;
 import '../stories/tell_story_screen.dart';
 import '../../widgets/heading.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../../clock.dart';
 
 /// The stories the person has told, newest first. Stories skipped in
 /// recall cards are shown too, and can be used in recall cards again.
@@ -16,7 +17,7 @@ class YourStoriesScreen extends StatelessWidget {
   const YourStoriesScreen({super.key, this.clock});
 
   /// The current time, used when bringing recall cards back. Defaults to
-  /// [DateTime.now]; tests pass a fixed day.
+  /// [AppClock.now]; tests pass a fixed day.
   final DateTime Function()? clock;
 
   @override
@@ -79,7 +80,7 @@ class _StoryTile extends StatelessWidget {
       scope.memories.memories,
       scope.stories.stories,
       dailyPhotos: scope.dailyPhotos.photos,
-      now: (clock ?? DateTime.now)(),
+      now: (clock ?? AppClock.now)(),
     );
   }
 
@@ -113,7 +114,7 @@ class _StoryTile extends StatelessWidget {
             Heading(story.title, style: theme.textTheme.titleLarge),
 
             Text(
-              'Told on ${dayLabel(story.toldAt, now: (clock ?? DateTime.now)())}',
+              'Told on ${dayLabel(story.toldAt, now: (clock ?? AppClock.now)())}',
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 8),

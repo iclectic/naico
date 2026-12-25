@@ -13,6 +13,17 @@ void main() {
     expect(manifest, isNot(contains('ACCESS_NETWORK_STATE')));
   });
 
+  test('phone backups stay as the Your data page describes them', () {
+    // docs/decisions/backups.md: backups are left on, and the Your data
+    // page says so. If either changes, the other must too.
+    final manifest = File('android/app/src/main/AndroidManifest.xml')
+        .readAsStringSync();
+    expect(manifest, isNot(contains('android:allowBackup="false"')));
+    final page = File('lib/features/your_data/your_data_screen.dart')
+        .readAsStringSync();
+    expect(page, contains('own backup (Google or iCloud) may include'));
+  });
+
   test('the Android app opens nothing to other apps', () {
     final manifest = File('android/app/src/main/AndroidManifest.xml')
         .readAsStringSync();

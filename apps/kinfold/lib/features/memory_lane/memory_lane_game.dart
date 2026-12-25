@@ -21,6 +21,13 @@ class MemoryLaneGame extends StatefulWidget {
 
   static const taskId = 'memory_lane';
 
+  /// Shown when there are family photos, but too few to make up wrong
+  /// answers from.
+  static const needsAnotherText =
+      'Memory Lane makes up its choices from your other family photos, so '
+      'it needs at least one more. Add another in Family photos and '
+      'stories, under Exercises.';
+
   final List<FamilyMemory> memories;
   final ValueChanged<TaskSession> onComplete;
   final int questionCount;
@@ -45,10 +52,11 @@ class _MemoryLaneGameState extends State<MemoryLaneGame> {
     domain: CognitiveDomain.episodicMemory,
     questions: _questions,
     onComplete: widget.onComplete,
-    emptyMessage:
-        'Ask a family member to add a family photo in Family photos and stories, '
-        'under Exercises, to start '
-        'playing Memory Lane.',
+    emptyMessage: widget.memories.isNotEmpty
+        ? MemoryLaneGame.needsAnotherText
+        : 'Ask a family member to add a family photo in Family photos and stories, '
+              'under Exercises, to start '
+              'playing Memory Lane.',
     // The question says what is known; the label must not give the answer.
     headerBuilder: (context, q) =>
         MemoryPhoto(memory: q.source, label: 'The photo for this question'),

@@ -15,6 +15,7 @@ import '../../widgets/memory_photo.dart';
 import '../daily_photo/daily_photo_screen.dart';
 import '../../widgets/heading.dart';
 import '../settings/settings_scope.dart';
+import '../../clock.dart';
 
 /// Today's recall cards, one at a time.
 ///
@@ -30,7 +31,7 @@ class RecallCardsScreen extends StatefulWidget {
 
   static const taskId = 'recall_cards';
 
-  /// The current time. Defaults to [DateTime.now]; tests pass a fixed day.
+  /// The current time. Defaults to [AppClock.now]; tests pass a fixed day.
   final DateTime Function()? clock;
 
   /// Called by the end message's button. Defaults to closing the page; a
@@ -94,7 +95,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   /// Whether there were any cards today when the screen opened.
   var _hadCards = false;
 
-  DateTime _now() => (widget.clock ?? DateTime.now)();
+  DateTime _now() => (widget.clock ?? AppClock.now)();
 
   @override
   void didChangeDependencies() {

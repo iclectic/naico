@@ -2,6 +2,7 @@ import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/persistence.dart';
+import '../../clock.dart';
 
 /// The rotating challenge: everyday maths, patterns, words or switching,
 /// a different one each day. Each keeps its own level between sessions.
@@ -43,7 +44,7 @@ class _TodaysChallengeState extends State<TodaysChallenge> {
   late ChallengeKind _kind;
 
   ChallengeKind _choose() =>
-      widget.kind ?? ChallengeRotation.forDate(widget.date ?? DateTime.now());
+      widget.kind ?? ChallengeRotation.forDate(widget.date ?? AppClock.now());
 
   @override
   void initState() {

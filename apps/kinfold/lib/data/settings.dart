@@ -59,6 +59,16 @@ class AppSettings extends ChangeNotifier {
     notifyListeners();
   }
 
+  /// Back to the standard text size with motion on, without saving: for
+  /// Delete everything, once the saved values have gone, so what is shown
+  /// matches what Kinfold will read when it next starts.
+  void forget() {
+    if (_textScale == 1 && !_reduceMotion) return;
+    _textScale = 1;
+    _reduceMotion = false;
+    notifyListeners();
+  }
+
   /// The text scale to use, given the phone's own text size setting.
   ///
   /// Takes the larger of the two rather than multiplying them: someone who

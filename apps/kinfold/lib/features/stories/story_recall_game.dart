@@ -7,6 +7,7 @@ import '../../data/family_memory.dart';
 import '../../data/story.dart';
 import '../recall/recall_quiz.dart';
 import 'story_quiz.dart';
+import '../../clock.dart';
 
 /// Delayed recall of details from the player's own earlier stories.
 class StoryRecallGame extends StatefulWidget {
@@ -21,6 +22,13 @@ class StoryRecallGame extends StatefulWidget {
   });
 
   static const taskId = 'story_recall';
+
+  /// Shown when there are stories from earlier days, but too few to make
+  /// up wrong answers from.
+  static const needsAnotherText =
+      'Story Recall makes up its choices from your other stories, so it '
+      'needs at least one more. Tell another story on Today, then come back '
+      'the day after.';
 
   final List<Story> stories;
 
@@ -56,13 +64,16 @@ class _StoryRecallGameState extends State<StoryRecallGame> {
     onComplete: widget.onComplete,
     emptyMessage:
         widget.stories.any((s) {
-          final now = DateTime.now();
+          final now = AppClock.now();
           return s.toldAt.year == now.year &&
               s.toldAt.month == now.month &&
               s.toldAt.day == now.day;
         })
         ? 'You told a story today. Come back tomorrow to see how much you '
               'remember.'
+        // Told on earlier days, but too few to make up choices from.
+        : StoryQuizGenerator(Random()).eligible(widget.stories).isNotEmpty
+        ? StoryRecallGame.needsAnotherText
         : 'Tell a story on the Today screen. Tomorrow, come back here to '
               'see how much you remember.',
     revealBuilder: (context, q, correct) => RevealCard(

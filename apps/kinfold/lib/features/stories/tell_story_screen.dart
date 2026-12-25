@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../../data/story.dart';
 import '../../widgets/form_text_field.dart';
+import '../../clock.dart';
 
 /// "Tell today's story": a short memory with who and where. Also used to
 /// correct a story already told.
@@ -81,7 +82,7 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
     // Deleted meanwhile: what was typed is saved as a story again rather
     // than lost.
     final restored = widget.editing != null && editing == null;
-    final now = DateTime.now();
+    final now = AppClock.now();
     final story = Story(
       id: editing?.id ?? now.microsecondsSinceEpoch.toString(),
       toldAt: editing?.toldAt ?? widget.editing?.toldAt ?? now,
@@ -120,7 +121,7 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final prompt = _prompts[DateTime.now().day % _prompts.length];
+    final prompt = _prompts[AppClock.now().day % _prompts.length];
 
     Widget field(
       TextEditingController c,

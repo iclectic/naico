@@ -1,4 +1,5 @@
 import 'persistence.dart';
+import '../clock.dart';
 
 /// A short memory the player tells about their own day or past.
 ///
@@ -87,7 +88,7 @@ class StoryRepository extends PersistedList<Story> {
   void remove(String id) => removeWhere((s) => s.id == id);
 
   bool toldToday({DateTime? now}) {
-    final n = now ?? DateTime.now();
+    final n = now ?? AppClock.now();
     return items.any(
       (s) =>
           s.toldAt.year == n.year &&

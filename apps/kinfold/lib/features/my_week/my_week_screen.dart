@@ -149,6 +149,10 @@ class _ChoosePlan extends StatefulWidget {
 class _ChoosePlanState extends State<_ChoosePlan> {
   Set<String>? _chosen;
 
+  /// Save was tapped before enough were chosen. Said beside Save rather
+  /// than in a snack bar, which would cover Save and the count.
+  var _tooFew = false;
+
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
@@ -174,6 +178,18 @@ class _ChoosePlanState extends State<_ChoosePlan> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       mainAxisSize: MainAxisSize.min,
       children: [
+        if (_tooFew && !enough) ...[
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              _chooseThree,
+              style: theme.textTheme.bodyLarge?.copyWith(
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+        ],
         Semantics(
           liveRegion: true,
           child: Text(
@@ -193,9 +209,7 @@ class _ChoosePlanState extends State<_ChoosePlan> {
                   for (final s in habitSuggestions)
                     if (chosen.contains(s.id)) s.id,
                 ])
-              : () => ScaffoldMessenger.of(context)
-                  ..hideCurrentSnackBar()
-                  ..showSnackBar(const SnackBar(content: Text(_chooseThree))),
+              : () => setState(() => _tooFew = true),
           child: const Text('Save my week'),
         ),
       ],

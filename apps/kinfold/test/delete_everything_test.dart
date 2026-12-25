@@ -249,6 +249,16 @@ void main() {
     expect(find.text('Everything has been deleted.'), findsOneWidget);
     expect(store.keys, isEmpty);
     expect(profile.name, isNull);
+    // Text size and Reduce motion are saved data too: what set-up shows
+    // now is what Kinfold will read when it next starts, not a size that
+    // only lasts until then.
+    expect(settings.textScale, 1);
+    expect(settings.reduceMotion, isFalse);
+    final reopened = AppSettings(store: store);
+    expect(
+      (reopened.textScale, reopened.reduceMotion),
+      (settings.textScale, settings.reduceMotion),
+    );
     // No reminder is left on the phone.
     expect(phone.scheduled, isEmpty);
     expect(phone.cancelCalls, greaterThan(0));

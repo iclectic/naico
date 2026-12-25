@@ -1,6 +1,7 @@
 import 'package:cognikit/cognikit.dart';
 
 import 'persistence.dart';
+import '../clock.dart';
 
 /// A photo the person took of something they noticed on one day, with a
 /// short note in their own words.
@@ -98,7 +99,7 @@ class DailyPhotoStore extends PersistedList<DailyPhoto> {
     return null;
   }
 
-  bool takenToday({DateTime? now}) => takenOn(now ?? DateTime.now()) != null;
+  bool takenToday({DateTime? now}) => takenOn(now ?? AppClock.now()) != null;
 
   /// Saves today's photo. Returns false, saving nothing, if a photo has
   /// already been taken on the day of [now].

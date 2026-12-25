@@ -20,6 +20,10 @@ class SettingsScope extends InheritedNotifier<AppSettings> {
     assert(scope != null, 'No SettingsScope above this context');
     return scope!.notifier!;
   }
+
+  /// The settings, or null outside the app (as in some tests).
+  static AppSettings? maybeOf(BuildContext context) =>
+      context.dependOnInheritedWidgetOfExactType<SettingsScope>()?.notifier;
 }
 
 /// Applies [settings] beneath the [MaterialApp]: the larger of the player's

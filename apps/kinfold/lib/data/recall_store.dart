@@ -5,6 +5,7 @@ import 'daily_photo.dart';
 import 'family_memory.dart';
 import 'persistence.dart';
 import 'story.dart';
+import '../clock.dart';
 
 /// What a recall card asks about.
 enum RecallCardKind {
@@ -142,11 +143,11 @@ class RecallStore extends PersistedList<CardState> {
       for (final s in stories)
         if (!s.skipped &&
             s.title.trim().isNotEmpty &&
-            !_sameDay(s.toldAt, now ?? DateTime.now()))
+            !_sameDay(s.toldAt, now ?? AppClock.now()))
           id(RecallCardSource.story, s.id, RecallCardKind.what),
       for (final p in DailyPhotoStore.readyForRecall(
         dailyPhotos,
-        now ?? DateTime.now(),
+        now ?? AppClock.now(),
       ))
         id(RecallCardSource.daily, p.id, RecallCardKind.what),
       for (final m in active)
@@ -175,7 +176,7 @@ class RecallStore extends PersistedList<CardState> {
     Set<String> restedWords = const {},
     DateTime? now,
   }) {
-    final at = now ?? DateTime.now();
+    final at = now ?? AppClock.now();
     final wanted = cardIdsFor(
       memories,
       stories,

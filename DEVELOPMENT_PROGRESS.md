@@ -32,24 +32,44 @@ My week / Progress. Phases 0–6 are in [ROADMAP.md](ROADMAP.md).
 | 18 pt text, 7:1 contrast, 48 dp targets, 200% text | Done (automated) | `accessibility_test` (guidelines in light and dark, 320 × 568 at 200%) |
 | Reduced motion | Done | Page transitions, dialogs, snack bars, Quick Look |
 | Onboarding under three minutes | Done | `onboarding_test`; timing with real people still to do |
-| Glasses and hearing questions | Done | Hearing question removed; old answers still load (`onboarding_test`, `profile` tests) |
+| Glasses and hearing questions | Done | Hearing question removed (decision adopted); `onboarding_test` |
 | Speed exercise (Quick Look): stages, adaptive, frame timing | Done | cognikit `speed_test`; real-phone timing still to do |
 | Recall cards: attempt first, spaced review, five new a day | Done | `recall_cards_test`, `review_schedule_test` |
 | Card types: people, moments, words | Done | Licensed picture sets (faces, plants, birds, landmarks) **blocked**: licensing |
-| Photo of the day, Stop asking | Done | One new-card place a day kept for a photo of the day (`recall_cards_test`) |
+| Photo of the day, Stop asking | Done | One new-card place a day kept for it (decision adopted); `recall_cards_test`, `daily_photo_test` |
 | Sessions (short, standard), pause and resume | Done | `session_test`, `forms_test` |
 | Rotating challenge | Done | cognikit challenge tests |
 | My week: 3–5 actions | Done | `my_week_test` |
-| At most one reminder a day; quieter schedule after three ignored | Done (compiles; device check to do) | `reminders_test` (33), `reminders_screens_test` (14); CI builds Android and iOS. Handling notifications blocked in phone settings: agent reminders2 |
+| At most one reminder a day; quieter schedule after three ignored | Done | Local notifications, off by default; `reminders_test`, `reminders_screens_test`, journey f. Kinfold notices when the phone blocks its notifications and pauses counting. Real phones still to do |
 | Photography course | Done | `course` tests |
 | **Booster schedule** | **Blocked** | Owner must set the numbers ([decision](docs/decisions/boosters.md)): inventing them would risk an unsupported claim |
-| Export and delete | Done (device check to do) | Share a zip with photos (`data_export_test`, `share_data_test`); Copy as text kept; `delete_everything_test` |
-| Sight-only exercises with a screen reader | Done | Hidden from Exercises and sessions (`session_test`) |
+| Export and delete | Done | Share a zip with the photos, Copy as text, Delete everything; `share_data_test`, `delete_everything_test`, journey g |
+| Sight-only exercises with a screen reader | Done | Hidden from Exercises and sessions (`session_test`, journey h) |
 | Encrypted storage | **Needs owner** | With phone backups on, a restored phone gets the data but not the keystore key, so everything would be lost. Material risk, so asked |
 | Store listing, privacy policy, data declarations | Drafted | Review by a qualified person **blocked** |
 | Testing with five people aged 55+, TalkBack and VoiceOver | **Blocked** | Needs real people |
 | Android and iOS builds | Done (compiles) | CI run 51852335501 on `658962a`: release APK built (53.6 MB, all ABIs; permissions: only Android's own dynamic-receiver permission, no INTERNET), unsigned iOS release build succeeded. Running on real devices still to do |
 | App name and icon | **Blocked** | Owner's choice |
+
+## Independent verification (25 December 2026, branch `agent/verify`)
+
+Every requirement marked done was traced to its code and a test, in
+[docs/release/verification.md](docs/release/verification.md). Added
+`apps/kinfold/test/journeys_test.dart`: eight whole journeys through the
+real app (set-up and a session, family photos, a story, My week, settings
+after a restart, reminders, Your data, a screen reader).
+
+- **Bugs fixed** (failing test first): Save in My week was covered by the
+  "choose at least 3" snack bar; Story Recall and Memory Lane asked for a
+  first story or photo when there was one but not enough for choices;
+  after Delete everything the text size shown was not the one Kinfold
+  would read on its next start.
+- **Tests added** where a done requirement had none: Welcome back after
+  a gap, calm words when results dip, Quick Look's developer view,
+  habits shown above results, phone backups as described.
+- **New seam:** `lib/clock.dart` (`AppClock.now`) is the one clock for
+  everything that depends on the day (replaces `HomeShell.clock`);
+  `defaultShareSheet` lets a test share a copy through the real page.
 
 ## Audit (25 December 2026)
 
@@ -260,6 +280,7 @@ _(newest first)_
 
 | When | Commit | Result |
 |---|---|---|
+| Independent verification | `agent/verify` (from `7db4203`) | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 689 (676 before, plus 8 journeys and 5 tests for untested requirements), all passed. See [docs/release/verification.md](docs/release/verification.md) |
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
 | Round 3, all three features merged | `7db4203` | Local `tool/check.sh`: cognikit 207, app 676, all passed. GitHub Actions: test job, Android release APK (permissions: RECEIVE_BOOT_COMPLETED, VIBRATE, POST_NOTIFICATIONS, Android's own dynamic receiver; no INTERNET, no exact alarm) and iOS unsigned build: all passed |
 | Round 3, CI with mobile builds | `658962a` | GitHub Actions run 51852335501: test job (format, analyze, both suites, web build with CSP), Android release APK, iOS unsigned release: all passed |
