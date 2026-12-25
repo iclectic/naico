@@ -98,6 +98,10 @@ class KinfoldApp extends StatelessWidget {
 /// Four big, labelled tabs. Labels are always shown: icons alone are hard to
 /// learn for people new to smartphones.
 class HomeShell extends StatefulWidget {
+  /// The time now. Tests change it to move to another day.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   const HomeShell({super.key});
 
   @override
@@ -106,6 +110,32 @@ class HomeShell extends StatefulWidget {
 
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
+
+  /// The day the tabs were built for. When Kinfold comes back on a later
+  /// day (left open overnight), the tabs are built afresh, so ticks,
+  /// suggestions and today's session belong to the new day.
+  late String _day = _today();
+  late final _lifecycle = AppLifecycleListener(onResume: _checkDay);
+
+  static String _today() =>
+      HomeShell.clock().toIso8601String().substring(0, 10);
+
+  void _checkDay() {
+    final today = _today();
+    if (today != _day) setState(() => _day = today);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // Starts listening.
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
 
   static const _tabs = [
     (title: 'Kinfold', label: 'Today', icon: Icons.wb_sunny_rounded),
@@ -143,11 +173,11 @@ class _HomeShellState extends State<HomeShell> {
       body: SafeArea(
         child: IndexedStack(
           index: _index,
-          children: const [
-            HomeScreen(),
-            GamesScreen(),
-            MyWeekScreen(),
-            TrendsScreen(),
+          children: [
+            HomeScreen(key: ValueKey('today-$_day')),
+            GamesScreen(key: ValueKey('exercises-$_day')),
+            MyWeekScreen(key: ValueKey('week-$_day')),
+            TrendsScreen(key: ValueKey('progress-$_day')),
           ],
         ),
       ),
