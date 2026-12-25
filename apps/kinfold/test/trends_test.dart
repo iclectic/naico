@@ -85,4 +85,44 @@ void main() {
     expect(untried, isNot(contains('Colour Words')));
     expect(untried, contains('Quick Look'));
   });
+
+  testWidgets('times on a trend card are in seconds, with the chart '
+      'explained in plain words', (tester) async {
+    final progress = ProgressStore(
+      initial: [
+        for (final (day, ms) in [
+          (1, 1032),
+          (2, 1046),
+          (3, 1010),
+          (4, 980),
+          (5, 950),
+          (6, 940),
+        ])
+          TaskSession(
+            taskId: ReactionTimeTask.taskId,
+            domain: CognitiveDomain.processingSpeed,
+            startedAt: DateTime(2026, 12, day),
+            trials: [
+              Trial(correct: true, reactionTime: Duration(milliseconds: ms)),
+            ],
+          ),
+      ],
+    );
+    await pumpApp(tester, progress: progress);
+    await tester.tap(find.text('Progress'));
+    await tester.pumpAndSettle();
+    final explained = find.textContaining('Higher on the line means quicker.');
+    await tester.scrollUntilVisible(
+      explained,
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    expect(explained, findsOneWidget);
+    expect(
+      find.text('When you started: about 1 second. Recently: about 1 second.'),
+      findsOneWidget,
+    );
+    expect(find.textContaining(' ms'), findsNothing);
+    expect(find.textContaining('Lower is better'), findsNothing);
+  });
 }

@@ -219,11 +219,14 @@ class _TrendCard extends StatelessWidget {
             if (scores.length >= 2) ...[
               const SizedBox(height: 12),
               Sparkline(values: scores, higherIsBetter: metric.higherIsBetter),
-              if (!metric.higherIsBetter)
-                Text(
-                  'Lower is better. The line rises as you get faster.',
-                  style: theme.textTheme.bodyLarge,
-                ),
+              // The chart is drawn so that up is always the good way, even
+              // for times, where a smaller number is quicker.
+              Text(
+                'Your first go is on the left and your latest on the right. '
+                'Higher on the line means '
+                '${metric.higherIsBetter ? 'better' : 'quicker'}.',
+                style: theme.textTheme.bodyLarge,
+              ),
             ],
           ],
         ),

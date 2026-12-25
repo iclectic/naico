@@ -212,7 +212,20 @@ void main() {
       expect(metric.higherIsBetter, isFalse);
       expect(metric.format(-120), 'No extra time');
       expect(metric.format(0), 'No extra time');
-      expect(metric.format(250), '250 ms');
+      expect(metric.format(250), 'about 0.3 seconds');
+    });
+
+    test('times in results are in seconds in plain words, not ms', () {
+      String format(String taskId, double ms) =>
+          gameCatalog.firstWhere((g) => g.taskId == taskId).metric.format(ms);
+      expect(format(ReactionTimeTask.taskId, 196), 'about 0.2 seconds');
+      expect(format(StroopTask.taskId, 1506), 'about 1.5 seconds');
+      expect(format(StroopTask.taskId, 1000), 'about 1 second');
+      for (final game in gameCatalog) {
+        for (final v in [0.4, 196.0, 1506.0, 12400.0]) {
+          expect(game.metric.format(v), isNot(contains('ms')));
+        }
+      }
     });
   });
 
