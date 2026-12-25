@@ -29,18 +29,24 @@ class FamilyScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
     );
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => AddMemoryScreen(photos: photos)),
-        ),
-        icon: const Icon(Icons.add_photo_alternate_rounded),
-        label: const Text('Add a family photo'),
-      ),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          padding: const EdgeInsets.all(16),
           children: [
+            // A full-width button first, rather than a floating one: a
+            // floating button's words cannot wrap, so at large text it was
+            // wider than a small phone and covered the list.
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AddMemoryScreen(photos: photos),
+                ),
+              ),
+              icon: const Icon(Icons.add_photo_alternate_rounded),
+              label: const Text('Add a family photo'),
+            ),
+            const SizedBox(height: 16),
             Text(
               'Photos and stories shared by your family. Recall cards, '
               'Memory Lane and Story Recall ask about them.',

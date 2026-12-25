@@ -542,12 +542,10 @@ void main() {
       expect(
         tester
             .getSize(
-              iconIn(
-                find.widgetWithText(FloatingActionButton, 'Add a family photo'),
-              ),
+              iconIn(find.widgetWithText(FilledButton, 'Add a family photo')),
             )
             .width,
-        36,
+        27,
       );
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -1548,6 +1546,28 @@ void main() {
         expect(find.byType(LabelAbove), findsNWidgets(boxes.evaluate().length));
       });
     }
+
+    testWidgets('Add a family photo stays on a small phone at 200% text', (
+      tester,
+    ) async {
+      await pumpApp(tester, textScale: 2, size: const Size(320, 568));
+      await openTab(tester, 'Family');
+      final add = find.ancestor(
+        of: find.text('Add a family photo'),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      final rect = tester.getRect(add);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(320));
+      expect(rect.bottom, lessThanOrEqualTo(568));
+      // Its words wrap rather than run off the screen.
+      final words = tester.getRect(find.text('Add a family photo'));
+      expect(rect.contains(words.topLeft), isTrue);
+      expect(rect.contains(words.bottomRight - const Offset(1, 1)), isTrue);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('Who is in the photo?'), findsOneWidget);
+    });
 
     testWidgets('screen readers: a new word', (tester) async {
       final handle = tester.ensureSemantics();
