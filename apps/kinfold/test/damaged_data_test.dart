@@ -116,4 +116,36 @@ void main() {
     final stories = StoryRepository(store: store);
     expect(stories.stories.map((s) => s.id), ['s1']);
   });
+
+  testWidgets('opens when the phone clock was set back (data from the future)', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(1080, 2340);
+    tester.view.devicePixelRatio = 2.75;
+    addTearDown(tester.view.reset);
+    final future = DateTime.now().add(const Duration(days: 40));
+    final day = future.toIso8601String().substring(0, 10);
+    final store = InMemoryStore({
+      'profile.name': 'Ada',
+      'sessions.v1':
+          '[{"taskId": "speed", "domain": "speed", "startedAt": "${future.toIso8601String()}",'
+          ' "trials": [{"correct": true, "rtMs": 400, "condition": "x"}]}]',
+      'recall.v1':
+          '[{"cardId": "word:petrichor:meaning", "step": 2, "due": "$day",'
+          ' "lastRating": "gotIt", "firstSeen": "$day", "lastSeen": "$day"}]',
+      'habits.v1':
+          '[{"weekStart": "$day", "habitId": "move.walk", "timesDone": 2}]',
+      SessionProgress.storageKey:
+          '{"kind": "short", "day": "$day", "nextIndex": 1, "next": "recall_cards"}',
+      RecallStore.wordAddedKey: day,
+      'daily_photos.v1':
+          '[{"id": "d1", "takenOn": "$day", "imagePath": "photo_1.jpg"}]',
+    });
+    await _openWith(tester, store);
+    for (final tab in ['Exercises', 'My week', 'Progress', 'Today']) {
+      await tester.tap(find.text(tab).last);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: tab);
+    }
+  });
 }
