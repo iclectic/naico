@@ -89,7 +89,7 @@ class _StoryTile extends StatelessWidget {
           children: [
             Text(story.title, style: theme.textTheme.titleLarge),
             Text(
-              'Told on ${dayLabel(story.toldAt)}',
+              'Told on ${dayLabel(story.toldAt, now: (clock ?? DateTime.now)())}',
               style: theme.textTheme.titleSmall,
             ),
             const SizedBox(height: 8),

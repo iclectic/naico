@@ -272,7 +272,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      dayLabel(daily.takenOn),
+                      dayLabel(daily.takenOn, now: _now()),
                       style: theme.textTheme.headlineSmall,
                     ),
                   ),
@@ -283,7 +283,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
         const SizedBox(height: 16),
         Text(switch (card) {
           _Card(daily: final daily?) =>
-            'What did you photograph on ${dayLabel(daily.takenOn)}?',
+            'What did you photograph on ${dayLabel(daily.takenOn, now: _now())}?',
           _Card(kind: RecallCardKind.who) => 'Who is this?',
           _Card(kind: RecallCardKind.where) => 'Where was this taken?',
           _Card(kind: RecallCardKind.what) => 'What happened?',

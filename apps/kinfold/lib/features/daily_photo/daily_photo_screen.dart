@@ -243,10 +243,12 @@ class DailyPhotoCard extends StatelessWidget {
   }
 }
 
-/// "Wednesday 10 June": the day a photo of the day was taken.
-String dayLabel(DateTime d) =>
+/// "Wednesday 10 June": the day a photo of the day was taken. With [now]
+/// in a different year, the year is added: "Wednesday 10 June 2026".
+String dayLabel(DateTime d, {DateTime? now}) =>
     '${_weekdays[d.weekday - 1]} ${d.day} '
-    '${_months[d.month - 1]}';
+    '${_months[d.month - 1]}'
+    '${now != null && now.year != d.year ? ' ${d.year}' : ''}';
 
 const _weekdays = [
   'Monday',

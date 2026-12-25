@@ -203,6 +203,14 @@ void main() {
 
     test('dayLabel reads as weekday, day and month', () {
       expect(dayLabel(DateTime(2026, 6, 10)), 'Wednesday 10 June');
+      expect(
+        dayLabel(DateTime(2026, 6, 10), now: DateTime(2026, 12, 25)),
+        'Wednesday 10 June',
+      );
+      expect(
+        dayLabel(DateTime(2026, 6, 10), now: DateTime(2027, 1, 2)),
+        'Wednesday 10 June 2026',
+      );
     });
   });
 

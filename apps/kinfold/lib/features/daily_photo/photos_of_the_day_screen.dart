@@ -115,7 +115,7 @@ class _DailyPhotoTile extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('Delete this photo?'),
         content: Text(
-          'The photo from ${dayLabel(photo.takenOn)} and your note will be '
+          'The photo from ${dayLabel(photo.takenOn, now: (clock ?? DateTime.now)())} and your note will be '
           'removed from this device.',
         ),
         actions: [
@@ -139,7 +139,7 @@ class _DailyPhotoTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final day = dayLabel(photo.takenOn);
+    final day = dayLabel(photo.takenOn, now: (clock ?? DateTime.now)());
     return Card(
       margin: const EdgeInsets.only(bottom: 16),
       child: Padding(
