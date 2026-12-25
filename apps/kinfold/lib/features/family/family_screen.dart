@@ -38,8 +38,8 @@ class FamilyScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             Text(
-              'Photos and stories shared by your family. Memory Lane '
-              'makes games from them.',
+              'Photos and stories shared by your family. Recall cards, '
+              'Memory Lane and Story Recall ask about them.',
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
