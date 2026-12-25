@@ -230,6 +230,21 @@ List<(String, double)> renderedFontSizes(WidgetTester tester) {
   return found;
 }
 
+/// Flutter's accessibility guidelines on whatever is showing: text contrast
+/// (Flutter checks the 4.5:1 AA level; the 7:1 check of the colour pairs is
+/// in "colour contrast" below) and, with [targets], tap targets of at least
+/// 48 dp (Android) and 44 pt (iOS), each with a label.
+Future<void> expectGuidelines(
+  WidgetTester tester, {
+  bool targets = true,
+}) async {
+  await expectLater(tester, meetsGuideline(textContrastGuideline));
+  if (!targets) return;
+  await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(iOSTapTargetGuideline));
+  await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+}
+
 void expectNoSmallText(WidgetTester tester, String where) {
   final sizes = renderedFontSizes(tester);
   expect(sizes, isNotEmpty, reason: 'No text found on $where');
@@ -339,11 +354,7 @@ void main() {
         final handle = tester.ensureSemantics();
         await pumpApp(tester);
         await openTab(tester, tab);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        // Flutter's own check uses the 4.5:1 AA level; the 7:1 check of
-        // the colour pairs is above.
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectGuidelines(tester);
         expectNoSmallText(tester, tab);
         handle.dispose();
       });
@@ -362,8 +373,7 @@ void main() {
           Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
           Brightness.dark,
         );
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectGuidelines(tester);
         expectNoSmallText(tester, '$tab (dark)');
         handle.dispose();
       });
@@ -391,9 +401,7 @@ void main() {
       await pumpApp(tester);
       await tester.tap(find.widgetWithText(TextButton, 'Settings'));
       await tester.pumpAndSettle();
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectGuidelines(tester);
       expectNoSmallText(tester, 'Settings');
       handle.dispose();
     });
@@ -432,9 +440,7 @@ void main() {
         await pumpApp(tester);
         await open(tester);
         await tester.pumpAndSettle();
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectGuidelines(tester);
         expectNoSmallText(tester, name);
         handle.dispose();
       });
@@ -552,9 +558,7 @@ void main() {
       await tapInList(tester, find.text('Photo of the day'));
       await tester.pumpAndSettle();
       expect(find.text('What is it, and where?'), findsOneWidget);
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-      await expectLater(tester, meetsGuideline(textContrastGuideline));
+      await expectGuidelines(tester);
       expectNoSmallText(tester, 'Photo of the day');
       handle.dispose();
     });
@@ -569,9 +573,7 @@ void main() {
         );
         await openFamilyPage(tester, page);
         expect(find.widgetWithText(AppBar, page), findsOneWidget);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectGuidelines(tester);
         expectNoSmallText(tester, page);
         await scrollThrough(tester, where: page);
         expectNoSmallText(tester, page);
@@ -604,9 +606,7 @@ void main() {
         await open(tester);
         await tester.pumpAndSettle();
         expect(find.widgetWithText(AppBar, page), findsOneWidget);
-        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
-        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        await expectGuidelines(tester);
         expectNoSmallText(tester, page);
         await scrollThrough(tester, where: page);
         expectNoSmallText(tester, page);
@@ -683,12 +683,190 @@ void main() {
       await tester.tap(find.text('Add a family photo'));
       await tester.pumpAndSettle();
       final handle = tester.ensureSemantics();
-      await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+      await expectGuidelines(tester);
       handle.dispose();
       await tester.enterText(find.byType(TextFormField).first, 'Kemi');
       await tester.pumpAndSettle();
       expectNoSmallText(tester, 'Add a family photo');
     });
+  });
+
+  group('Flutter\'s guidelines in light and dark', () {
+    /// Shows [brightness] for the rest of the test.
+    void useBrightness(WidgetTester tester, Brightness brightness) {
+      tester.platformDispatcher.platformBrightnessTestValue = brightness;
+      addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+    }
+
+    void expectBrightness(WidgetTester tester, Brightness brightness) => expect(
+      Theme.of(tester.element(find.byType(Scaffold).last)).brightness,
+      brightness,
+    );
+
+    for (final brightness in Brightness.values) {
+      for (final title in [
+        'Memory Lane',
+        'Story Recall',
+        'Quick Reactions',
+        'Colour Words',
+        'Remember the Letter',
+        'Quick Look',
+        'Recall cards',
+        'Today\'s challenge',
+      ]) {
+        testWidgets('${brightness.name}: $title, its task and leaving it', (
+          tester,
+        ) async {
+          useBrightness(tester, brightness);
+          final handle = tester.ensureSemantics();
+          await pumpApp(tester);
+          await openTab(tester, 'Exercises');
+          await tapInList(tester, find.text(title));
+          await tester.pumpAndSettle();
+          expectBrightness(tester, brightness);
+          await expectGuidelines(tester);
+          final start = find.text('Start');
+          // Timed exercises open on an intro with a Start button; a renamed
+          // button must not let the mid-task check be skipped quietly.
+          const timed = {
+            'Quick Reactions',
+            'Colour Words',
+            'Remember the Letter',
+            'Quick Look',
+          };
+          if (timed.contains(title)) {
+            expect(start, findsOneWidget, reason: title);
+          }
+          if (start.evaluate().isNotEmpty) {
+            await tester.ensureVisible(start);
+            await tester.tap(start);
+            // Long enough for the first stimulus of every task to appear.
+            for (var i = 0; i < 4; i++) {
+              await tester.pump(const Duration(milliseconds: 500));
+              expect(tester.takeException(), isNull, reason: title);
+            }
+          }
+          await expectGuidelines(tester);
+          // Part-way through, back asks first, except for recall cards,
+          // which save as they go.
+          await tester.pageBack();
+          await tester.pumpAndSettle();
+          if (title != 'Recall cards') {
+            expect(find.byType(AlertDialog), findsOneWidget, reason: title);
+            await expectGuidelines(tester);
+          }
+          handle.dispose();
+        });
+      }
+
+      testWidgets('${brightness.name}: every rotating challenge, started', (
+        tester,
+      ) async {
+        tester.view.physicalSize = phone * 3;
+        tester.view.devicePixelRatio = 3;
+        addTearDown(tester.view.reset);
+        final handle = tester.ensureSemantics();
+        for (final kind in ChallengeKind.values) {
+          await tester.pumpWidget(
+            MaterialApp(
+              theme: kinfoldTheme(brightness),
+              home: Scaffold(
+                appBar: AppBar(title: Text(kind.title)),
+                body: SafeArea(
+                  child: TodaysChallenge(
+                    key: ValueKey(kind),
+                    store: InMemoryStore(),
+                    kind: kind,
+                    onComplete: (_) {},
+                  ),
+                ),
+              ),
+            ),
+          );
+          await tester.pumpAndSettle();
+          await expectGuidelines(tester);
+          await tester.tap(find.text('Start'));
+          for (var i = 0; i < 4; i++) {
+            await tester.pump(const Duration(milliseconds: 500));
+          }
+          expect(tester.takeException(), isNull, reason: kind.name);
+          await expectGuidelines(tester);
+        }
+        handle.dispose();
+      });
+
+      for (final (dialog, open)
+          in <(String, Future<void> Function(WidgetTester))>[
+            (
+              'Delete this story?',
+              (tester) async {
+                await openFamilyPage(tester, 'Your stories');
+                await tapFirstInList(
+                  tester,
+                  find.widgetWithText(TextButton, 'Delete'),
+                );
+              },
+            ),
+            (
+              'Delete this photo?',
+              (tester) async {
+                await openFamilyPage(tester, 'Photos of the day');
+                await tapFirstInList(
+                  tester,
+                  find.widgetWithText(TextButton, 'Delete'),
+                );
+              },
+            ),
+            (
+              'Edit note',
+              (tester) async {
+                await openFamilyPage(tester, 'Photos of the day');
+                await tapFirstInList(
+                  tester,
+                  find.widgetWithText(OutlinedButton, 'Edit note'),
+                );
+              },
+            ),
+            (
+              'Delete family photo',
+              (tester) async {
+                await openTab(tester, 'Family');
+                await tapFirstInList(
+                  tester,
+                  find.widgetWithText(TextButton, 'Delete photo'),
+                );
+              },
+            ),
+            (
+              'Delete everything?',
+              (tester) async {
+                await tapInList(tester, find.text('Your data'));
+                await tester.pumpAndSettle();
+                await tapInList(
+                  tester,
+                  find.widgetWithText(FilledButton, 'Delete everything'),
+                );
+              },
+            ),
+          ]) {
+        testWidgets('${brightness.name}: the "$dialog" dialog', (tester) async {
+          useBrightness(tester, brightness);
+          final handle = tester.ensureSemantics();
+          await pumpApp(
+            tester,
+            stories: sampleStories(),
+            dailyPhotos: samplePhotos(),
+          );
+          await open(tester);
+          await tester.pumpAndSettle();
+          expect(find.byType(AlertDialog), findsOneWidget);
+          expectBrightness(tester, brightness);
+          await expectGuidelines(tester);
+          expectNoSmallText(tester, dialog);
+          handle.dispose();
+        });
+      }
+    }
   });
 
   group('text size setting', () {
