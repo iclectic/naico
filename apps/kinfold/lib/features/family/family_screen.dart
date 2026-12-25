@@ -54,7 +54,7 @@ class FamilyScreen extends StatelessWidget {
             _LinkCard(
               icon: Icons.auto_stories_rounded,
               title: 'Your stories',
-              subtitle: 'Read the stories you have told.',
+              subtitle: 'Read, change or delete the stories you have told.',
               builder: (_) => const YourStoriesScreen(),
             ),
             const SizedBox(height: 8),

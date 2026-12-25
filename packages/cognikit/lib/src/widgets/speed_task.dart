@@ -630,7 +630,7 @@ class _SpeedTaskState extends State<SpeedTask>
           ? 'Reduce motion is on, so the pictures fade in and out gently '
                 'instead of flashing.'
           : 'If flashing images bother you, turn on Reduce motion in '
-                'Settings or skip this exercise.';
+                'Settings, or use the back arrow to leave this exercise.';
       return TaskIntro(
         title: 'Quick Look',
         icon: Icons.center_focus_strong,
