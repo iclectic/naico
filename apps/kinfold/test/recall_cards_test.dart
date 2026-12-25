@@ -245,7 +245,7 @@ void main() {
       expect(find.text('What happened?'), findsOneWidget);
       expect(find.text('Lunch with Grace'), findsOneWidget);
       // Stories have no photo to rest.
-      expect(find.text('Rest this photo'), findsNothing);
+      expect(find.text('Stop asking about this photo'), findsNothing);
 
       await tapText(tester, 'Show me');
       expect(
@@ -329,35 +329,46 @@ void main() {
       expect(find.text('Nothing to review today.'), findsOneWidget);
     });
 
-    testWidgets('Rest this photo removes its cards at once and is saved', (
-      tester,
-    ) async {
-      await pump(tester, RecallCardsScreen(clock: () => _today));
-      expect(find.text('Who is this?'), findsOneWidget);
+    testWidgets(
+      'Stop asking about this photo removes its cards at once and is saved',
+      (tester) async {
+        await pump(tester, RecallCardsScreen(clock: () => _today));
+        expect(find.text('Who is this?'), findsOneWidget);
+        // The way back is named before the button is tapped.
+        expect(
+          find.text(
+            'You can undo this in Family photos and stories, under Exercises.',
+          ),
+          findsOneWidget,
+        );
 
-      await tapText(tester, 'Rest this photo');
-      expect(find.textContaining('This photo is resting'), findsOneWidget);
-      // The where card for the same photo is gone too.
-      expect(find.text('Card 1 of 1'), findsOneWidget);
-      expect(find.text('What happened?'), findsOneWidget);
-      expect(find.text('Rest this photo'), findsNothing);
+        await tapText(tester, 'Stop asking about this photo');
+        expect(
+          find.textContaining('Kinfold will not ask about this photo again'),
+          findsOneWidget,
+        );
+        // The where card for the same photo is gone too.
+        expect(find.text('Card 1 of 1'), findsOneWidget);
+        expect(find.text('What happened?'), findsOneWidget);
+        expect(find.text('Stop asking about this photo'), findsNothing);
 
-      expect(memories.memories.single.resting, isTrue);
-      expect(recall.cards.map((c) => c.cardId), ['story:s1:what']);
-      await memories.saved;
-      await recall.saved;
-      expect(MemoryRepository(store: store).memories.single.resting, isTrue);
-      expect(RecallStore(store: store).cards.map((c) => c.cardId), [
-        'story:s1:what',
-      ]);
-    });
+        expect(memories.memories.single.resting, isTrue);
+        expect(recall.cards.map((c) => c.cardId), ['story:s1:what']);
+        await memories.saved;
+        await recall.saved;
+        expect(MemoryRepository(store: store).memories.single.resting, isTrue);
+        expect(RecallStore(store: store).cards.map((c) => c.cardId), [
+          'story:s1:what',
+        ]);
+      },
+    );
 
     testWidgets('resting the last photo ends the session calmly', (
       tester,
     ) async {
       stories = StoryRepository();
       await pump(tester, RecallCardsScreen(clock: () => _today));
-      await tapText(tester, 'Rest this photo');
+      await tapText(tester, 'Stop asking about this photo');
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
       expect(progress.sessions, isEmpty);
     });
@@ -374,15 +385,18 @@ void main() {
       );
       await pump(tester, const FamilyScreen());
       await tester.scrollUntilVisible(
-        find.text('Resting'),
+        find.text('Kinfold does not ask about this photo'),
         200,
         scrollable: find.byType(Scrollable).first,
       );
 
-      expect(find.text('Resting'), findsOneWidget);
-      await tapText(tester, 'Use again');
+      expect(
+        find.text('Kinfold does not ask about this photo'),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Start asking again');
 
-      expect(find.text('Resting'), findsNothing);
+      expect(find.text('Kinfold does not ask about this photo'), findsNothing);
       expect(memories.memories.first.resting, isFalse);
       expect(
         recall.cards.map((c) => c.cardId),
@@ -392,36 +406,41 @@ void main() {
       expect(MemoryRepository(store: store).memories.first.resting, isFalse);
     });
 
-    testWidgets('Skip this story removes its card but keeps the story', (
-      tester,
-    ) async {
-      stories = StoryRepository(store: store, initial: [_story('s1')]);
-      memories = MemoryRepository(store: store);
-      await pump(tester, RecallCardsScreen(clock: () => _today));
-      expect(find.text('What happened?'), findsOneWidget);
-      // Photos have Rest; stories have Skip.
-      expect(find.text('Rest this photo'), findsNothing);
+    testWidgets(
+      'Stop asking about this story removes its card but keeps the story',
+      (tester) async {
+        stories = StoryRepository(store: store, initial: [_story('s1')]);
+        memories = MemoryRepository(store: store);
+        await pump(tester, RecallCardsScreen(clock: () => _today));
+        expect(find.text('What happened?'), findsOneWidget);
+        // Only the story's own button is offered, with its way back.
+        expect(find.text('Stop asking about this photo'), findsNothing);
+        expect(
+          find.textContaining('You can undo this in Your stories'),
+          findsOneWidget,
+        );
 
-      await tapText(tester, 'Skip this story');
-      expect(
-        find.textContaining('This story will not come up in recall cards'),
-        findsOneWidget,
-      );
-      expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
-      expect(stories.stories.single.skipped, isTrue);
-      expect(recall.cards, isEmpty);
-      expect(progress.sessions, isEmpty);
+        await tapText(tester, 'Stop asking about this story');
+        expect(
+          find.textContaining('This story will not come up in recall cards'),
+          findsOneWidget,
+        );
+        expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
+        expect(stories.stories.single.skipped, isTrue);
+        expect(recall.cards, isEmpty);
+        expect(progress.sessions, isEmpty);
 
-      // Saved, and not brought back by a later visit.
-      await stories.saved;
-      expect(StoryRepository(store: store).stories.single.skipped, isTrue);
-      await pump(tester, const SizedBox());
-      await pump(
-        tester,
-        RecallCardsScreen(clock: () => DateTime(2026, 6, 12, 9)),
-      );
-      expect(find.text('Nothing to review today.'), findsOneWidget);
-    });
+        // Saved, and not brought back by a later visit.
+        await stories.saved;
+        expect(StoryRepository(store: store).stories.single.skipped, isTrue);
+        await pump(tester, const SizedBox());
+        await pump(
+          tester,
+          RecallCardsScreen(clock: () => DateTime(2026, 6, 12, 9)),
+        );
+        expect(find.text('Nothing to review today.'), findsOneWidget);
+      },
+    );
 
     testWidgets('a skipped story can be used in recall cards again', (
       tester,
@@ -536,7 +555,7 @@ void main() {
 
     testWidgets('buttons are large enough to tap', (tester) async {
       await pump(tester, RecallCardsScreen(clock: () => _today));
-      for (final label in ['Show me', 'Rest this photo']) {
+      for (final label in ['Show me', 'Stop asking about this photo']) {
         final size = tester.getSize(
           find.ancestor(
             of: find.text(label),

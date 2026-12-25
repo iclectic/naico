@@ -86,6 +86,11 @@ GameInfo? gameById(String taskId) {
   return null;
 }
 
+/// How Progress names one of Today's challenges, so it reads as part of
+/// the challenge on Exercises: "Today's challenge: everyday maths".
+String challengeTitle(ChallengeKind kind) =>
+    'Today\'s challenge: ${kind.title.toLowerCase()}';
+
 String _percent(double v) => '${(v * 100).round()}%';
 
 /// A time kept in milliseconds, shown in seconds in plain words.
@@ -214,7 +219,7 @@ final gameCatalog = <GameInfo>[
   ])
     GameInfo(
       taskId: kind.taskId,
-      title: kind.title,
+      title: challengeTitle(kind),
       description: 'Part of Today\'s challenge.',
       icon: Icons.casino_rounded,
       skill: 'Thinking',
@@ -228,7 +233,7 @@ final gameCatalog = <GameInfo>[
     ),
   GameInfo(
     taskId: ChallengeKind.switching.taskId,
-    title: ChallengeKind.switching.title,
+    title: challengeTitle(ChallengeKind.switching),
     description: 'Part of Today\'s challenge.',
     icon: Icons.casino_rounded,
     skill: 'Thinking',

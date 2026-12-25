@@ -34,7 +34,9 @@ class GamesScreen extends StatelessWidget {
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(
                   builder: (_) => Scaffold(
-                    appBar: AppBar(title: const Text('Family')),
+                    appBar: AppBar(
+                      title: const Text('Family photos and stories'),
+                    ),
                     body: const SafeArea(child: FamilyScreen()),
                   ),
                 ),

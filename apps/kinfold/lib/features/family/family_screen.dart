@@ -32,7 +32,7 @@ class FamilyScreen extends StatelessWidget {
           MaterialPageRoute(builder: (_) => AddMemoryScreen(photos: photos)),
         ),
         icon: const Icon(Icons.add_photo_alternate_rounded),
-        label: const Text('Add a memory'),
+        label: const Text('Add a family photo'),
       ),
       body: ListenableBuilder(
         listenable: repo,
@@ -48,7 +48,7 @@ class FamilyScreen extends StatelessWidget {
             _LinkCard(
               icon: Icons.photo_camera_rounded,
               title: 'Photos of the day',
-              subtitle: 'See, rest or delete the photos you have taken.',
+              subtitle: 'See, change or delete the photos you have taken.',
               builder: (_) => PhotosOfTheDayScreen(photos: photos),
             ),
             _LinkCard(
@@ -66,7 +66,7 @@ class FamilyScreen extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Heading(
-                        'No memories yet',
+                        'No family photos yet',
                         style: theme.textTheme.titleLarge,
                       ),
                       const SizedBox(height: 8),
@@ -121,7 +121,7 @@ class FamilyScreen extends StatelessWidget {
                         spacing: 4,
                         children: [
                           Tooltip(
-                            message: 'Edit this memory',
+                            message: 'Edit this family photo',
                             child: TextButton.icon(
                               style: actionStyle,
                               onPressed: () => Navigator.of(context).push(
@@ -137,12 +137,12 @@ class FamilyScreen extends StatelessWidget {
                             ),
                           ),
                           Tooltip(
-                            message: 'Remove this memory',
+                            message: 'Remove this family photo',
                             child: TextButton.icon(
                               style: actionStyle,
                               onPressed: () => _confirmRemove(context, m),
                               icon: const Icon(Icons.delete_outline_rounded),
-                              label: const Text('Remove memory'),
+                              label: const Text('Remove photo'),
                             ),
                           ),
                         ],
@@ -162,7 +162,7 @@ class FamilyScreen extends StatelessWidget {
     final recall = AppScope.of(context).recall;
     final remove = await confirmDialog(
       context,
-      title: 'Remove this memory?',
+      title: 'Remove this family photo?',
       content: '"${m.caption}" will no longer appear in Memory Lane.',
       keepLabel: 'Keep it',
       actionLabel: 'Remove',
@@ -194,7 +194,12 @@ class _RestingRow extends StatelessWidget {
         children: [
           Icon(Icons.bedtime_outlined, color: theme.colorScheme.secondary),
           const SizedBox(width: 8),
-          Expanded(child: Text('Resting', style: theme.textTheme.titleMedium)),
+          Expanded(
+            child: Text(
+              'Kinfold does not ask about this photo',
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
           OutlinedButton(
             style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
             onPressed: () {
@@ -206,7 +211,7 @@ class _RestingRow extends StatelessWidget {
                 dailyPhotos: scope.dailyPhotos.photos,
               );
             },
-            child: const Text('Use again'),
+            child: const Text('Start asking again'),
           ),
         ],
       ),

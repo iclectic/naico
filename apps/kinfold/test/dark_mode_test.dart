@@ -357,17 +357,20 @@ void main() {
         (tester) async => openFamilyPage(tester, 'Your stories'),
       ),
       (
-        'Add a memory',
+        'Add a family photo',
         (tester) async {
           await openTab(tester, 'Family');
-          await tester.tap(find.text('Add a memory'));
+          await tester.tap(find.text('Add a family photo'));
         },
       ),
       (
-        'Edit this memory',
+        'Edit this family photo',
         (tester) async {
           await openTab(tester, 'Family');
-          await tapFirstInList(tester, find.byTooltip('Edit this memory'));
+          await tapFirstInList(
+            tester,
+            find.byTooltip('Edit this family photo'),
+          );
         },
       ),
     ]) {

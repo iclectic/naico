@@ -197,9 +197,9 @@ void main() {
         stories: stories,
         recall: recall,
       );
-      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.byTooltip('Edit this family photo'));
 
-      expect(find.text('Edit this memory'), findsOneWidget);
+      expect(find.text('Edit this family photo'), findsOneWidget);
       expect(_value(tester, 'Who is in the photo?'), 'Kemi');
       expect(_value(tester, 'How are they related?'), 'your niece');
       expect(_value(tester, 'Where was it?'), 'Abuja');
@@ -241,7 +241,7 @@ void main() {
         stories: stories,
         recall: recall,
       );
-      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.byTooltip('Edit this family photo'));
       await _tap(tester, find.text('Choose photo'));
       // The saved photo is kept until the change is saved.
       expect(photos.deleted, isEmpty);
@@ -267,7 +267,7 @@ void main() {
         stories: stories,
         recall: _recallFor(memories, stories),
       );
-      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.byTooltip('Edit this family photo'));
       await _tap(tester, find.text('Choose photo'));
       await _enter(tester, 'Where was it?', 'Kano');
       await tester.pageBack();
@@ -292,7 +292,7 @@ void main() {
         recall: _recallFor(memories, stories),
       );
       // Rested while the edit page is open: the edit keeps it resting.
-      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.byTooltip('Edit this family photo'));
       memories.setResting('m1', resting: true);
       await _enter(tester, 'Where was it?', 'Kano');
       await _tap(tester, find.text('Save changes'));
@@ -301,13 +301,13 @@ void main() {
 
       // Removed while the edit page is open: nothing is saved, and the
       // newly picked photo is cleaned up.
-      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.byTooltip('Edit this family photo'));
       await _tap(tester, find.text('Choose photo'));
       memories.remove('m1');
       await _tap(tester, find.text('Save changes'));
       expect(memories.memories, isEmpty);
       expect(
-        find.text('This memory was removed, so nothing was changed.'),
+        find.text('This family photo was removed, so nothing was changed.'),
         findsOneWidget,
       );
       expect(photos.deleted, contains('photo_0.jpg'));
@@ -324,7 +324,7 @@ void main() {
         stories: stories,
         recall: recall,
       );
-      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.byTooltip('Edit this family photo'));
       await _enter(tester, 'Your name', 'Tola A.');
       await _tap(tester, find.text('Save changes'));
 
@@ -349,7 +349,7 @@ void main() {
         stories: stories,
         recall: recall,
       );
-      await _tap(tester, find.byTooltip('Remove this memory'));
+      await _tap(tester, find.byTooltip('Remove this family photo'));
       return (memories, recall, photos);
     }
 

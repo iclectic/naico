@@ -422,14 +422,26 @@ void main() {
       expect(progress.sessions.single.trials, hasLength(1));
     });
 
-    testWidgets('Rest this photo works for photos of the day', (tester) async {
+    testWidgets('Stop asking about this photo works for photos of the day', (
+      tester,
+    ) async {
       daily = DailyPhotoStore(initial: [_photo('p1', _june10)]);
       await pump(
         tester,
         RecallCardsScreen(clock: () => DateTime(2026, 6, 13, 9)),
       );
-      await tapText(tester, 'Rest this photo');
-      expect(find.textContaining('This photo is resting'), findsOneWidget);
+      expect(
+        find.text(
+          'You can undo this in Photos of the day, in Family photos and '
+          'stories.',
+        ),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Stop asking about this photo');
+      expect(
+        find.textContaining('Kinfold will not ask about this photo again'),
+        findsOneWidget,
+      );
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
       expect(daily.photos.single.resting, isTrue);
       expect(recall.cards, isEmpty);
@@ -525,28 +537,39 @@ void main() {
       expect(find.text('No photos of the day yet'), findsOneWidget);
     });
 
-    testWidgets('Rest this photo removes its card; Use again brings it back', (
-      tester,
-    ) async {
-      recall.sync(const [], const [], dailyPhotos: daily.photos, now: june13);
-      expect(recall.cards.map((c) => c.cardId), contains('daily:p10:what'));
-      await pump(tester);
+    testWidgets(
+      'Stop asking about this photo removes its card; Start asking again brings it back',
+      (tester) async {
+        recall.sync(const [], const [], dailyPhotos: daily.photos, now: june13);
+        expect(recall.cards.map((c) => c.cardId), contains('daily:p10:what'));
+        await pump(tester);
 
-      await tapIn(tester, 'Wednesday 10 June', 'Rest this photo');
-      expect(daily.photos.firstWhere((p) => p.id == 'p10').resting, isTrue);
-      expect(
-        recall.cards.map((c) => c.cardId),
-        isNot(contains('daily:p10:what')),
-      );
-      expect(recall.cards, hasLength(2));
-      expect(find.text('Resting'), findsOneWidget);
+        await tapIn(
+          tester,
+          'Wednesday 10 June',
+          'Stop asking about this photo',
+        );
+        expect(daily.photos.firstWhere((p) => p.id == 'p10').resting, isTrue);
+        expect(
+          recall.cards.map((c) => c.cardId),
+          isNot(contains('daily:p10:what')),
+        );
+        expect(recall.cards, hasLength(2));
+        expect(
+          find.text('Kinfold does not ask about this photo'),
+          findsOneWidget,
+        );
 
-      await tapIn(tester, 'Wednesday 10 June', 'Use again');
-      expect(daily.photos.firstWhere((p) => p.id == 'p10').resting, isFalse);
-      expect(recall.cards.map((c) => c.cardId), contains('daily:p10:what'));
-      expect(recall.cards, hasLength(3));
-      expect(find.text('Resting'), findsNothing);
-    });
+        await tapIn(tester, 'Wednesday 10 June', 'Start asking again');
+        expect(daily.photos.firstWhere((p) => p.id == 'p10').resting, isFalse);
+        expect(recall.cards.map((c) => c.cardId), contains('daily:p10:what'));
+        expect(recall.cards, hasLength(3));
+        expect(
+          find.text('Kinfold does not ask about this photo'),
+          findsNothing,
+        );
+      },
+    );
 
     testWidgets('Delete asks first, then removes the file, photo and card', (
       tester,

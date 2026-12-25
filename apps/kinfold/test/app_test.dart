@@ -172,9 +172,9 @@ void main() {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
     await openFamily(tester);
-    expect(find.text('No memories yet'), findsOneWidget);
+    expect(find.text('No family photos yet'), findsOneWidget);
 
-    await tester.tap(find.text('Add a memory'));
+    await tester.tap(find.text('Add a family photo'));
     await tester.pumpAndSettle();
 
     final fields = find.byType(TextFormField);
@@ -194,7 +194,7 @@ void main() {
       );
       await tester.enterText(fields.at(i), values[i]);
     }
-    final save = find.text('Save memory');
+    final save = find.text('Save family photo');
     await tester.scrollUntilVisible(save, 200, scrollable: _scrollable);
     await tester.ensureVisible(save);
     await tester.pumpAndSettle();

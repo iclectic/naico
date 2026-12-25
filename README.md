@@ -124,7 +124,7 @@ have done is saved, and Today offers to carry on later the same day.
 </tr>
 <tr>
 <td valign="top"><b>👁️ Quick Look</b><br>A picture flashes up briefly. Say what it was, and whether a dot appeared at the edge. It adapts so it stays challenging but doable. With <b>Reduce motion</b> on, pictures fade in instead of flashing.</td>
-<td valign="top"><b>🗂️ Recall cards</b><br>Try to remember first, then tap <b>Show me</b>. Cards come back after 1, 3, 7, 14, 30 and 60 days. Any photo can be rested.</td>
+<td valign="top"><b>🗂️ Recall cards</b><br>Try to remember first, then tap <b>Show me</b>. Cards come back after 1, 3, 7, 14, 30 and 60 days. Tap <b>Stop asking about this photo</b> to leave any photo out; the card says how to undo it.</td>
 <td valign="top"><b>🎲 Today's challenge</b><br>A different puzzle each day: everyday maths, patterns, words, or switching between two rules.</td>
 </tr>
 </table>
@@ -180,8 +180,8 @@ before it. This practises holding something in mind for a few seconds.
 
 **Photo of the day** is optional. Take a photo of something you notice and
 add a sentence: *what is it, and where?* Three days later it comes back as
-a recall card: *what did you photograph on Wednesday?* Past photos can be
-rested, used again or deleted.
+a recall card: *what did you photograph on Wednesday?* Kinfold can stop
+asking about a past photo, start asking again, or delete it.
 
 The **photography course** (under Exercises) has eight short ideas, one a
 week, such as *notice the light* and *fill the frame*, each with one thing
@@ -241,7 +241,7 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 | **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves; [what each part means](docs/your-data-format.md)) and **Delete everything**. A single photo of the day can be deleted from its list. |
 | **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
 | **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**, including your name. |
-| **Can I correct a photo's details or a story?** | Yes. In **Family photos and stories**, each photo has **Edit** and **Remove memory**; **Your stories** has **Edit** and **Delete**; photos of the day have **Edit note** and **Delete**. |
+| **Can I correct a photo's details or a story?** | Yes. In **Family photos and stories**, each photo has **Edit** and **Remove photo**; **Your stories** has **Edit** and **Delete**; photos of the day have **Edit note** and **Delete**. |
 
 For a full list of what is kept and why, see the
 [privacy checklist](docs/release/privacy-checklist.md).
@@ -343,7 +343,7 @@ The full plan is in **[ROADMAP.md](ROADMAP.md)**. In short:
 | ✅ **0. Review** | Checked the prototype against the product brief |
 | 🚧 **1. Foundations** | Claims register and check, research page, memory concerns page, weekly goal, new tabs, larger text, set-up ✅ · encrypted storage ⏳ |
 | 🚧 **2. Speed exercise** | Quick Look: adaptive, frame-counted timing, reduce-motion mode ✅ · checks on real phones ⏳ |
-| ✅ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Rest this photo** |
+| ✅ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Stop asking about this photo** |
 | ✅ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan |
 | 🚧 **5. Depth** | Copy and delete your data ✅ · photography course, boosters ⏳ |
 | ⏳ **6. Release** | Accessibility pass, privacy checklist, testing with people aged 55+ |

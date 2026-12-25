@@ -145,7 +145,9 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       Navigator.of(context).pop();
       messenger.showSnackBar(
         const SnackBar(
-          content: Text('This memory was removed, so nothing was changed.'),
+          content: Text(
+            'This family photo was removed, so nothing was changed.',
+          ),
         ),
       );
       return;
@@ -215,7 +217,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_editing ? 'Edit this memory' : 'Add a memory'),
+        title: Text(_editing ? 'Edit this family photo' : 'Add a family photo'),
       ),
       body: Form(
         key: _formKey,
@@ -307,7 +309,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
             const SizedBox(height: 24),
             FilledButton(
               onPressed: _save,
-              child: Text(_editing ? 'Save changes' : 'Save memory'),
+              child: Text(_editing ? 'Save changes' : 'Save family photo'),
             ),
           ],
         ),

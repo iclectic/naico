@@ -128,7 +128,8 @@ class YourPlanScreen extends StatelessWidget {
                   subtitle: const Text(
                     'Adds one new word a day, at most, to your recall cards. '
                     'If you turn this off, no new words are added, and words '
-                    'you have started still come back until you rest them.',
+                    'you have started still come back until you tap Stop asking '
+                    'about this word on its card.',
                   ),
                 ),
               ],

@@ -46,7 +46,7 @@ class _MemoryLaneGameState extends State<MemoryLaneGame> {
     questions: _questions,
     onComplete: widget.onComplete,
     emptyMessage:
-        'Ask a family member to add a memory in Family photos and stories, '
+        'Ask a family member to add a family photo in Family photos and stories, '
         'under Exercises, to start '
         'playing Memory Lane.',
     // The question says what is known; the label must not give the answer.

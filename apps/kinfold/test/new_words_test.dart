@@ -377,12 +377,19 @@ void main() {
       expect(recall.cards, isEmpty);
     });
 
-    testWidgets('Rest this word removes its card for good', (tester) async {
+    testWidgets('Stop asking about this word removes its card for good', (
+      tester,
+    ) async {
       final word = newWords.first;
       await pump(tester, RecallCardsScreen(clock: () => _today));
-      await tapText(tester, 'Rest this word');
+      // Nothing turns a word back on, so the card says so.
+      expect(find.text('This cannot be undone.'), findsOneWidget);
+      await tapText(tester, 'Stop asking about this word');
 
-      expect(find.textContaining('This word is resting'), findsOneWidget);
+      expect(
+        find.textContaining('Kinfold will not ask about this word again'),
+        findsOneWidget,
+      );
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
       expect(recall.cards, isEmpty);
       expect(profile.preferences.restedWords, {word.word});
