@@ -61,9 +61,12 @@ void main() {
     });
     PhotoStore.documentsPath = docs.path;
     PhotoStore.temporaryPath = temp.path;
+    final cleans = PhotoStore.cleansTemporaryFolder;
+    PhotoStore.cleansTemporaryFolder = () => true;
     addTearDown(() {
       PhotoStore.documentsPath = null;
       PhotoStore.temporaryPath = null;
+      PhotoStore.cleansTemporaryFolder = cleans;
     });
     File make(String path) => File(path)
       ..createSync(recursive: true)
@@ -83,6 +86,60 @@ void main() {
     // Only Kinfold's own photo_ files in documents; non-images stay.
     expect(otherDoc.existsSync(), isTrue);
     expect(notImage.existsSync(), isTrue);
+  });
+
+  test('deleteAll never follows links out of the app folders', () async {
+    final docs = Directory.systemTemp.createTempSync('kinfold_docs');
+    final temp = Directory.systemTemp.createTempSync('kinfold_temp');
+    final outside = Directory.systemTemp.createTempSync('kinfold_outside');
+    addTearDown(() {
+      for (final d in [docs, temp, outside]) {
+        d.deleteSync(recursive: true);
+      }
+    });
+    PhotoStore.documentsPath = docs.path;
+    PhotoStore.temporaryPath = temp.path;
+    final cleans = PhotoStore.cleansTemporaryFolder;
+    PhotoStore.cleansTemporaryFolder = () => true;
+    addTearDown(() {
+      PhotoStore.documentsPath = null;
+      PhotoStore.temporaryPath = null;
+      PhotoStore.cleansTemporaryFolder = cleans;
+    });
+    final precious = File('${outside.path}/precious.jpg')
+      ..writeAsBytesSync([1]);
+    final alsoPrecious = File('${outside.path}/photo_9.jpg')
+      ..writeAsBytesSync([1]);
+    Link('${temp.path}/linked').createSync(outside.path);
+    Link('${temp.path}/one.jpg').createSync(precious.path);
+    Link('${docs.path}/photo_9.jpg').createSync(alsoPrecious.path);
+
+    await PhotoStore().deleteAll();
+
+    expect(precious.existsSync(), isTrue);
+    expect(alsoPrecious.existsSync(), isTrue);
+  });
+
+  test('on a computer, the shared temporary folder is left alone', () async {
+    final docs = Directory.systemTemp.createTempSync('kinfold_docs');
+    final temp = Directory.systemTemp.createTempSync('kinfold_temp');
+    addTearDown(() {
+      docs.deleteSync(recursive: true);
+      temp.deleteSync(recursive: true);
+    });
+    PhotoStore.documentsPath = docs.path;
+    PhotoStore.temporaryPath = temp.path;
+    final cleans = PhotoStore.cleansTemporaryFolder;
+    PhotoStore.cleansTemporaryFolder = () => false;
+    addTearDown(() {
+      PhotoStore.documentsPath = null;
+      PhotoStore.temporaryPath = null;
+      PhotoStore.cleansTemporaryFolder = cleans;
+    });
+    final someoneElses = File('${temp.path}/holiday.jpg')
+      ..writeAsBytesSync([1]);
+    await PhotoStore().deleteAll();
+    expect(someoneElses.existsSync(), isTrue);
   });
 
   group('MemoryPhoto', () {

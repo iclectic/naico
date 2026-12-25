@@ -106,12 +106,13 @@ class PhotoStore {
     // No folders are known on the web, or before [init] (as in tests).
     if (kIsWeb || documentsPath == null) return;
     final docs = documentsPath!;
-    // Kinfold's own copies in the documents folder.
+    // Kinfold's own copies in the documents folder (not its subfolders).
     try {
       final dir = Directory(docs);
       if (dir.existsSync()) {
-        for (final f in dir.listSync().whereType<File>()) {
-          if (f.uri.pathSegments.last.startsWith('photo_')) await f.delete();
+        for (final f in dir.listSync(followLinks: false).whereType<File>()) {
+          if (!f.uri.pathSegments.last.startsWith('photo_')) continue;
+          if (_isInside(f, dir)) await f.delete();
         }
       }
     } on Object catch (error) {
@@ -119,7 +120,9 @@ class PhotoStore {
     }
     // The photo picker's copies in the app's own temporary folder. Newer
     // Android versions keep the original name inside a subfolder, so every
-    // image file there is removed. Nothing else uses this folder for images.
+    // image file there is removed. Only on phones: on a computer the
+    // temporary folder is shared with other programs.
+    if (!cleansTemporaryFolder()) return;
     var temp = temporaryPath;
     if (temp == null) {
       try {
@@ -132,14 +135,34 @@ class PhotoStore {
     try {
       final dir = Directory(temp);
       if (!dir.existsSync()) return;
-      for (final f in dir.listSync(recursive: true).whereType<File>()) {
+      // Links are never followed, so nothing outside the folder is reached.
+      final files = dir
+          .listSync(recursive: true, followLinks: false)
+          .whereType<File>();
+      for (final f in files) {
         final name = f.uri.pathSegments.last;
-        if (name.startsWith('image_picker') || _isImage(name)) {
-          await f.delete();
-        }
+        if (!name.startsWith('image_picker') && !_isImage(name)) continue;
+        if (_isInside(f, dir)) await f.delete();
       }
     } on Object catch (error) {
       debugPrint('Could not delete photos in $temp: $error');
+    }
+  }
+
+  /// Whether the temporary folder is cleaned. True on phones; tests can
+  /// change it.
+  static bool Function() cleansTemporaryFolder = () =>
+      Platform.isAndroid || Platform.isIOS;
+
+  /// Whether [file], with any links resolved, is inside [folder].
+  static bool _isInside(File file, Directory folder) {
+    try {
+      final root = folder.resolveSymbolicLinksSync();
+      final real = file.resolveSymbolicLinksSync();
+      final sep = Platform.pathSeparator;
+      return real.startsWith(root.endsWith(sep) ? root : '$root$sep');
+    } on Object {
+      return false;
     }
   }
 
