@@ -361,6 +361,11 @@ void main() {
         ],
       );
       await pump(tester, const FamilyScreen());
+      await tester.scrollUntilVisible(
+        find.text('Resting'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
 
       expect(find.text('Resting'), findsOneWidget);
       await tapText(tester, 'Use again');
