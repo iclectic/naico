@@ -47,7 +47,7 @@ In the JSON, photos are named by their file name on the phone (or
 | `weeklyPlans` | My week: `weekStart` (Monday), `habitId`, `timesDone` |
 | `recallCards` | One per recall card: `cardId`, `step` (how far along the review intervals), `due` (next review date), `lastRating` (gotIt, partly or notThisTime), `firstSeen`, `lastSeen` |
 | `preferences` | Set-up choices: `goals`, `days`, `timeOfDay`, `readingGlasses`, `learnWords`, `restedWords`, and `hearingAid` only in data from earlier versions, which asked about hearing aids |
-| `reminders` | The optional reminder: `on` (true when reminders are on), `countFrom` (when they were turned on, or the days or time last changed), `suggestionAnsweredAt` (when Today last offered fewer days and you answered; it is not offered again for four weeks). The reminders themselves are local notifications kept by the phone, never sent over the internet |
+| `reminders` | The optional reminder: `on` (true when reminders are on), `countFrom` (when they were turned on, or the days or time last changed), `suggestionAnsweredAt` (when Today last offered fewer days and you answered; it is not offered again for four weeks), `blockedSince` (when Kinfold found that your phone's settings were not letting it show notifications while the reminder was on; empty when they are allowed or this is not known). The reminders themselves are local notifications kept by the phone, never sent over the internet |
 | `quickLookDifficulty` | How long Quick Look shows the picture now, and its recent answers |
 | `challengeLevels` | The level reached in each of Today's challenges (1 to 3) |
 | `photographyCourseWeeksTried` | Weeks of the photography course ticked "I tried week N", as text such as `"1,3"` |

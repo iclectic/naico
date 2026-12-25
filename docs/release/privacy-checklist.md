@@ -18,7 +18,7 @@
 | Settings: text size, reduce motion | On the phone | Accessibility |
 | "Learn a new word" choice and words Kinfold stopped asking about | On the phone | Word cards |
 | Photography course weeks ticked | On the phone | Shows progress through the course |
-| Reminder: on or off, when it was turned on, and when Today last offered fewer days | On the phone | The optional reminder, and not offering fewer days too often |
+| Reminder: on or off, when it was turned on, when Today last offered fewer days, and when the phone's settings were found blocking it | On the phone | The optional reminder, and not offering fewer days too often |
 
 **Nothing is sent anywhere.** The app makes no network requests: no
 accounts, no analytics, no crash reporting, no advertising. On Android the
@@ -37,7 +37,9 @@ It is never sent over the internet; there is no server and no push
 service. The reminder's words are fixed ("Kinfold: a good day for a short
 session, if it suits you.") and say nothing about the person or their
 results. Whether exercise was done after a reminder is worked out on the
-phone from the saved results.
+phone from the saved results. Kinfold also asks the phone, on the phone,
+whether its notifications are still allowed, so it does not count
+reminders that could not arrive.
 
 Delete everything, and turning the reminder off, remove every scheduled
 reminder from the phone.
@@ -137,4 +139,10 @@ with `tool/build_web.sh` carry a strict Content Security Policy.
 - [ ] On a real Android and iOS phone: turn the reminder on, see it
       arrive on a chosen day, refuse permission once, and check Delete
       everything leaves nothing scheduled
+- [ ] On a real Android and iOS phone, with the reminder on: turn
+      Kinfold's notifications off in the phone's settings, return to
+      Kinfold and see the calm note in Your plan (and no "Fewer
+      reminders?" on Today); turn them on again, return, and see the note
+      go. On Android 8 and later, repeat by turning off only the
+      "Reminders" category
 - [ ] Check the store listing passes the claims check and human review

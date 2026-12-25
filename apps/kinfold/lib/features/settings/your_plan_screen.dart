@@ -148,7 +148,8 @@ class YourPlanScreen extends StatelessWidget {
 
 /// Turns the optional reminder on or off. Off unless the person turns it
 /// on. Before the phone asks for permission, says plainly what will
-/// happen; if the phone or the person says no, says so calmly.
+/// happen; if the phone or the person says no, says so calmly. If the
+/// phone's own settings later stop Kinfold's notifications, says that too.
 class ReminderSetting extends StatefulWidget {
   const ReminderSetting({super.key});
 
@@ -163,6 +164,12 @@ class ReminderSetting extends StatefulWidget {
       'reminder is off. That is fine. If you change your mind, allow '
       'notifications for Kinfold in your phone\'s settings, then turn the '
       'reminder on here.';
+
+  /// Shown while the reminder is on but the phone's settings do not let
+  /// Kinfold show notifications ([Reminders.isBlocked]).
+  static const blocked =
+      'Your phone is not showing Kinfold\'s reminders. You can allow them '
+      'in your phone\'s settings.';
 
   @override
   State<ReminderSetting> createState() => _ReminderSettingState();
@@ -195,6 +202,17 @@ class _ReminderSettingState extends State<ReminderSetting> {
       _notAllowed = !on;
     });
   }
+
+  /// A short note under the switch, read out by screen readers when it
+  /// appears.
+  Widget _note(ThemeData theme, String text) => Semantics(
+    container: true,
+    liveRegion: true,
+    child: Padding(
+      padding: const EdgeInsets.only(top: 8),
+      child: Text(text, style: theme.textTheme.bodyLarge),
+    ),
+  );
 
   @override
   Widget build(BuildContext context) {
@@ -231,18 +249,8 @@ class _ReminderSettingState extends State<ReminderSetting> {
                 'turn it on.',
               ),
             ),
-            if (_notAllowed)
-              Semantics(
-                container: true,
-                liveRegion: true,
-                child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    ReminderSetting.notAllowed,
-                    style: theme.textTheme.bodyLarge,
-                  ),
-                ),
-              ),
+            if (_notAllowed) _note(theme, ReminderSetting.notAllowed),
+            if (reminders.isBlocked) _note(theme, ReminderSetting.blocked),
           ],
         );
       },

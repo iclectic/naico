@@ -49,6 +49,21 @@ wording. Built as follows:
   through the week; the weekly goal follows the days), or, with one day,
   to turn the reminder off. Either answer means it is not offered again
   for four weeks, and then only after three more.
+- **Blocked in the phone's settings.** The person can turn notifications
+  off in the phone's own settings after turning the reminder on. Kinfold
+  checks, without asking anything, when it starts and whenever it comes
+  back to the front (not on every screen): on Android
+  `areNotificationsEnabled()` and whether Kinfold's "Reminders" category
+  is turned off (`getNotificationChannels()`, importance none); on iOS
+  `checkPermissions()` (`isEnabled`). If the phone cannot say, nothing
+  changes. While blocked, the reminder stays on (the person chose it),
+  Your plan's Reminder section says calmly "Your phone is not showing
+  Kinfold's reminders. You can allow them in your phone's settings.", read
+  out by screen readers, nothing is counted as ignored and Today does not
+  offer fewer reminders. When they are allowed again, counting starts
+  afresh from that moment, so the days while blocked never count. The
+  finding is saved as `blockedSince`, so an "allowed again" between two
+  starts is still noticed.
 - **Web.** Not offered: a short explanation replaces the switch, and the
   web build leaves out the plugin.
 - **Delete everything** and turning the reminder off cancel every
@@ -61,8 +76,10 @@ wording. Built as follows:
   is the plugin-backed one. Tests: `reminders_test.dart`,
   `reminders_screens_test.dart`, `delete_everything_test.dart`.
 - **Still to check on real phones:** a reminder arriving, the permission
-  questions on Android 13+ and iOS, reminders surviving a restart, and
-  time zone and summer-time changes.
+  questions on Android 13+ and iOS, reminders surviving a restart, time
+  zone and summer-time changes, and turning notifications off (and then
+  on) in the phone's settings, including only the "Reminders" category on
+  Android, while Kinfold is in the background.
 
 ## Update: the time-of-day question in set-up
 
