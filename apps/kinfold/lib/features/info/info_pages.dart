@@ -1,7 +1,7 @@
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import '../../content/sensitive_copy.dart';
+import '../../widgets/copy_text.dart';
 import '../your_data/your_data_screen.dart';
 
 /// Links to the evidence page and the memory concerns page.
@@ -81,12 +81,8 @@ class EvidenceScreen extends StatelessWidget {
                       style: theme.textTheme.bodyLarge,
                     ),
                     TextButton.icon(
-                      onPressed: () {
-                        Clipboard.setData(ClipboardData(text: item.url));
-                        ScaffoldMessenger.of(context).showSnackBar(
-                          const SnackBar(content: Text('Link copied')),
-                        );
-                      },
+                      onPressed: () =>
+                          copyText(context, item.url, done: 'Link copied.'),
                       icon: const Icon(Icons.copy_rounded),
                       label: const Text('Copy link to source'),
                     ),

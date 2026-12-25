@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:material_ui/material_ui.dart';
 
 import 'package:cognikit/cognikit.dart' show ChallengeKind;
@@ -8,6 +7,7 @@ import 'package:cognikit/cognikit.dart' show ChallengeKind;
 import '../../app_scope.dart';
 import '../challenges/todays_challenge.dart';
 import '../../data/photo_store.dart';
+import '../../widgets/copy_text.dart';
 
 /// What Kinfold keeps, a copy of it, and a way to delete all of it.
 class YourDataScreen extends StatelessWidget {
@@ -126,13 +126,7 @@ class YourDataScreen extends StatelessWidget {
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
               icon: const Icon(Icons.copy_rounded),
               label: const Text('Copy my data'),
-              onPressed: () async {
-                final messenger = ScaffoldMessenger.of(context);
-                await Clipboard.setData(ClipboardData(text: exportJson(scope)));
-                messenger.showSnackBar(
-                  const SnackBar(content: Text('Copied.')),
-                );
-              },
+              onPressed: () => copyText(context, exportJson(scope)),
             ),
             const SizedBox(height: 32),
             Text('Delete everything', style: theme.textTheme.titleLarge),
