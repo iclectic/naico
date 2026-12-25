@@ -234,5 +234,11 @@ Future<void> safeWrite(KeyValueStore store, String key, String value) async {
     await store.write(key, value);
   } on Object catch (error) {
     debugPrint('Could not save $key: $error');
+    saveFailures.value++;
   }
 }
+
+/// How many saves have failed since the app started, for example because
+/// the phone, or the browser's storage, is full. The app tells the person,
+/// rather than letting changes be lost without a word.
+final saveFailures = ValueNotifier<int>(0);

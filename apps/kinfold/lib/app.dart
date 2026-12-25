@@ -19,6 +19,63 @@ import 'features/settings/settings_screen.dart';
 import 'features/trends/trends_screen.dart';
 import 'theme.dart';
 
+/// Shows save problems wherever the person is in the app.
+final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+/// Tells the person, calmly, when Kinfold could not save a change.
+class SaveProblemNotice extends StatefulWidget {
+  const SaveProblemNotice({
+    super.key,
+    required this.messenger,
+    required this.child,
+  });
+
+  final GlobalKey<ScaffoldMessengerState> messenger;
+  final Widget child;
+
+  static const message =
+      'Kinfold could not save your last change. The phone, or the '
+      'browser, may be running out of space.';
+
+  @override
+  State<SaveProblemNotice> createState() => _SaveProblemNoticeState();
+}
+
+class _SaveProblemNoticeState extends State<SaveProblemNotice> {
+  DateTime? _lastShown;
+
+  @override
+  void initState() {
+    super.initState();
+    saveFailures.addListener(_tell);
+  }
+
+  @override
+  void dispose() {
+    saveFailures.removeListener(_tell);
+    super.dispose();
+  }
+
+  void _tell() {
+    // Once in a while is enough: one failure often brings others.
+    final now = DateTime.now();
+    if (_lastShown != null &&
+        now.difference(_lastShown!) < const Duration(seconds: 30)) {
+      return;
+    }
+    _lastShown = now;
+    widget.messenger.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text(SaveProblemNotice.message),
+        duration: Duration(seconds: 10),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class KinfoldApp extends StatelessWidget {
   KinfoldApp({
     super.key,
@@ -64,29 +121,33 @@ class KinfoldApp extends StatelessWidget {
         settings: settings,
         child: ListenableBuilder(
           listenable: settings,
-          builder: (context, _) => MaterialApp(
-            title: 'Kinfold',
-            debugShowCheckedModeBanner: false,
-            theme: kinfoldTheme(
-              Brightness.light,
-              reduceMotion: settings.reduceMotion,
-            ),
-            darkTheme: kinfoldTheme(
-              Brightness.dark,
-              reduceMotion: settings.reduceMotion,
-            ),
-            themeAnimationDuration: settings.reduceMotion
-                ? Duration.zero
-                : kThemeAnimationDuration,
-            builder: (context, child) => ReadableWidth(
-              child: ApplySettings(settings: settings, child: child!),
-            ),
-            // Ask for the player's name once, then go straight to the app.
-            home: ListenableBuilder(
-              listenable: profile,
-              builder: (context, _) => profile.name == null
-                  ? const WelcomeScreen()
-                  : const HomeShell(),
+          builder: (context, _) => SaveProblemNotice(
+            messenger: _messenger,
+            child: MaterialApp(
+              scaffoldMessengerKey: _messenger,
+              title: 'Kinfold',
+              debugShowCheckedModeBanner: false,
+              theme: kinfoldTheme(
+                Brightness.light,
+                reduceMotion: settings.reduceMotion,
+              ),
+              darkTheme: kinfoldTheme(
+                Brightness.dark,
+                reduceMotion: settings.reduceMotion,
+              ),
+              themeAnimationDuration: settings.reduceMotion
+                  ? Duration.zero
+                  : kThemeAnimationDuration,
+              builder: (context, child) => ReadableWidth(
+                child: ApplySettings(settings: settings, child: child!),
+              ),
+              // Ask for the player's name once, then go straight to the app.
+              home: ListenableBuilder(
+                listenable: profile,
+                builder: (context, _) => profile.name == null
+                    ? const WelcomeScreen()
+                    : const HomeShell(),
+              ),
             ),
           ),
         ),
