@@ -400,10 +400,14 @@ void main() {
       await _tap(tester, find.widgetWithText(TextButton, 'Edit'));
       expect(find.text('Edit your story'), findsOneWidget);
       expect(_value(tester, 'Give it a short title'), 'Lunch with Grace');
-      expect(_value(tester, 'Who was there?'), 'Grace');
+      expect(_value(tester, 'Who was there? (optional)'), 'Grace');
 
-      await _enter(tester, 'Who was there?', 'Grace and Ama');
-      await _enter(tester, 'Where was it?', 'The café on the high street');
+      await _enter(tester, 'Who was there? (optional)', 'Grace and Ama');
+      await _enter(
+        tester,
+        'Where was it? (optional)',
+        'The café on the high street',
+      );
       await _tap(tester, find.text('Save changes'));
 
       final saved = stories.stories.single;
@@ -423,7 +427,7 @@ void main() {
       final (stories, _) = await open(tester);
       await _tap(tester, find.widgetWithText(TextButton, 'Edit'));
       stories.remove('s1');
-      await _enter(tester, 'Who was there?', 'Grace and Ama');
+      await _enter(tester, 'Who was there? (optional)', 'Grace and Ama');
       await _tap(tester, find.text('Save changes'));
       expect(stories.stories.single.who, 'Grace and Ama');
       expect(stories.stories.single.toldAt, _story.toldAt);

@@ -17,6 +17,23 @@ void main() {
     where: 'Place $id',
   );
 
+  test('never asks about who or where when they were left empty', () {
+    final stories = [
+      for (var d = 1; d <= 6; d++)
+        told('s$d', DateTime(2026, 12, 24 - d, 9), who: d.isEven ? '' : 'P$d'),
+    ];
+    for (var seed = 0; seed < 20; seed++) {
+      final questions = StoryQuizGenerator(
+        Random(seed),
+        now: now,
+      ).build(stories, count: 5);
+      for (final q in questions) {
+        expect(q.answer.trim(), isNotEmpty);
+        expect(q.options.every((o) => o.trim().isNotEmpty), isTrue);
+      }
+    }
+  });
+
   test('never asks about stories told today', () {
     final stories = [
       told('a', DateTime(2026, 12, 24, 9)),

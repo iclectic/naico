@@ -62,23 +62,27 @@ void main() {
       final stories = StoryRepository();
       await _pumpScreen(tester, const TellStoryScreen(), stories: stories);
       await tapVisible(tester, 'Save my story');
-      expect(_error('Please fill this in'), findsNWidgets(4));
+      // Only the title and what happened are needed.
+      expect(_error('Please fill this in'), findsNWidgets(2));
       expect(stories.stories, isEmpty);
 
       final fields = find.byType(TextFormField, skipOffstage: false);
       await tester.enterText(fields.at(0), 'M');
       await tester.pump();
-      expect(_error('Please fill this in'), findsNWidgets(3));
-      await tester.enterText(fields.at(1), 'Bought okra.');
-      await tester.pump();
-      expect(_error('Please fill this in'), findsNWidgets(2));
+      expect(_error('Please fill this in'), findsNWidgets(1));
 
       // Emptied again: no new message until Save.
       await tester.enterText(fields.at(0), '');
       await tester.pump();
-      expect(_error('Please fill this in'), findsNWidgets(2));
+      expect(_error('Please fill this in'), findsNWidgets(1));
       await tapVisible(tester, 'Save my story');
-      expect(_error('Please fill this in'), findsNWidgets(3));
+      expect(_error('Please fill this in'), findsNWidgets(2));
+
+      // Saved with who and where left empty.
+      await tester.enterText(fields.at(0), 'Market day');
+      await tester.enterText(fields.at(1), 'Bought okra.');
+      await tapVisible(tester, 'Save my story');
+      expect(stories.stories.single.who, isEmpty);
     });
 
     testWidgets('Add a family photo', (tester) async {
@@ -119,10 +123,10 @@ void main() {
       tester,
     ) async {
       await _pumpScreen(tester, const TellStoryScreen());
-      expect(find.text(TellStoryScreen.allBoxesNeeded), findsOneWidget);
+      expect(find.text(TellStoryScreen.whichBoxesNeeded), findsOneWidget);
       // At the top, above the first box.
       expect(
-        tester.getTopLeft(find.text(TellStoryScreen.allBoxesNeeded)).dy,
+        tester.getTopLeft(find.text(TellStoryScreen.whichBoxesNeeded)).dy,
         lessThan(tester.getTopLeft(find.byType(TextFormField).first).dy),
       );
     });
@@ -141,7 +145,7 @@ void main() {
           ),
         ),
       );
-      expect(find.text(TellStoryScreen.allBoxesNeeded), findsOneWidget);
+      expect(find.text(TellStoryScreen.whichBoxesNeeded), findsOneWidget);
     });
   });
 

@@ -72,7 +72,11 @@ class _StoryRecallGameState extends State<StoryRecallGame> {
           ? 'It was "${q.answer}".'
           : 'It was ${q.answer}.',
       body: q.source.text,
-      footer: '"${q.source.title}", ${q.source.who}, ${q.source.where}',
+      footer: [
+        '"${q.source.title}"',
+        q.source.who,
+        q.source.where,
+      ].where((s) => s.trim().isNotEmpty).join(', '),
     ),
   );
 }

@@ -20,8 +20,8 @@ class TellStoryScreen extends StatefulWidget {
   final Story? editing;
 
   /// Shown at the top of the form.
-  static const allBoxesNeeded =
-      'Please fill in all four boxes. A few words in each is plenty.';
+  static const whichBoxesNeeded =
+      'Please fill in the first two boxes. The other two are optional.';
 
   @override
   State<TellStoryScreen> createState() => _TellStoryScreenState();
@@ -125,6 +125,7 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
       String? hint,
       int maxLines = 1,
       int maxLength = 80,
+      bool required = true,
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: FormTextField(
@@ -134,7 +135,7 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
           hintText: hint,
           border: const OutlineInputBorder(),
         ),
-        validator: _required,
+        validator: required ? _required : null,
         maxLines: maxLines,
         // Keeps saved data and quiz options a sensible size.
         inputFormatters: [LengthLimitingTextInputFormatter(maxLength)],
@@ -152,11 +153,11 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            // Said before Save, so four red boxes are not a surprise. Each
-            // box is needed: recall questions ask who was there and where,
-            // and recall cards show the title.
+            // Said before Save, so red boxes are not a surprise. Recall
+            // cards show the title and what happened; questions about who
+            // and where are only asked when they are filled in.
             Text(
-              TellStoryScreen.allBoxesNeeded,
+              TellStoryScreen.whichBoxesNeeded,
               style: theme.textTheme.bodyLarge,
             ),
             const SizedBox(height: 16),
@@ -179,8 +180,18 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
               maxLines: 5,
               maxLength: 2000,
             ),
-            field(_who, 'Who was there?', hint: 'Grace'),
-            field(_where, 'Where was it?', hint: 'The café on the high street'),
+            field(
+              _who,
+              'Who was there? (optional)',
+              hint: 'Grace',
+              required: false,
+            ),
+            field(
+              _where,
+              'Where was it? (optional)',
+              hint: 'The café on the high street',
+              required: false,
+            ),
             FilledButton(
               onPressed: _save,
               child: Text(
