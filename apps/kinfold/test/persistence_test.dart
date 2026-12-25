@@ -8,6 +8,9 @@ import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/story.dart';
+import 'package:kinfold/app_scope.dart';
+import 'package:kinfold/features/your_data/your_data_screen.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Storage that fails every write, as when the device is full.
 class _FailingStore implements KeyValueStore {
@@ -24,6 +27,9 @@ class _FailingStore implements KeyValueStore {
 
   @override
   Future<void> clear() async {}
+
+  @override
+  Iterable<String> get keys => const [];
 }
 
 /// Storage whose writes finish in reverse order, to check saves stay ordered.
@@ -176,6 +182,46 @@ void main() {
     final repo = MemoryRepository(store: store);
     await repo.saved;
     expect(store.read('memories.v1.unreadable'), 'older copy');
+  });
+
+  test(
+    'the same damaged data is kept aside once, however often it is read',
+    () async {
+      final store = InMemoryStore({'stories.v1': '[oops'});
+      for (var i = 0; i < 3; i++) {
+        await StoryRepository(store: store).saved;
+      }
+      expect(store.keys.toSet(), {'stories.v1', 'stories.v1.unreadable'});
+
+      // Damaged differently later: one more copy, also kept only once.
+      await store.write('stories.v1', '[oops again');
+      for (var i = 0; i < 3; i++) {
+        await StoryRepository(store: store).saved;
+      }
+      final copies = store.keys.where((k) => k.contains('.unreadable'));
+      expect(copies, hasLength(2));
+      expect([
+        for (final k in copies) store.read(k),
+      ], unorderedEquals(['[oops', '[oops again']));
+    },
+  );
+
+  test('Copy my data includes data kept aside as unreadable', () async {
+    const damaged = '[{"id": "s1", "title": "Lunch with Grace"';
+    final store = InMemoryStore({'stories.v1': damaged});
+    final stories = StoryRepository(store: store);
+    await stories.saved;
+    final scope = AppScope(
+      memories: MemoryRepository(store: store),
+      progress: ProgressStore(store: store),
+      stories: stories,
+      profile: Profile(store: store),
+      store: store,
+      child: const SizedBox(),
+    );
+    final export =
+        jsonDecode(YourDataScreen.exportJson(scope)) as Map<String, Object?>;
+    expect(export['unreadable'], {'stories.v1.unreadable': damaged});
   });
 
   test('a session from an unknown domain is still kept', () {

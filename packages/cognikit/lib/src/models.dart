@@ -42,6 +42,8 @@ class Trial {
   /// so sessions without it serialise exactly as before.
   final Map<String, Object?>? data;
 
+  static const _dayMs = 24 * 60 * 60 * 1000;
+
   /// The trial as a JSON-encodable map, with the reaction time stored in
   /// milliseconds under `rtMs`.
   Map<String, Object?> toJson() => {
@@ -55,13 +57,19 @@ class Trial {
   };
 
   /// Reads a trial written by [toJson].
+  ///
+  /// A reaction time that cannot be real (negative, not a finite number,
+  /// or over a day, as damaged data might hold) is read as no reaction
+  /// time, so the rest of the trial is kept.
   factory Trial.fromJson(Map<String, Object?> json) {
     final rtMs = json['rtMs'] as num?;
+    final plausible =
+        rtMs != null && rtMs.isFinite && rtMs >= 0 && rtMs <= _dayMs;
     return Trial(
       correct: json['correct']! as bool,
-      reactionTime: rtMs == null
-          ? null
-          : Duration(microseconds: (rtMs * 1000).round()),
+      reactionTime: plausible
+          ? Duration(microseconds: (rtMs * 1000).round())
+          : null,
       condition: json['condition'] as String?,
       data: (json['data'] as Map?)?.cast<String, Object?>(),
     );

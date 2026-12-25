@@ -10,7 +10,9 @@ tool/check.sh
 ```
 
 This runs formatting, analysis (no issues, infos included) and both test
-suites, exactly as CI does. CI also builds the web app in release mode.
+suites, exactly as CI does. CI also builds the web app in release mode
+with `tool/build_web.sh`, which adds a strict Content Security Policy. Use
+that script for any web build that people will use.
 
 ## Words
 

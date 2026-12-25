@@ -1,9 +1,11 @@
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter/foundation.dart' show debugPrint, kIsWeb;
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+
+import '../logging.dart';
 
 /// Picks a photo and keeps a copy the app owns.
 ///
@@ -37,7 +39,7 @@ class PhotoStore {
       documentsPath = (await getApplicationDocumentsDirectory()).path;
       temporaryPath = (await getTemporaryDirectory()).path;
     } on Object catch (error) {
-      debugPrint('Could not find the app folders: $error');
+      logProblem('Could not find the app folders', error);
     }
   }
 
@@ -67,8 +69,26 @@ class PhotoStore {
     // documents folder, which may have moved since.
     final name = saved.split(RegExp(r'[/\\]')).last;
     if (docs == null) return saved.contains('/') ? saved : null;
+    // Only ever a file directly inside the documents folder.
+    if (name.isEmpty || name == '.' || name == '..') return null;
     return '$docs/$name';
   }
+
+  /// The name a picked photo is saved under: `photo_<stamp>` and the
+  /// picked file's extension, or `.jpg` when it has none or an odd one. The
+  /// picked name comes from the picker, so nothing in it may reach outside
+  /// the documents folder.
+  @visibleForTesting
+  static String fileNameFor(String pickedName, int stamp) {
+    final dot = pickedName.lastIndexOf('.');
+    final extension = dot == -1 ? '' : pickedName.substring(dot);
+    final safe = RegExp(r'^\.[A-Za-z0-9]{1,5}$').hasMatch(extension);
+    return 'photo_$stamp${safe ? extension : '.jpg'}';
+  }
+
+  /// Whether [saved] names one of Kinfold's own photo copies.
+  static bool _isOwnCopy(String saved) =>
+      saved.split(RegExp(r'[/\\]')).last.startsWith('photo_');
 
   ImagePicker? _picker;
 
@@ -77,8 +97,11 @@ class PhotoStore {
   Future<String?> pick(ImageSource source) async {
     final picked = await (_picker ??= ImagePicker()).pickImage(
       source: source,
-      // Plenty for a phone screen, and keeps storage small.
+      // Plenty for a phone screen, and keeps storage small. The height is
+      // limited too, so a very long screenshot cannot become a huge image
+      // to decode every time it is shown.
       maxWidth: kIsWeb ? 900 : 1600,
+      maxHeight: kIsWeb ? 1800 : 3200,
       imageQuality: kIsWeb ? 70 : 85,
     );
     if (picked == null) return null;
@@ -91,10 +114,10 @@ class PhotoStore {
 
     final docs =
         documentsPath ?? (await getApplicationDocumentsDirectory()).path;
-    final name = picked.name;
-    final dot = name.lastIndexOf('.');
-    final extension = dot == -1 ? '.jpg' : name.substring(dot);
-    final fileName = 'photo_${DateTime.now().microsecondsSinceEpoch}$extension';
+    final fileName = fileNameFor(
+      picked.name,
+      DateTime.now().microsecondsSinceEpoch,
+    );
     await picked.saveTo('$docs/$fileName');
     return fileName;
   }
@@ -116,7 +139,7 @@ class PhotoStore {
         }
       }
     } on Object catch (error) {
-      debugPrint('Could not delete photos in $docs: $error');
+      logProblem('Could not delete photos in the documents folder', error);
     }
     // The photo picker's copies in the app's own temporary folder. Newer
     // Android versions keep the original name inside a subfolder, so every
@@ -128,7 +151,7 @@ class PhotoStore {
       try {
         temp = (await getTemporaryDirectory()).path;
       } on Object catch (error) {
-        debugPrint('Could not find the temporary folder: $error');
+        logProblem('Could not find the temporary folder', error);
       }
     }
     if (temp == null || temp == docs) return;
@@ -145,7 +168,7 @@ class PhotoStore {
         if (_isInside(f, dir)) await f.delete();
       }
     } on Object catch (error) {
-      debugPrint('Could not delete photos in $temp: $error');
+      logProblem('Could not delete photos in the temporary folder', error);
     }
   }
 
@@ -167,16 +190,18 @@ class PhotoStore {
   }
 
   /// Deletes the app's copy of a photo. Never throws: a photo that cannot be
-  /// deleted only wastes a little space.
+  /// deleted only wastes a little space. Only Kinfold's own copies
+  /// (`photo_…`) are deleted, whatever a damaged saved value says.
   Future<void> delete(String? saved) async {
     if (kIsWeb || saved == null || saved.startsWith('data:')) return;
+    if (!_isOwnCopy(saved)) return;
     final path = resolve(saved);
     if (path == null) return;
     try {
       final file = File(path);
       if (file.existsSync()) await file.delete();
     } on Object catch (error) {
-      debugPrint('Could not delete photo $saved: $error');
+      logProblem('Could not delete a photo', error);
     }
   }
 }

@@ -3,11 +3,16 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../logging.dart';
+
 /// Minimal synchronous-read key-value storage, so repositories can be tested
 /// without platform channels.
 abstract interface class KeyValueStore {
   String? read(String key);
   Future<void> write(String key, String value);
+
+  /// Every key with a saved value.
+  Iterable<String> get keys;
 
   /// Removes every saved value.
   Future<void> clear();
@@ -25,6 +30,9 @@ class InMemoryStore implements KeyValueStore {
 
   @override
   Future<void> write(String key, String value) async => _values[key] = value;
+
+  @override
+  Iterable<String> get keys => _values.keys.toList();
 
   @override
   Future<void> clear() async => _values.clear();
@@ -52,6 +60,9 @@ class PrefsStore implements KeyValueStore {
   Future<void> write(String key, String value) => _prefs.setString(key, value);
 
   @override
+  Iterable<String> get keys => _prefs.keys;
+
+  @override
   Future<void> clear() => _prefs.clear();
 }
 
@@ -64,7 +75,8 @@ class PrefsStore implements KeyValueStore {
 /// Saves run one after another, newest last, and a failed save is logged
 /// rather than lost as an unhandled error. Records that cannot be read are
 /// skipped one by one, and the original text is kept aside under
-/// `<storageKey>.unreadable` so nothing is lost silently.
+/// `<storageKey>.unreadable` (see [unreadableSuffix]) so nothing is lost
+/// silently.
 class PersistedList<T> extends ChangeNotifier {
   PersistedList({
     required this.storageKey,
@@ -109,11 +121,11 @@ class PersistedList<T> extends ChangeNotifier {
           items.add(fromJson(item! as Map<String, Object?>));
         } on Object catch (error) {
           skipped++;
-          debugPrint('Skipped an unreadable record in $storageKey: $error');
+          logProblem('Skipped an unreadable record in $storageKey', error);
         }
       }
     } on Object catch (error) {
-      debugPrint('Could not read $storageKey: $error');
+      logProblem('Could not read $storageKey', error);
       items.clear();
       skipped = -1;
     }
@@ -121,14 +133,40 @@ class PersistedList<T> extends ChangeNotifier {
     return items;
   }
 
+  /// Added to a list's key to name copies of data that could not be read:
+  /// `<storageKey>.unreadable`, then `<storageKey>.unreadable.<n>` for
+  /// later copies that differ from it.
+  static const unreadableSuffix = '.unreadable';
+
   /// Keeps a copy of data that could not be read, never replacing an
   /// earlier copy.
+  ///
+  /// The same damaged text is read again at every start until the list is
+  /// next changed, so a copy is made only if it is not already kept: a
+  /// later copy's key is worked out from its text.
   void _keepAside(String saved) {
-    var key = '$storageKey.unreadable';
-    if (_store.read(key) != null) {
-      key = '$key.${DateTime.now().microsecondsSinceEpoch}';
-    }
+    final first = '$storageKey$unreadableSuffix';
+    final earlier = _store.read(first);
+    if (earlier == saved) return;
+    var key = earlier == null ? first : '$first.${_fingerprint(saved)}';
+    final there = key == first ? null : _store.read(key);
+    if (there == saved) return;
+    // Another text with the same fingerprint: very unlikely, never lost.
+    if (there != null) key = '$first.${DateTime.now().microsecondsSinceEpoch}';
     _save(key, saved);
+  }
+
+  /// The length and a 32-bit FNV-1a hash of [text], the same on every
+  /// platform and in every run.
+  static String _fingerprint(String text) {
+    var hash = 0x811c9dc5;
+    for (final unit in text.codeUnits) {
+      // Times the FNV prime, 2^24 + 0x193, in parts small enough to stay
+      // exact on the web.
+      final h = hash ^ unit;
+      hash = (h * 0x193 + ((h << 24) & 0xffffffff)) & 0xffffffff;
+    }
+    return '${text.length}-${hash.toRadixString(16)}';
   }
 
   void add(T item) {
@@ -254,7 +292,7 @@ Future<void> safeWrite(KeyValueStore store, String key, String value) async {
   try {
     await store.write(key, value);
   } on Object catch (error) {
-    debugPrint('Could not save $key: $error');
+    logProblem('Could not save $key', error);
     saveFailures.value++;
   }
 }

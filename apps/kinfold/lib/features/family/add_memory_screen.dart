@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app_scope.dart';
 import '../../data/family_memory.dart';
 import '../../data/photo_store.dart';
+import '../../logging.dart';
 import '../../widgets/form_text_field.dart';
 import '../../widgets/memory_photo.dart';
 
@@ -102,7 +103,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       await _deletePicked(replaced);
     } on Object catch (error) {
       if (!mounted) return;
-      debugPrint('Could not add photo: $error');
+      logProblem('Could not add photo', error);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(

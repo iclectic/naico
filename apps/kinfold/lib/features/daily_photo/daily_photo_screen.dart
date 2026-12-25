@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/photo_store.dart';
+import '../../logging.dart';
 import '../../widgets/form_text_field.dart';
 import '../../widgets/memory_photo.dart';
 import 'photos_of_the_day_screen.dart';
@@ -51,7 +52,7 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
       if (replaced != null) await _photos.delete(replaced);
     } on Object catch (error) {
       if (!mounted) return;
-      debugPrint('Could not add photo of the day: $error');
+      logProblem('Could not add photo of the day', error);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
