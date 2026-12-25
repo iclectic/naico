@@ -235,7 +235,7 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 
 | Question | Answer |
 |---|---|
-| **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet. |
+| **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet; on Android, the app does not even ask for internet access. |
 | **Are there adverts or trackers?** | No. |
 | **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
 | **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves; [what each part means](docs/your-data-format.md)) and **Delete everything**. A single photo of the day can be deleted from its list. |

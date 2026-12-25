@@ -20,9 +20,12 @@
 | Photography course weeks ticked | On the phone | Shows progress through the course |
 
 **Nothing is sent anywhere.** The app makes no network requests: no
-accounts, no analytics, no crash reporting, no advertising. Check this again
-before every release (search the code for `http`, `Socket` and new
-dependencies).
+accounts, no analytics, no crash reporting, no advertising. On Android the
+release app does not even ask for internet access (only debug builds do,
+for developer tools). `apps/kinfold/test/privacy_test.dart` fails if the
+release manifest gains internet access, if network code appears, or if a
+dependency is added without updating the store declarations. Still check
+before every release.
 
 ## Permissions
 

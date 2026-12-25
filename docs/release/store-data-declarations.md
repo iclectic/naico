@@ -8,7 +8,7 @@
 
 | Question | Draft answer | Why |
 |---|---|---|
-| Does your app collect or share any of the required user data types? | **No** | Google counts data as "collected" only when it is sent off the device. Kinfold sends nothing. |
+| Does your app collect or share any of the required user data types? | **No** | Google counts data as "collected" only when it is sent off the device. Kinfold sends nothing, and the release app has no internet permission. |
 | Is all user data encrypted in transit? | Not applicable | Nothing is sent. |
 | Do you provide a way for users to request that their data is deleted? | Yes, in the app | Today → Your data → Delete everything. |
 | Independent security review | No | |
