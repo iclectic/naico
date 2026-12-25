@@ -131,6 +131,11 @@ class KinfoldApp extends StatelessWidget {
               child: MaterialApp(
                 scaffoldMessengerKey: _messenger,
                 title: 'Kinfold',
+                // British English, so screen readers use British
+                // pronunciation. Material's built-in English strings cover
+                // it, with no extra packages.
+                locale: const Locale('en', 'GB'),
+                supportedLocales: const [Locale('en', 'GB')],
                 debugShowCheckedModeBanner: false,
                 theme: kinfoldTheme(
                   Brightness.light,

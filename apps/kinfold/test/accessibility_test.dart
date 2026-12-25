@@ -458,6 +458,12 @@ void main() {
       });
     }
 
+    testWidgets('the app is in British English', (tester) async {
+      await pumpApp(tester);
+      final context = tester.element(find.byType(HomeShell));
+      expect(Localizations.localeOf(context), const Locale('en', 'GB'));
+    });
+
     testWidgets('icons grow with the text', (tester) async {
       await pumpApp(tester, textScale: 2);
       await tester.tap(find.widgetWithText(TextButton, 'Settings'));
