@@ -140,12 +140,12 @@ class _SessionCardState extends State<SessionCard> {
           ? FilledButton(
               style: FilledButton.styleFrom(minimumSize: const Size(48, 56)),
               onPressed: onPressed,
-              child: Text(label),
+              child: Text(label, textAlign: TextAlign.center),
             )
           : OutlinedButton(
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 56)),
               onPressed: onPressed,
-              child: Text(label),
+              child: Text(label, textAlign: TextAlign.center),
             ),
     );
     return Card(

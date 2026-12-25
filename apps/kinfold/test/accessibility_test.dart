@@ -276,6 +276,23 @@ void main() {
       });
     }
 
+    // Graphics need 3:1 (WCAG 1.4.11). The shapes sit on the page itself.
+    for (final brightness in Brightness.values) {
+      test('pattern shapes stand out in the ${brightness.name} theme', () {
+        final page = kinfoldTheme(brightness).colorScheme.surface;
+        final colours = ShapeFigureIcon.coloursFor(brightness);
+        for (final MapEntry(:key, :value) in colours.entries) {
+          expect(
+            contrast(value, page),
+            greaterThanOrEqualTo(3),
+            reason: key.name,
+          );
+        }
+        // And the four stay distinct from each other.
+        expect(colours.values.toSet(), hasLength(4));
+      });
+    }
+
     test('Colour Words inks on their panel', () {
       for (final c in StroopColor.defaults) {
         expect(
@@ -325,6 +342,26 @@ void main() {
         // the colour pairs is above.
         await expectLater(tester, meetsGuideline(textContrastGuideline));
         expectNoSmallText(tester, tab);
+        handle.dispose();
+      });
+    }
+
+    for (final tab in tabs) {
+      testWidgets('$tab in dark mode: readable text and targets', (
+        tester,
+      ) async {
+        tester.platformDispatcher.platformBrightnessTestValue = Brightness.dark;
+        addTearDown(tester.platformDispatcher.clearPlatformBrightnessTestValue);
+        final handle = tester.ensureSemantics();
+        await pumpApp(tester);
+        await openTab(tester, tab);
+        expect(
+          Theme.of(tester.element(find.byType(Scaffold).first)).brightness,
+          Brightness.dark,
+        );
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        expectNoSmallText(tester, '$tab (dark)');
         handle.dispose();
       });
     }

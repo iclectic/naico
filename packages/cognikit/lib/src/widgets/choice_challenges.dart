@@ -466,6 +466,19 @@ class ShapeFigureIcon extends StatelessWidget {
     ShapeColour.green: Color(0xFF2E7D32),
   };
 
+  /// Lighter versions for dark backgrounds, so every shape stands out
+  /// (at least 3:1) and the four colours stay easy to tell apart.
+  static const darkColours = {
+    ShapeColour.blue: Color(0xFF90CAF9),
+    ShapeColour.orange: Color(0xFFFFB74D),
+    ShapeColour.purple: Color(0xFFCE93D8),
+    ShapeColour.green: Color(0xFFA5D6A7),
+  };
+
+  /// The colours for [brightness].
+  static Map<ShapeColour, Color> coloursFor(Brightness brightness) =>
+      brightness == Brightness.dark ? darkColours : colours;
+
   static const sizes = {
     ShapeSize.small: 28.0,
     ShapeSize.medium: 42.0,
@@ -474,6 +487,7 @@ class ShapeFigureIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colour = coloursFor(Theme.of(context).brightness)[figure.colour]!;
     final icon = switch (figure.kind) {
       ShapeKind.circle => Icons.circle,
       ShapeKind.square => Icons.square,
@@ -487,15 +501,8 @@ class ShapeFigureIcon extends StatelessWidget {
         child: RotatedBox(
           quarterTurns: figure.kind == ShapeKind.arrow ? figure.turns : 0,
           child: icon == null
-              ? _FilledTriangle(
-                  size: sizes[figure.size]!,
-                  color: colours[figure.colour]!,
-                )
-              : Icon(
-                  icon,
-                  size: sizes[figure.size],
-                  color: colours[figure.colour],
-                ),
+              ? _FilledTriangle(size: sizes[figure.size]!, color: colour)
+              : Icon(icon, size: sizes[figure.size], color: colour),
         ),
       ),
     );
