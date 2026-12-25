@@ -7,12 +7,16 @@ import '../theme.dart';
 /// The safe choice ([keepLabel]) is the big filled button, so a quick tap
 /// keeps things as they are. The other ([actionLabel]) is red: outlined in
 /// the light theme, filled in the dark one (see [destructiveButtonStyle]). Returns true only when [actionLabel] is pressed.
+///
+/// When nothing is lost either way, [destructive] is false: [actionLabel]
+/// is then an ordinary outlined button.
 Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
   required String content,
   required String keepLabel,
   required String actionLabel,
+  bool destructive = true,
 }) async {
   final sure = await showDialog<bool>(
     context: context,
@@ -22,6 +26,7 @@ Future<bool> confirmDialog(
       content: content,
       keepLabel: keepLabel,
       actionLabel: actionLabel,
+      destructive: destructive,
     ),
   );
   return sure ?? false;
@@ -41,12 +46,16 @@ class ConfirmDialog extends StatelessWidget {
     required this.content,
     required this.keepLabel,
     required this.actionLabel,
+    this.destructive = true,
   });
 
   final String title;
   final String content;
   final String keepLabel;
   final String actionLabel;
+
+  /// Whether [actionLabel] removes something, and so is red.
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
@@ -72,7 +81,9 @@ class ConfirmDialog extends StatelessWidget {
             overflowSpacing: 8,
             children: [
               OutlinedButton(
-                style: destructiveButtonStyle(Theme.of(context).colorScheme),
+                style: destructive
+                    ? destructiveButtonStyle(Theme.of(context).colorScheme)
+                    : null,
                 onPressed: () => Navigator.of(context).pop(true),
                 child: Text(actionLabel),
               ),

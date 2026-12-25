@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
@@ -8,9 +10,11 @@ import 'data/memory_repository.dart';
 import 'data/migrations.dart';
 import 'data/persistence.dart';
 import 'data/photo_store.dart';
+import 'data/platform_reminder_scheduler.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
 import 'data/recall_store.dart';
+import 'data/reminders.dart';
 import 'data/settings.dart';
 import 'data/story.dart';
 import 'logging.dart';
@@ -45,9 +49,17 @@ Future<void> main() async {
 
   final store = await PrefsStore.open();
   await migrate(store);
+  final profile = Profile(store: store);
+  final reminders = Reminders(
+    profile: profile,
+    store: store,
+    scheduler: platformReminderScheduler(),
+  );
+  // Puts saved reminders back on the phone, without holding up the start.
+  unawaited(reminders.start());
   runApp(
     KinfoldApp(
-      profile: Profile(store: store),
+      profile: profile,
       memories: MemoryRepository(store: store),
       stories: StoryRepository(store: store),
       progress: ProgressStore(store: store),
@@ -56,6 +68,7 @@ Future<void> main() async {
       recall: RecallStore(store: store),
       dailyPhotos: DailyPhotoStore(store: store),
       settings: AppSettings(store: store),
+      reminders: reminders,
     ),
   );
 }

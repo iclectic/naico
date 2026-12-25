@@ -1,0 +1,136 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'package:flutter_timezone/flutter_timezone.dart';
+import 'package:timezone/data/latest_all.dart' as tz;
+import 'package:timezone/timezone.dart' as tz;
+
+import '../logging.dart';
+import 'reminders.dart';
+
+/// Reminders as local notifications: scheduled on the phone itself and
+/// shown by the phone. Nothing is sent over the internet, and there is no
+/// server.
+///
+/// Android and iOS only. Android reminders are inexact (no exact-alarm
+/// permission), so one may come a little after the chosen time.
+class LocalNotificationScheduler implements ReminderScheduler {
+  LocalNotificationScheduler();
+
+  final _plugin = FlutterLocalNotificationsPlugin();
+  Future<void>? _ready;
+
+  /// The Android notification channel, as listed in the phone's settings
+  /// for Kinfold.
+  static const _channel = AndroidNotificationDetails(
+    'kinfold_reminders',
+    'Reminders',
+    channelDescription: 'At most one a day, on the days you chose.',
+    importance: Importance.defaultImportance,
+    priority: Priority.defaultPriority,
+    icon: 'ic_stat_kinfold',
+  );
+
+  static const _details = NotificationDetails(
+    android: _channel,
+    iOS: DarwinNotificationDetails(),
+  );
+
+  @override
+  bool get isSupported =>
+      !kIsWeb &&
+      (defaultTargetPlatform == TargetPlatform.android ||
+          defaultTargetPlatform == TargetPlatform.iOS);
+
+  Future<void> _init() => _ready ??= () async {
+    tz.initializeTimeZones();
+    try {
+      final zone = await FlutterTimezone.getLocalTimezone();
+      tz.setLocalLocation(tz.getLocation(zone.identifier));
+    } on Object catch (error) {
+      // Times then follow UTC; better than no reminder at all.
+      logProblem('Could not find the time zone', error);
+    }
+    await _plugin.initialize(
+      settings: const InitializationSettings(
+        android: AndroidInitializationSettings('ic_stat_kinfold'),
+        // Permission is asked only when reminders are turned on.
+        iOS: DarwinInitializationSettings(
+          requestAlertPermission: false,
+          requestBadgePermission: false,
+          requestSoundPermission: false,
+        ),
+      ),
+    );
+  }();
+
+  @override
+  Future<bool> requestPermission() async {
+    await _init();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
+    if (android != null) {
+      // Android 12 and older allow notifications without asking.
+      final allowed = await android.requestNotificationsPermission() ?? true;
+      return allowed && (await android.areNotificationsEnabled() ?? true);
+    }
+    final ios = _plugin
+        .resolvePlatformSpecificImplementation<
+          IOSFlutterLocalNotificationsPlugin
+        >();
+    return await ios?.requestPermissions(alert: true, sound: true) ?? false;
+  }
+
+  @override
+  Future<void> replaceAll(
+    List<ReminderSlot> slots, {
+    required String title,
+    required String body,
+  }) async {
+    await _init();
+    await _plugin.cancelAll();
+    for (final slot in slots) {
+      await _plugin.zonedSchedule(
+        // One id per weekday, so never more than one a day.
+        id: slot.weekday,
+        scheduledDate: nextOccurrence(slot, tz.TZDateTime.now(tz.local)),
+        notificationDetails: _details,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
+        title: title,
+        body: body,
+      );
+    }
+  }
+
+  @override
+  Future<void> cancelAll() async {
+    await _init();
+    await _plugin.cancelAll();
+  }
+
+  /// The next time [slot] comes round after [now], in [now]'s time zone.
+  @visibleForTesting
+  static tz.TZDateTime nextOccurrence(ReminderSlot slot, tz.TZDateTime now) {
+    var at = tz.TZDateTime(
+      now.location,
+      now.year,
+      now.month,
+      now.day,
+      slot.hour,
+      slot.minute,
+    );
+    while (at.weekday != slot.weekday || !at.isAfter(now)) {
+      at = tz.TZDateTime(
+        now.location,
+        at.year,
+        at.month,
+        at.day + 1,
+        slot.hour,
+        slot.minute,
+      );
+    }
+    return at;
+  }
+}

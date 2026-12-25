@@ -43,6 +43,7 @@ class YourDataScreen extends StatelessWidget {
       'weeklyPlans': [for (final h in scope.habits.items) h.toJson()],
       'recallCards': [for (final c in scope.recall.items) c.toJson()],
       'preferences': scope.profile.preferences.toJson(),
+      'reminders': scope.reminders.toJson(),
       'quickLookDifficulty': _decodeOrNull(
         scope.store.read('speed.staircase.v1'),
       ),
@@ -79,6 +80,8 @@ class YourDataScreen extends StatelessWidget {
     PhotoStore? photos,
   }) async {
     final photoStore = photos ?? PhotoStore.shared;
+    // Reminders come off the phone first, so none arrives after this.
+    await scope.reminders.clear();
     for (final m in scope.memories.memories) {
       await photoStore.delete(m.imagePath);
     }

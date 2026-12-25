@@ -18,6 +18,7 @@ import 'package:kinfold/data/photo_store.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/recall_store.dart';
+import 'package:kinfold/data/reminders.dart';
 import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/challenges/todays_challenge.dart';
@@ -25,6 +26,8 @@ import 'package:kinfold/features/course/photo_course_screen.dart';
 import 'package:kinfold/features/session/session_plan.dart';
 import 'package:kinfold/features/speed/quick_look_game.dart';
 import 'package:material_ui/material_ui.dart';
+
+import 'support/fake_reminder_scheduler.dart';
 
 /// Every key Kinfold writes, given as written by the code that owns it.
 /// Keys ending in `*` stand for a family of keys with that start.
@@ -39,6 +42,7 @@ final _everyKey = {
   'profile.preferences',
   'settings.textScale',
   'settings.reduceMotion',
+  Reminders.storageKey,
   QuickLookGame.stateKey,
   PhotoCourseScreen.doneKey,
   SessionProgress.storageKey,
@@ -130,6 +134,15 @@ void main() {
     final settings = AppSettings(store: store)
       ..textScale = 1.5
       ..reduceMotion = true;
+    // Reminders on, so some are waiting on the phone.
+    final phone = FakeReminderScheduler();
+    final reminders = Reminders(
+      profile: profile,
+      store: store,
+      scheduler: phone,
+    );
+    expect(await reminders.turnOn(), isTrue);
+    expect(phone.scheduled, isNotEmpty);
     final memories = MemoryRepository(store: store)
       ..add(
         FamilyMemory.fromJson({
@@ -204,6 +217,7 @@ void main() {
         recall: recall,
         dailyPhotos: daily,
         settings: settings,
+        reminders: reminders,
       ),
     );
     await tester.pumpAndSettle();
@@ -233,6 +247,10 @@ void main() {
     expect(find.text('Everything has been deleted.'), findsOneWidget);
     expect(store.keys, isEmpty);
     expect(profile.name, isNull);
+    // No reminder is left on the phone.
+    expect(phone.scheduled, isEmpty);
+    expect(phone.cancelCalls, greaterThan(0));
+    expect(reminders.isOn, isFalse);
     for (final list in [
       memories.items,
       stories.items,

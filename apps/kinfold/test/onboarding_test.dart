@@ -9,6 +9,7 @@ import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/games/games_screen.dart';
 import 'package:kinfold/features/home/home_screen.dart';
+import 'package:kinfold/features/settings/your_plan_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_test.dart' show tapVisible;
@@ -278,10 +279,10 @@ void main() {
     await tapVisible(tester, PractiseGoal.memory.label);
     await scrollTo('Sunday');
     await tapVisible(tester, 'Sunday');
-    await scrollTo('Kinfold does not send reminders yet.');
+    await scrollTo(ReminderSetting.notHere);
     expect(profile.preferences.goals, {PractiseGoal.memory});
     expect(profile.preferences.days, {1, 3, 5, 7});
-    expect(find.text('Kinfold does not send reminders yet.'), findsOneWidget);
+    expect(find.text(ReminderSetting.notHere), findsOneWidget);
   });
 
   test('exercises with nothing to show move to the end', () {
