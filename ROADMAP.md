@@ -148,6 +148,7 @@ Story Recall stay as quizzes for now.
 - [x] Store listing that follows the claims rules (draft in
       [docs/release/store-listing.md](docs/release/store-listing.md), checked automatically)
 - [ ] UK GDPR checklist, privacy policy, app store data declarations
+      (drafts in docs/release/, waiting for review by a person with legal knowledge)
       (checklist drafted in [docs/release/privacy-checklist.md](docs/release/privacy-checklist.md);
       needs legal review)
       (for professional review)

@@ -16,6 +16,8 @@
 | Weekly habits plan | On the phone | My week |
 | Recall card schedule | On the phone | Spaced reviews |
 | Settings: text size, reduce motion | On the phone | Accessibility |
+| "Learn a new word" choice and rested words | On the phone | Word cards |
+| Photography course weeks ticked | On the phone | Shows progress through the course |
 
 **Nothing is sent anywhere.** The app makes no network requests: no
 accounts, no analytics, no crash reporting, no advertising. Check this again
