@@ -430,6 +430,41 @@ void main() {
       });
     }
 
+    testWidgets('the bar at the top fits its words at 200% text', (
+      tester,
+    ) async {
+      await pumpApp(tester, textScale: 2);
+      await tester.pumpAndSettle();
+      void expectInsideBars() {
+        for (final bar in find.byType(AppBar).evaluate()) {
+          final box = tester.getRect(find.byWidget(bar.widget));
+          final texts = find.descendant(
+            of: find.byWidget(bar.widget),
+            matching: find.byType(RichText),
+          );
+          for (final t in texts.evaluate()) {
+            final r = tester.getRect(find.byWidget(t.widget));
+            expect(r.top, greaterThanOrEqualTo(box.top - 0.5));
+            expect(r.bottom, lessThanOrEqualTo(box.bottom + 0.5));
+            // A squeezed box looks inside the bar while its words are cut.
+            final paragraph = t.renderObject! as RenderParagraph;
+            expect(
+              paragraph.size.height,
+              greaterThanOrEqualTo(
+                paragraph.getMaxIntrinsicHeight(paragraph.size.width) - 0.5,
+              ),
+              reason: (t.widget as RichText).text.toPlainText(),
+            );
+          }
+        }
+      }
+
+      expectInsideBars();
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      expectInsideBars();
+    });
+
     testWidgets('Photo of the day meets the same rules', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester);

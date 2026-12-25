@@ -37,12 +37,27 @@ class ApplySettings extends StatelessWidget {
     // The phone's scale, as a single factor (Android may scale non-linearly;
     // 18 pt is a fair reference for body text).
     final platform = media.textScaler.scale(18) / 18;
+    final scale = settings.effectiveTextScale(platform);
+    final theme = Theme.of(context);
     return MediaQuery(
       data: media.copyWith(
-        textScaler: TextScaler.linear(settings.effectiveTextScale(platform)),
+        textScaler: TextScaler.linear(scale),
         disableAnimations: media.disableAnimations || settings.reduceMotion,
       ),
-      child: child,
+      // The bar at the top of each page grows with the text, so its title
+      // and buttons are not cut off at large sizes.
+      child: Theme(
+        data: theme.copyWith(
+          appBarTheme: theme.appBarTheme.copyWith(
+            toolbarHeight: toolbarHeightFor(scale),
+          ),
+        ),
+        child: child,
+      ),
     );
   }
 }
+
+/// The height of the bar at the top of each page for a text [scale]:
+/// the usual 56 at 100%, and 88 at 200%.
+double toolbarHeightFor(double scale) => 56 + (scale - 1).clamp(0, 1) * 32;
