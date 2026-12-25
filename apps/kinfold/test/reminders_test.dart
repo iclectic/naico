@@ -321,6 +321,20 @@ void main() {
       expect(reminders.suggestionAnsweredAt, isNull);
     });
 
+    test('once cleared, reminders stay off even if the app stops before '
+        'the rest of Delete everything has finished', () async {
+      final reminders = make();
+      await reminders.turnOn();
+      await reminders.clear();
+      await Future<void>.delayed(Duration.zero);
+      // Kinfold is closed here, before the saved data is cleared.
+      phone = FakeReminderScheduler();
+      final next = make();
+      expect(next.isOn, isFalse);
+      await next.start();
+      expect(phone.scheduled, isEmpty);
+    });
+
     test('a phone error is logged, not thrown', () async {
       final reminders = Reminders(
         profile: profile,
