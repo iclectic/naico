@@ -1,11 +1,41 @@
 import 'package:cognikit/cognikit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/features/trends/trends_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app_test.dart' show pumpApp;
 
 void main() {
+  group('comparableSessions', () {
+    TaskSession session(int day, {bool spoken = false}) => TaskSession(
+      taskId: StroopTask.taskId,
+      domain: CognitiveDomain.executiveFunction,
+      startedAt: DateTime(2026, 12, day),
+      trials: [
+        Trial(
+          correct: true,
+          reactionTime: const Duration(milliseconds: 800),
+          condition: 'congruent',
+          data: spoken ? {screenReaderTrialKey: true} : null,
+        ),
+      ],
+    );
+
+    test('without a screen reader, all sessions are compared', () {
+      final all = [session(1), session(2), session(3)];
+      expect(comparableSessions(all), all);
+    });
+
+    test('only sessions run the same way as the latest are compared', () {
+      final a = session(1), b = session(2, spoken: true), c = session(3);
+      expect(comparableSessions([a, b, c]), [a, c]);
+      final d = session(4, spoken: true);
+      expect(comparableSessions([a, b, c, d]), [b, d]);
+      expect(comparableSessions(const []), isEmpty);
+    });
+  });
+
   testWidgets('a new user sees one Not tried yet card, not empty charts', (
     tester,
   ) async {

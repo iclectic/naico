@@ -1,3 +1,4 @@
+import 'package:cognikit/cognikit.dart' show TaskSession, screenReaderTrialKey;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
@@ -11,6 +12,23 @@ import '../../widgets/heading.dart';
 ///
 /// Deliberately says nothing about health. Results going down get the same
 /// calm explanation every time and never a medical suggestion.
+/// Whether [session] was run with a screen reader, which gives more time
+/// and includes speech in reaction times.
+bool spokenSession(TaskSession session) =>
+    session.trials.any((t) => t.data?[screenReaderTrialKey] == true);
+
+/// The sessions to put on one trend: those run the same way as the latest,
+/// with or without a screen reader, so that switching one on or off does
+/// not look like a sudden change.
+List<TaskSession> comparableSessions(List<TaskSession> sessions) {
+  if (sessions.isEmpty) return sessions;
+  final spoken = spokenSession(sessions.last);
+  return [
+    for (final s in sessions)
+      if (spokenSession(s) == spoken) s,
+  ];
+}
+
 class TrendsScreen extends StatelessWidget {
   const TrendsScreen({super.key});
 
@@ -45,7 +63,9 @@ class TrendsScreen extends StatelessWidget {
             _TrendCard(
               game: game,
               scores: [
-                for (final s in progress.sessionsFor(game.taskId))
+                for (final s in comparableSessions(
+                  progress.sessionsFor(game.taskId),
+                ))
                   ?game.metric.scoreOf(s),
               ],
             ),
