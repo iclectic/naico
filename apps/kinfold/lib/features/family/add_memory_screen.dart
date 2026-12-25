@@ -129,9 +129,27 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
 
   void _save() {
     if (!_formKey.currentState!.validate()) return;
-    _saved = true;
     final scope = AppScope.of(context);
-    final editing = widget.editing;
+    // Read the saved memory now, not when this page opened: it may have
+    // been rested, or removed, in the meantime.
+    final editing = widget.editing == null
+        ? null
+        : scope.memories.memories
+              .where((m) => m.id == widget.editing!.id)
+              .firstOrNull;
+    if (widget.editing != null && editing == null) {
+      // Removed meanwhile. Not saved, so a newly picked photo is cleaned up
+      // when this page closes.
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('This memory was removed, so nothing was changed.'),
+        ),
+      );
+      return;
+    }
+    _saved = true;
     final memory = FamilyMemory(
       id: editing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
       personName: _person.text.trim(),

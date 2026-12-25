@@ -278,6 +278,41 @@ void main() {
       expect(photos.deleted, ['photo_0.jpg']);
     });
 
+    testWidgets('changes made meanwhile are kept; removed is not re-added', (
+      tester,
+    ) async {
+      final photos = _FakePhotos();
+      final memories = MemoryRepository(initial: [_memory]);
+      final stories = StoryRepository();
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: photos)),
+        memories: memories,
+        stories: stories,
+        recall: _recallFor(memories, stories),
+      );
+      // Rested while the edit page is open: the edit keeps it resting.
+      await _tap(tester, find.byTooltip('Edit this memory'));
+      memories.setResting('m1', resting: true);
+      await _enter(tester, 'Where was it?', 'Kano');
+      await _tap(tester, find.text('Save changes'));
+      expect(memories.memories.single.resting, isTrue);
+      expect(memories.memories.single.place, 'Kano');
+
+      // Removed while the edit page is open: nothing is saved, and the
+      // newly picked photo is cleaned up.
+      await _tap(tester, find.byTooltip('Edit this memory'));
+      await _tap(tester, find.text('Choose photo'));
+      memories.remove('m1');
+      await _tap(tester, find.text('Save changes'));
+      expect(memories.memories, isEmpty);
+      expect(
+        find.text('This memory was removed, so nothing was changed.'),
+        findsOneWidget,
+      );
+      expect(photos.deleted, contains('photo_0.jpg'));
+    });
+
     testWidgets('a resting photo stays resting after an edit', (tester) async {
       final memories = MemoryRepository(initial: [_memory.withResting(true)]);
       final stories = StoryRepository();

@@ -64,7 +64,22 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     final scope = AppScope.of(context);
-    final editing = widget.editing;
+    // The saved story now, in case it was skipped or deleted meanwhile.
+    final editing = widget.editing == null
+        ? null
+        : scope.stories.stories
+              .where((s) => s.id == widget.editing!.id)
+              .firstOrNull;
+    if (widget.editing != null && editing == null) {
+      final messenger = ScaffoldMessenger.of(context);
+      Navigator.of(context).pop();
+      messenger.showSnackBar(
+        const SnackBar(
+          content: Text('This story was deleted, so nothing was changed.'),
+        ),
+      );
+      return;
+    }
     final now = DateTime.now();
     final story = Story(
       id: editing?.id ?? now.microsecondsSinceEpoch.toString(),
