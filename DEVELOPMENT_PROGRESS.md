@@ -17,6 +17,39 @@ first when resuming work. Older history is in
   - Nothing goes to production.
   - Accessibility: 18 pt text, 7:1 contrast, 48 dp targets, 200% text.
 
+## Requirements and gap analysis (round 3, 25 December 2026)
+
+The original brief: a brain-health app for adults aged 40 and over, in
+three parts (Train, Remember, Live). It must be offline, follow strict
+claims rules and meet accessibility targets, with tabs Today / Exercises /
+My week / Progress. Phases 0–6 are in [ROADMAP.md](ROADMAP.md).
+
+| Requirement (brief / roadmap) | Status | Evidence or next step |
+|---|---|---|
+| Claims rules, `claims.md`, banned-word check | Done | `claims_test.dart` (app text, store listing, privacy drafts) |
+| Weekly goal, no streaks, calm results | Done | `session_test`, `home` tests |
+| Tabs Today / Exercises / My week / Progress | Done | `app_test` |
+| 18 pt text, 7:1 contrast, 48 dp targets, 200% text | Done (automated) | `accessibility_test` (guidelines in light and dark, 320 × 568 at 200%) |
+| Reduced motion | Done | Page transitions, dialogs, snack bars, Quick Look |
+| Onboarding under three minutes | Done | `onboarding_test`; timing with real people still to do |
+| Glasses and hearing questions | Being changed | Hearing question to be removed (decision adopted) — agent: decisions |
+| Speed exercise (Quick Look): stages, adaptive, frame timing | Done | cognikit `speed_test`; real-phone timing still to do |
+| Recall cards: attempt first, spaced review, five new a day | Done | `recall_cards_test`, `review_schedule_test` |
+| Card types: people, moments, words | Done | Licensed picture sets (faces, plants, birds, landmarks) **blocked**: licensing |
+| Photo of the day, Stop asking | Done | Order change (decision adopted) — agent: decisions |
+| Sessions (short, standard), pause and resume | Done | `session_test`, `forms_test` |
+| Rotating challenge | Done | cognikit challenge tests |
+| My week: 3–5 actions | Done | `my_week_test` |
+| **At most one reminder a day; quieter schedule after three ignored** | **In progress** | Agent: reminders (local notifications, off by default) |
+| Photography course | Done | `course` tests |
+| **Booster schedule** | **Blocked** | Owner must set the numbers ([decision](docs/decisions/boosters.md)): inventing them would risk an unsupported claim |
+| **Export and delete** | Delete done; **export being completed** | Agent: export (share a zip with the photos; clipboard kept) |
+| Encrypted storage | **Needs owner** | With phone backups on, a restored phone gets the data but not the keystore key, so everything would be lost. Material risk, so asked |
+| Store listing, privacy policy, data declarations | Drafted | Review by a qualified person **blocked** |
+| Testing with five people aged 55+, TalkBack and VoiceOver | **Blocked** | Needs real people |
+| Android and iOS builds | **In progress** | CI now builds a release APK and an unsigned iOS app (first run on `328b1a2`) |
+| App name and icon | **Blocked** | Owner's choice |
+
 ## Audit (25 December 2026)
 
 **What is complete.** The brief's Train, Remember and Live parts work end

@@ -54,6 +54,16 @@ android {
         }
     }
 
+    lint {
+        // Android Lint crashes analysing image_picker_android's own Java
+        // code ("Unexpected failure during lint analysis of
+        // ExifDataCopier.java ... a bug in lint"), which stops release
+        // builds. Kinfold's code is Dart, checked by `flutter analyze`, so
+        // the release-time lint gate is turned off. Revisit when the
+        // plugin or the Android Gradle plugin is updated.
+        checkReleaseBuilds = false
+    }
+
     buildTypes {
         release {
             signingConfig =

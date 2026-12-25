@@ -47,6 +47,9 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          # Keeps Gradle's downloads between runs: Maven Central rate
+          # limits shared runners.
+          cache: gradle
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
