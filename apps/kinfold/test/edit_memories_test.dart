@@ -417,6 +417,22 @@ void main() {
       expect(find.text('Who: Grace and Ama'), findsOneWidget);
     });
 
+    testWidgets('a story deleted while editing is saved again, not lost', (
+      tester,
+    ) async {
+      final (stories, _) = await open(tester);
+      await _tap(tester, find.widgetWithText(TextButton, 'Edit'));
+      stories.remove('s1');
+      await _enter(tester, 'Who was there?', 'Grace and Ama');
+      await _tap(tester, find.text('Save changes'));
+      expect(stories.stories.single.who, 'Grace and Ama');
+      expect(stories.stories.single.toldAt, _story.toldAt);
+      expect(
+        find.text('This story had been deleted, so it was saved again.'),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('deleting removes the story and its card', (tester) async {
       final (stories, recall) = await open(tester);
       await _tap(tester, find.widgetWithText(TextButton, 'Delete'));

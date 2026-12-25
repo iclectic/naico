@@ -112,7 +112,9 @@ class SettingsScreen extends StatelessWidget {
               contentPadding: EdgeInsets.zero,
               minTileHeight: 56,
               title: const Text('Your name, goals, days and new words'),
-              subtitle: const Text('The choices you made when you began.'),
+              subtitle: const Text(
+                'Change what you chose when you began, and more.',
+              ),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const YourPlanScreen()),

@@ -36,7 +36,7 @@ class AboutKinfoldScreen extends StatelessWidget {
               '"Worried about your memory?" on the Today page.',
             ),
             para(
-              'Everything you add stays in Kinfold on this phone. Kinfold '
+              'Everything you add stays in Kinfold on this device. Kinfold '
               'has no account and sends nothing to the internet.',
             ),
             const SizedBox(height: 8),

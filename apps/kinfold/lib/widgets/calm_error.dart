@@ -8,7 +8,12 @@ class CalmError extends StatelessWidget {
 
   static const message =
       'Something went wrong on this page. Please go back and try again. '
-      'Your saved photos, stories and results are not affected.';
+      'This does not delete anything you have saved.';
+
+  /// For a page with nothing to go back to.
+  static const firstPageMessage =
+      'Something went wrong on this page. Please close Kinfold and open it '
+      'again. This does not delete anything you have saved.';
 
   /// Uses [CalmError] for build failures, except in debug builds.
   static void install() {
@@ -19,7 +24,7 @@ class CalmError extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     // May be shown where there is no theme or text direction yet.
-    return const Directionality(
+    return Directionality(
       textDirection: TextDirection.ltr,
       child: ColoredBox(
         color: Color(0xFFF5F7F6),
@@ -27,7 +32,9 @@ class CalmError extends StatelessWidget {
           child: Padding(
             padding: EdgeInsets.all(24),
             child: Text(
-              message,
+              (Navigator.maybeOf(context)?.canPop() ?? false)
+                  ? message
+                  : firstPageMessage,
               textAlign: TextAlign.center,
               style: TextStyle(
                 fontSize: 20,

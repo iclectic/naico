@@ -35,6 +35,22 @@ void main() {
     });
   }
 
+  testWidgets('a phone on its side keeps the full width', (tester) async {
+    tester.view.physicalSize = const Size(2532, 1170);
+    tester.view.devicePixelRatio = 3;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      KinfoldApp(
+        profile: Profile(name: 'Ngozi'),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+        progress: ProgressStore(),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.getSize(find.byType(Scaffold).first).width, 844);
+  });
+
   testWidgets('a phone keeps the full width', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;

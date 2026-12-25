@@ -164,7 +164,7 @@ class _HomeShellState extends State<HomeShell> {
   }
 }
 
-/// On a wide screen (a tablet, a browser), keeps the app in a centred
+/// On a tablet or a wide browser window, keeps the app in a centred
 /// column so lines of text stay a comfortable length. Inside it, the screen
 /// size reported to widgets is the column's.
 class ReadableWidth extends StatelessWidget {
@@ -177,14 +177,24 @@ class ReadableWidth extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final media = MediaQuery.of(context);
-    if (media.size.width <= maxWidth) return child;
+    // Tablets and wide windows only: a phone on its side keeps the full
+    // width.
+    if (media.size.width <= maxWidth || media.size.shortestSide < 600) {
+      return child;
+    }
+    // The column is well clear of any notch or rounded corner at the sides.
+    EdgeInsets noSides(EdgeInsets e) => e.copyWith(left: 0, right: 0);
     return ColoredBox(
       color: Theme.of(context).colorScheme.surfaceContainerHighest,
       child: Center(
         child: SizedBox(
           width: maxWidth,
           child: MediaQuery(
-            data: media.copyWith(size: Size(maxWidth, media.size.height)),
+            data: media.copyWith(
+              size: Size(maxWidth, media.size.height),
+              padding: noSides(media.padding),
+              viewPadding: noSides(media.viewPadding),
+            ),
             child: child,
           ),
         ),

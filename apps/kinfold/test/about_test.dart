@@ -39,8 +39,29 @@ void main() {
 
   testWidgets('the calm error reads well even without a theme', (tester) async {
     await tester.pumpWidget(const CalmError());
-    expect(find.text(CalmError.message), findsOneWidget);
-    final text = tester.widget<Text>(find.text(CalmError.message));
+    // Nothing to go back to here.
+    expect(find.text(CalmError.firstPageMessage), findsOneWidget);
+    final text = tester.widget<Text>(find.text(CalmError.firstPageMessage));
     expect(text.style!.fontSize, greaterThanOrEqualTo(18));
+  });
+
+  testWidgets('on a later page, the calm error says to go back', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Builder(
+          builder: (context) => TextButton(
+            onPressed: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute<void>(builder: (_) => const CalmError())),
+            child: const Text('Open'),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Open'));
+    await tester.pumpAndSettle();
+    expect(find.text(CalmError.message), findsOneWidget);
   });
 }

@@ -48,7 +48,7 @@ const newWords = [
   NewWord(
     'crepuscular',
     'To do with twilight, or out and about at dusk.',
-    'Bats are crepuscular, so look for them as the light fades.',
+    'Rabbits are crepuscular, so look for them as the light fades.',
   ),
   NewWord(
     'halcyon',
@@ -97,7 +97,7 @@ const newWords = [
   ),
   NewWord(
     'lugubrious',
-    'Looking or sounding mournful in a slightly comic way.',
+    'Sad and gloomy, often in an exaggerated way.',
     'The basset hound gave us a lugubrious look.',
   ),
   NewWord(

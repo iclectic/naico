@@ -19,7 +19,7 @@ the phone (or "photo (web)" in the web version).
 | `preferences` | Set-up choices: `goals`, `days`, `timeOfDay`, `readingGlasses`, `hearingAid`, `learnWords`, `restedWords` |
 | `quickLookDifficulty` | How long Quick Look shows the picture now, and its recent answers |
 | `challengeLevels` | The level reached in each of Today's challenges (1 to 5) |
-| `photographyCourseWeeksTried` | Weeks of the photography course marked "I tried this" |
+| `photographyCourseWeeksTried` | Weeks of the photography course ticked "I tried week N", as text such as `"1,3"` |
 | `settings` | `textSize` and `reduceMotion` |
 
 ## Card ids

@@ -88,14 +88,25 @@ class RecallCardRef {
 /// each can be rested from its card.
 class RecallStore extends PersistedList<CardState> {
   RecallStore({
-    super.store,
-    super.initial,
-    this.schedule = const ReviewSchedule(),
-  }) : super(
-         storageKey: 'recall.v1',
-         fromJson: CardState.fromJson,
-         toJson: (c) => c.toJson(),
-       );
+    KeyValueStore? store,
+    Iterable<CardState> initial = const [],
+    ReviewSchedule schedule = const ReviewSchedule(),
+  }) : this._(store ?? InMemoryStore(), initial, schedule);
+
+  RecallStore._(this._kv, Iterable<CardState> initial, this.schedule)
+    : super(
+        store: _kv,
+        initial: initial,
+        storageKey: 'recall.v1',
+        fromJson: CardState.fromJson,
+        toJson: (c) => c.toJson(),
+      );
+
+  final KeyValueStore _kv;
+
+  /// The day the last new word was added, so resting it the same day does
+  /// not make room for another.
+  static const wordAddedKey = 'recall.wordAddedOn';
 
   /// Intervals and the daily limit for new cards.
   final ReviewSchedule schedule;
@@ -185,9 +196,20 @@ class RecallStore extends PersistedList<CardState> {
 
     if (items.any((c) => !keep(c))) removeWhere((c) => !keep(c));
     final have = {for (final c in items) c.cardId};
-    final nextWord = learnWords == true
+    final addedOn = DateTime.tryParse(_kv.read(wordAddedKey) ?? '');
+    final nextWord =
+        learnWords == true &&
+            (addedOn == null ||
+                ReviewSchedule.dayOf(addedOn) != ReviewSchedule.dayOf(at))
         ? nextWordCardId(items, restedWords: restedWords, now: at)
         : null;
+    if (nextWord != null) {
+      safeWrite(
+        _kv,
+        wordAddedKey,
+        ReviewSchedule.dayOf(at).toIso8601String().substring(0, 10),
+      );
+    }
     final missing = [
       for (final id in wanted)
         if (!have.contains(id)) CardState.fresh(id),

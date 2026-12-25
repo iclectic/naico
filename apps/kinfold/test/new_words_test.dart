@@ -238,6 +238,45 @@ void main() {
       expect(_wordIds(recall), [_id(1)]);
     });
 
+    test('resting today\'s word does not bring another the same day', () {
+      final store = InMemoryStore();
+      var recall = RecallStore(store: store);
+      recall.sync(const [], const [], learnWords: true, now: _today);
+      recall.rate(_id(0), RecallRating.gotIt, _today);
+      // Rested from its card: the card goes and the word is remembered.
+      recall.removeSource(RecallCardSource.word, newWords[0].word);
+      final rested = {newWords[0].word};
+      for (var i = 0; i < 3; i++) {
+        recall.sync(
+          const [],
+          const [],
+          learnWords: true,
+          restedWords: rested,
+          now: _today,
+        );
+      }
+      expect(_wordIds(recall), isEmpty);
+      // Also after the app restarts.
+      recall = RecallStore(store: store);
+      recall.sync(
+        const [],
+        const [],
+        learnWords: true,
+        restedWords: rested,
+        now: _today,
+      );
+      expect(_wordIds(recall), isEmpty);
+      // The next day brings the next word.
+      recall.sync(
+        const [],
+        const [],
+        learnWords: true,
+        restedWords: rested,
+        now: _tomorrow,
+      );
+      expect(_wordIds(recall), [_id(1)]);
+    });
+
     test('cards for words no longer in the list are removed', () {
       final recall = RecallStore(
         initial: [const CardState(cardId: 'word:notaword:meaning', step: 1)],

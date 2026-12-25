@@ -70,20 +70,13 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
         : scope.stories.stories
               .where((s) => s.id == widget.editing!.id)
               .firstOrNull;
-    if (widget.editing != null && editing == null) {
-      final messenger = ScaffoldMessenger.of(context);
-      Navigator.of(context).pop();
-      messenger.showSnackBar(
-        const SnackBar(
-          content: Text('This story was deleted, so nothing was changed.'),
-        ),
-      );
-      return;
-    }
+    // Deleted meanwhile: what was typed is saved as a story again rather
+    // than lost.
+    final restored = widget.editing != null && editing == null;
     final now = DateTime.now();
     final story = Story(
       id: editing?.id ?? now.microsecondsSinceEpoch.toString(),
-      toldAt: editing?.toldAt ?? now,
+      toldAt: editing?.toldAt ?? widget.editing?.toldAt ?? now,
       title: _title.text.trim(),
       text: _text.text.trim(),
       who: _who.text.trim(),
@@ -106,7 +99,9 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          editing == null
+          restored
+              ? 'This story had been deleted, so it was saved again.'
+              : editing == null
               ? 'Saved. Tomorrow, see how much you remember!'
               : 'Your changes are saved.',
         ),
