@@ -78,8 +78,9 @@ class KinfoldApp extends StatelessWidget {
             themeAnimationDuration: settings.reduceMotion
                 ? Duration.zero
                 : kThemeAnimationDuration,
-            builder: (context, child) =>
-                ApplySettings(settings: settings, child: child!),
+            builder: (context, child) => ReadableWidth(
+              child: ApplySettings(settings: settings, child: child!),
+            ),
             // Ask for the player's name once, then go straight to the app.
             home: ListenableBuilder(
               listenable: profile,
@@ -158,6 +159,35 @@ class _HomeShellState extends State<HomeShell> {
           for (final t in _tabs)
             NavigationDestination(icon: Icon(t.icon), label: t.label),
         ],
+      ),
+    );
+  }
+}
+
+/// On a wide screen (a tablet, a browser), keeps the app in a centred
+/// column so lines of text stay a comfortable length. Inside it, the screen
+/// size reported to widgets is the column's.
+class ReadableWidth extends StatelessWidget {
+  const ReadableWidth({super.key, required this.child});
+
+  static const maxWidth = 720.0;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    if (media.size.width <= maxWidth) return child;
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: SizedBox(
+          width: maxWidth,
+          child: MediaQuery(
+            data: media.copyWith(size: Size(maxWidth, media.size.height)),
+            child: child,
+          ),
+        ),
       ),
     );
   }
