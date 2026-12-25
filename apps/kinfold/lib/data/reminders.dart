@@ -461,6 +461,9 @@ class Reminders extends ChangeNotifier {
     _suggestionAnsweredAt = null;
     _blockedSince = null;
     _scheduledFor = null;
+    // Saved as off at once, so if Kinfold stops before Delete everything
+    // has cleared the saved data, the next start does not put them back.
+    _save();
     notifyListeners();
     return _then(scheduler.cancelAll);
   }

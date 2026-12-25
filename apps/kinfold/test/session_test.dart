@@ -88,6 +88,19 @@ void main() {
       },
     );
 
+    test('a session left with an exercise to do is never read as done, '
+        'even when an update made the session shorter', () {
+      // Saved by the version whose standard session had Memory Lane fifth:
+      // Colour Words, the sixth, was still to do.
+      final store = InMemoryStore({
+        SessionProgress.storageKey:
+            '{"kind": "standard", "day": "2026-12-24", "nextIndex": 5, '
+            '"next": "stroop"}',
+      });
+      expect(SessionProgress.finishedToday(store, now: now), isNull);
+      expect(SessionProgress.unfinishedToday(store, now: now), isNull);
+    });
+
     test('every exercise in a session is in the catalogue', () {
       for (final kind in SessionKind.values) {
         for (final id in kind.taskIds) {

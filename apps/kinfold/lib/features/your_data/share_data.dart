@@ -38,6 +38,10 @@ enum ShareOutcome {
 
   /// The copy could not be made or shared.
   failed,
+
+  /// Delete everything was started while the copy was being made, so it
+  /// was not shared. Nothing more needs saying.
+  cancelled,
 }
 
 /// What happened, and how many photos could not be included.
@@ -66,11 +70,17 @@ Future<ShareReport> shareMyData(
   );
   Directory? folder;
   var missing = 0;
+  // Delete everything started after this point means the copy, made from
+  // data now deleted, must not be shared.
+  final deletions = ExportFiles._deletions;
+  bool deleted() => ExportFiles._deletions != deletions;
+  const cancelled = (outcome: ShareOutcome.cancelled, photosMissing: 0);
   try {
     // Reading every photo and making the zip can take a moment, so on
     // phones it is done away from the screen. (On the web, compute runs it
     // here: the web's photos are already in memory.)
     final export = await compute(_build, job);
+    if (deleted()) return cancelled;
     missing = export.photosMissing.length;
     final XFile file;
     if (kIsWeb) {
@@ -89,6 +99,7 @@ Future<ShareReport> shareMyData(
       await File(path).writeAsBytes(export.bytes, flush: true);
       file = XFile(path, name: export.fileName, mimeType: 'application/zip');
     }
+    if (deleted()) return cancelled;
     final result = await share(
       ShareParams(
         files: [file],
@@ -206,10 +217,16 @@ abstract final class ExportFiles {
     }
   }
 
-  /// Deletes every copy of the zip, of any age. For Delete everything.
-  /// Like [PhotoStore.deleteAll], does nothing before [PhotoStore.init]
-  /// has found the temporary folder (as in tests).
+  /// How many times [deleteAll] has been started, so a copy being made
+  /// meanwhile is not shared.
+  static var _deletions = 0;
+
+  /// Deletes every copy of the zip, of any age, and stops a copy being
+  /// made now from being shared. For Delete everything. Like
+  /// [PhotoStore.deleteAll], deletes nothing before [PhotoStore.init] has
+  /// found the temporary folder (as in tests).
   static Future<void> deleteAll() async {
+    _deletions++;
     if (kIsWeb) return;
     final temp = PhotoStore.temporaryPath;
     if (temp != null) await deleteLeftovers(temp);
