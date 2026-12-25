@@ -40,8 +40,10 @@ storage permission on current Android versions. Check this on a real device.
 - **Erasure:** Your data → Delete everything removes every record, the
   stored photo files and the app's copies of picked photos. *Check on
   device:* some Android photo picker cache files may use other names.
-- **Rectification:** names, places, years and stories can be edited in the
-  app; set-up choices in Settings → Your plan.
+- **Rectification:** set-up choices can be changed in Settings → Your
+  plan. Editing a family photo's details or a story is being added on
+  branch `claude/edit-memories`; until it lands, the only way to correct
+  them is to delete and add again.
 
 ## Backups
 
