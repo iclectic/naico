@@ -35,6 +35,30 @@ void main() {
     });
   });
 
+  group('when the time zone cannot be found', () {
+    test('reminders follow the phone clock\'s offset, not UTC', () async {
+      final scheduler = LocalNotificationScheduler(
+        localZone: () async => throw Exception('no zone'),
+        initialisePlugin: () async {},
+        deviceOffset: () => const Duration(hours: 5, minutes: 30),
+      );
+      await scheduler.timeZoneChanged();
+      expect(tz.local.name, 'Fixed+05:30');
+      final next = LocalNotificationScheduler.nextOccurrence((
+        weekday: 1,
+        hour: 10,
+        minute: 0,
+      ), tz.TZDateTime(tz.local, 2026, 12, 10, 12));
+      expect(next.hour, 10);
+      expect(next.timeZoneOffset, const Duration(hours: 5, minutes: 30));
+    });
+
+    test('a zero offset is plain UTC', () {
+      expect(fixedOffsetZone(Duration.zero).name, tz.UTC.name);
+      expect(fixedOffsetZone(const Duration(hours: -3)).name, 'Fixed-03:00');
+    });
+  });
+
   group('getting the plugin ready', () {
     test(
       'a failure is tried again on the next call, not kept for good',

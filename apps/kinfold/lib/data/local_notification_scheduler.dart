@@ -14,18 +14,21 @@ import 'reminders.dart';
 /// Android and iOS only. Android reminders are inexact (no exact-alarm
 /// permission), so one may come a little after the chosen time.
 class LocalNotificationScheduler implements ReminderScheduler {
-  /// [localZone] and [initialisePlugin] stand in for the phone in tests:
-  /// the time zone's name (such as "Europe/London"), and getting the
-  /// plugin ready.
+  /// [localZone], [initialisePlugin] and [deviceOffset] stand in for the
+  /// phone in tests: the time zone's name (such as "Europe/London"),
+  /// getting the plugin ready, and the clock's current offset from UTC.
   LocalNotificationScheduler({
     @visibleForTesting Future<String> Function()? localZone,
     @visibleForTesting Future<void> Function()? initialisePlugin,
+    @visibleForTesting Duration Function()? deviceOffset,
   }) : _localZone = localZone ?? _phoneZone,
-       _initialisePlugin = initialisePlugin ?? _initialiseThePlugin;
+       _initialisePlugin = initialisePlugin ?? _initialiseThePlugin,
+       _deviceOffset = deviceOffset ?? (() => DateTime.now().timeZoneOffset);
 
   final _plugin = FlutterLocalNotificationsPlugin();
   final Future<String> Function() _localZone;
   final Future<void> Function() _initialisePlugin;
+  final Duration Function() _deviceOffset;
 
   /// Set once getting ready has worked. Cleared if it fails, so the next
   /// call tries again rather than failing for as long as Kinfold runs.
@@ -92,9 +95,11 @@ class LocalNotificationScheduler implements ReminderScheduler {
     try {
       zone = tz.getLocation(await _localZone());
     } on Object catch (error) {
-      // Times then follow UTC; better than no reminder at all.
+      // Use the phone clock's present offset from UTC instead, so the
+      // reminder still comes at the chosen time on the phone's clock (until
+      // the clocks next change for summer or winter).
       logProblem('Could not find the time zone', error);
-      zone = tz.UTC;
+      zone = fixedOffsetZone(_deviceOffset());
     }
     tz.setLocalLocation(zone);
     return zone.name != before;
@@ -221,4 +226,18 @@ class LocalNotificationScheduler implements ReminderScheduler {
     }
     return at;
   }
+}
+
+/// A time zone that is always [offset] from UTC, with no summer time.
+@visibleForTesting
+tz.Location fixedOffsetZone(Duration offset) {
+  if (offset == Duration.zero) return tz.UTC;
+  final sign = offset.isNegative ? '-' : '+';
+  final minutes = offset.inMinutes.abs();
+  final name =
+      'Fixed$sign${(minutes ~/ 60).toString().padLeft(2, '0')}:'
+      '${(minutes % 60).toString().padLeft(2, '0')}';
+  return tz.Location(name, [tz.minTime], [0], [
+    tz.TimeZone(offset, isDst: false, abbreviation: name),
+  ]);
 }

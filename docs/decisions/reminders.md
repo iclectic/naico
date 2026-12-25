@@ -69,9 +69,15 @@ wording. Built as follows:
   read when Kinfold starts, whenever reminders are scheduled, and when
   Kinfold comes back to the front; if it changed (such as after
   travelling), every reminder is scheduled again in the new zone. If the
-  zone cannot be found, reminders use UTC (logged).
-- **Web.** Not offered: a short explanation replaces the switch, and the
-  web build leaves out the plugin.
+  zone cannot be found, reminders use the phone clock's present offset
+  from UTC (logged), so they still come at the chosen time until the
+  clocks next change.
+- **Web.** Not offered: a short explanation replaces the switch. The web
+  build leaves out the plugin's code and time-zone data. One file,
+  `flutter_local_notifications_web`'s `notifications_service_worker.js`,
+  is still copied into the build as a package asset; nothing loads or
+  registers it, and the Content Security Policy would not let another
+  site use it.
 - **Delete everything** and turning the reminder off cancel every
   scheduled reminder.
 - **Dependencies:** `flutter_local_notifications` (23.2.0), `timezone`
