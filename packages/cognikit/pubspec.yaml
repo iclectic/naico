@@ -1,7 +1,7 @@
 name: cognikit
 description: >-
-  Short, standard cognitive tasks (reaction time, Stroop, n-back, speed) as Flutter
-  widgets, plus scoring and personal-baseline trend analysis.
+  Short practice tasks (reaction time, Stroop, n-back, speed and rotating
+  challenges) as Flutter widgets, with spaced recall, scoring and trends.
 version: 0.1.0
 repository: https://github.com/iclectic/naico/tree/main/packages/cognikit
 resolution: workspace
