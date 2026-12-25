@@ -136,6 +136,38 @@ final Widget challenge = switch (kind) {
 };
 ```
 
+## Spaced recall
+
+`ReviewSchedule` decides when a recall card comes back. It holds no
+widgets: the app shows the card, asks the person to try first, then
+records how it went.
+
+- **Intervals:** after the first try a card comes back in 1 day, then 3,
+  7, 14, 30 and then every 60 days (`intervalDays`).
+- **Ratings:** **Got it** moves a card one step on; **Partly** repeats the
+  same interval; **Not this time** starts again at 1 day. Nothing is
+  timed.
+- **Daily limits:** at most 5 new cards (`newCardsPerDay`) and 20 due
+  reviews (`reviewsPerDay`) a day, counting what was already done that
+  day, so a long break never ends in a pile of cards.
+- **Days, not hours:** due dates are local calendar days, so a card due
+  "tomorrow" is due from midnight.
+
+```dart
+const schedule = ReviewSchedule();
+final now = DateTime.now();
+final cards = [CardState.fresh('photo:1:who'), CardState.fresh('story:7:what')];
+
+// Due reviews first, then new cards, within the daily limits.
+final today = schedule.pickToday(cards, now);
+
+// After the person rates a card:
+final updated = schedule.rate(today.first, RecallRating.gotIt, now);
+```
+
+Save `CardState` with `toJson` / `fromJson`. Ids are the app's own; the
+schedule never looks inside them.
+
 ## Design choices
 
 - **Older-adult friendly**: big targets, high contrast, whole-screen tap areas,

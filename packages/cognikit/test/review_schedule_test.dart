@@ -317,4 +317,22 @@ void main() {
       ['c3', 'c4', 'c5'],
     );
   });
+
+  test('the README example works as written', () {
+    const schedule = ReviewSchedule();
+    final now = DateTime.now();
+    final cards = [
+      CardState.fresh('photo:1:who'),
+      CardState.fresh('story:7:what'),
+    ];
+    final today = schedule.pickToday(cards, now);
+    expect(today, hasLength(2));
+    final updated = schedule.rate(today.first, RecallRating.gotIt, now);
+    expect(updated.step, 0);
+    expect(
+      updated.dueDate,
+      ReviewSchedule.addDays(ReviewSchedule.dayOf(now), 1),
+    );
+    expect(CardState.fromJson(updated.toJson()).dueDate, updated.dueDate);
+  });
 }
