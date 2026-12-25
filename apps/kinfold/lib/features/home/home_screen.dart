@@ -205,8 +205,12 @@ class _SessionCardState extends State<SessionCard> {
               ),
             if (unfinished != null)
               button(
-                'Carry on: ${unfinished.nextIndex} of '
-                '${unfinished.kind.taskIds.length} done',
+                // Says what comes next rather than how many are "done":
+                // an exercise stopped part-way is not.
+                'Carry on with '
+                '${gameById(unfinished.kind.taskIds[unfinished.nextIndex])?.title ?? 'the session'} '
+                '(${unfinished.nextIndex + 1} of '
+                '${unfinished.kind.taskIds.length})',
                 () => _open(unfinished.kind, startAt: unfinished.nextIndex),
                 main: true,
               ),

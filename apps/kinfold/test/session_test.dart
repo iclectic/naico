@@ -268,7 +268,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tapVisible(tester, 'Carry on: 1 of 3 done');
+    await tapVisible(tester, 'Carry on with Recall cards (2 of 3)');
     expect(find.text('2 of 3: Recall cards'), findsOneWidget);
     // No family photos or stories yet, so there is nothing to review.
     expect(find.text('Nothing to review today.'), findsOneWidget);
@@ -278,7 +278,10 @@ void main() {
       findsOneWidget,
     );
     await tapVisible(tester, 'Stop for now');
-    expect(find.text('Carry on: 2 of 3 done'), findsOneWidget);
+    expect(
+      find.text('Carry on with Today\'s challenge (3 of 3)'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('with no family photos, Memory Lane in a session moves on', (
@@ -303,7 +306,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tapVisible(tester, 'Carry on: 4 of 6 done');
+    await tapVisible(tester, 'Carry on with Memory Lane (5 of 6)');
     expect(find.text('5 of 6: Memory Lane'), findsOneWidget);
     await tapVisible(tester, 'Continue');
     expect(
@@ -365,7 +368,7 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tapVisible(tester, 'Carry on: 2 of 3 done');
+    await tapVisible(tester, 'Carry on with Today\'s challenge (3 of 3)');
     expect(find.text('3 of 3: Today\'s challenge'), findsOneWidget);
 
     // Answer whatever today's challenge asks, with the first choice.
