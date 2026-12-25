@@ -53,6 +53,18 @@ void main() {
     expect(ids.where((id) => id.contains('m2')), hasLength(2));
   });
 
+  test('a story has a card from the day after it was told', () {
+    final story = _story('s1');
+    final ids = RecallStore.cardIdsFor(const [], [
+      story,
+    ], now: DateTime(2026, 6, 1, 21));
+    expect(ids, isEmpty);
+    expect(
+      RecallStore.cardIdsFor(const [], [story], now: DateTime(2026, 6, 2, 8)),
+      hasLength(1),
+    );
+  });
+
   group('FamilyMemory.resting', () {
     test('defaults to false and reads older saves without it', () {
       final json = _memory('m1').toJson()..remove('resting');

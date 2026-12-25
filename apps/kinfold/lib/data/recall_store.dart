@@ -137,8 +137,12 @@ class RecallStore extends PersistedList<CardState> {
       for (final m in active)
         if (m.personName.trim().isNotEmpty)
           id(memory, m.id, RecallCardKind.who),
+      // From the day after it was told, as in Story Recall: asking about
+      // a story written minutes ago tests very little.
       for (final s in stories)
-        if (!s.skipped && s.title.trim().isNotEmpty)
+        if (!s.skipped &&
+            s.title.trim().isNotEmpty &&
+            !_sameDay(s.toldAt, now ?? DateTime.now()))
           id(RecallCardSource.story, s.id, RecallCardKind.what),
       for (final p in DailyPhotoStore.readyForRecall(
         dailyPhotos,
@@ -282,3 +286,6 @@ class RecallStore extends PersistedList<CardState> {
     if (items.any(matches)) removeWhere(matches);
   }
 }
+
+bool _sameDay(DateTime a, DateTime b) =>
+    a.year == b.year && a.month == b.month && a.day == b.day;

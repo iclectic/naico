@@ -55,8 +55,16 @@ class _StoryRecallGameState extends State<StoryRecallGame> {
     questions: _questions,
     onComplete: widget.onComplete,
     emptyMessage:
-        'Tell a story on the Today screen. Tomorrow, come back here to see '
-        'how much you remember.',
+        widget.stories.any((s) {
+          final now = DateTime.now();
+          return s.toldAt.year == now.year &&
+              s.toldAt.month == now.month &&
+              s.toldAt.day == now.day;
+        })
+        ? 'You told a story today. Come back tomorrow to see how much you '
+              'remember.'
+        : 'Tell a story on the Today screen. Tomorrow, come back here to '
+              'see how much you remember.',
     revealBuilder: (context, q, correct) => RevealCard(
       headline: correct
           ? 'You remembered!'
