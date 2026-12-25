@@ -1,10 +1,12 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../theme.dart';
+
 /// Asks before something that cannot be undone, such as deleting.
 ///
 /// The safe choice ([keepLabel]) is the big filled button, so a quick tap
-/// keeps things as they are. The other ([actionLabel]) is outlined in the
-/// theme's error colour. Returns true only when [actionLabel] is pressed.
+/// keeps things as they are. The other ([actionLabel]) is red: outlined in
+/// the light theme, filled in the dark one (see [destructiveButtonStyle]). Returns true only when [actionLabel] is pressed.
 Future<bool> confirmDialog(
   BuildContext context, {
   required String title,
@@ -42,16 +44,12 @@ class ConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final error = Theme.of(context).colorScheme.error;
     return AlertDialog(
       title: Text(title),
       content: Text(content),
       actions: [
         OutlinedButton(
-          style: OutlinedButton.styleFrom(
-            foregroundColor: error,
-            side: BorderSide(color: error),
-          ),
+          style: destructiveButtonStyle(Theme.of(context).colorScheme),
           onPressed: () => Navigator.of(context).pop(true),
           child: Text(actionLabel),
         ),

@@ -172,6 +172,45 @@ class _NoTransitionBuilder extends PageTransitionsBuilder {
   ) => child;
 }
 
+/// The colours of a button that deletes or stops something for good.
+///
+/// In the light theme this is the theme's deep red: words and edge on the
+/// page, or white words on a deep red fill when [filled]. In the dark theme
+/// the theme's error colour is a pale pink, which reads as calm rather than
+/// as a warning, so the button is always a deep red fill with white words
+/// (over 9:1) and a light red edge that stands out from the dark page.
+({Color? fill, Color label, Color? edge}) destructiveColours(
+  ColorScheme scheme, {
+  bool filled = false,
+}) {
+  if (scheme.brightness == Brightness.dark) {
+    return (fill: _darkDestructiveFill, label: Colors.white, edge: _darkEdge);
+  }
+  return filled
+      ? (fill: scheme.error, label: scheme.onError, edge: null)
+      : (fill: null, label: scheme.error, edge: scheme.error);
+}
+
+/// Material's deep red for dark themes (its error container tone).
+const _darkDestructiveFill = Color(0xFF93000A);
+
+/// Material's light red for dark themes (its standard error tone).
+const _darkEdge = Color(0xFFFFB4AB);
+
+/// The style for a button that deletes, from [destructiveColours]. Works
+/// for outlined and filled buttons alike.
+ButtonStyle destructiveButtonStyle(ColorScheme scheme, {bool filled = false}) {
+  final c = destructiveColours(scheme, filled: filled);
+  return OutlinedButton.styleFrom(
+    foregroundColor: c.label,
+    iconColor: c.label,
+    backgroundColor: c.fill,
+    side: c.edge == null
+        ? BorderSide.none
+        : BorderSide(color: c.edge!, width: 2),
+  );
+}
+
 /// Buttons look rounded on one line, and keep their words clear of the
 /// corners when a label wraps at large text sizes, which a pill's round
 /// ends would cut into.

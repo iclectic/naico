@@ -9,6 +9,7 @@ import '../challenges/todays_challenge.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/copy_text.dart';
 import '../../widgets/heading.dart';
+import '../../theme.dart';
 import '../../widgets/confirm_dialog.dart';
 
 /// What Kinfold keeps, a copy of it, and a way to delete all of it.
@@ -152,9 +153,7 @@ class YourDataScreen extends StatelessWidget {
             FilledButton.icon(
               style: FilledButton.styleFrom(
                 minimumSize: const Size(48, 52),
-                backgroundColor: theme.colorScheme.error,
-                foregroundColor: theme.colorScheme.onError,
-              ),
+              ).merge(destructiveButtonStyle(theme.colorScheme, filled: true)),
               icon: const Icon(Icons.delete_forever_rounded),
               label: const Text('Delete everything'),
               onPressed: () => _confirmDelete(context, scope),
