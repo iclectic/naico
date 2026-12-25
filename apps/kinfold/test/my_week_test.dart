@@ -1,3 +1,6 @@
+import 'dart:io';
+import 'dart:convert';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app.dart';
 import 'package:kinfold/app_scope.dart';
@@ -280,6 +283,12 @@ void main() {
     expect(json, isNot(contains('base64')));
     expect(json, contains('"challenge_maths": 1'));
     expect(json, contains('"reduceMotion"'));
+    // Every part is explained on the page people are pointed to.
+    final guide = File('../../docs/your-data-format.md').readAsStringSync();
+    final parts = (jsonDecode(json) as Map<String, Object?>).keys;
+    for (final part in parts) {
+      expect(guide, contains('`$part`'), reason: part);
+    }
   });
 
   test(
