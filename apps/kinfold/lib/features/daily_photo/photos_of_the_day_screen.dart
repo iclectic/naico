@@ -164,7 +164,7 @@ class _DailyPhotoTile extends StatelessWidget {
                 child: Row(
                   children: [
                     Icon(
-                      Icons.bedtime_outlined,
+                      Icons.notifications_off_outlined,
                       color: theme.colorScheme.secondary,
                     ),
                     const SizedBox(width: 8),
@@ -192,7 +192,7 @@ class _DailyPhotoTile extends StatelessWidget {
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: _button),
                     onPressed: () => _setResting(context, true),
-                    icon: const Icon(Icons.bedtime_outlined),
+                    icon: const Icon(Icons.notifications_off_outlined),
                     label: const Text('Stop asking about this photo'),
                   ),
                 OutlinedButton.icon(

@@ -129,7 +129,7 @@ class _StoryTile extends StatelessWidget {
               Row(
                 children: [
                   Icon(
-                    Icons.bedtime_outlined,
+                    Icons.notifications_off_outlined,
                     color: theme.colorScheme.secondary,
                   ),
                   const SizedBox(width: 8),

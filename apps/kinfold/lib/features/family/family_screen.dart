@@ -194,7 +194,10 @@ class _RestingRow extends StatelessWidget {
       padding: const EdgeInsets.only(top: 12),
       child: Row(
         children: [
-          Icon(Icons.bedtime_outlined, color: theme.colorScheme.secondary),
+          Icon(
+            Icons.notifications_off_outlined,
+            color: theme.colorScheme.secondary,
+          ),
           const SizedBox(width: 8),
           Expanded(
             child: Text(

@@ -402,21 +402,21 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
         if (memory != null)
           _StopAsking(
             onPressed: () => _rest(memory),
-            icon: Icons.bedtime_outlined,
+            icon: Icons.notifications_off_outlined,
             label: 'Stop asking about this photo',
             undo: _familyUndo,
           ),
         if (card.daily case final daily?)
           _StopAsking(
             onPressed: () => _restDaily(daily),
-            icon: Icons.bedtime_outlined,
+            icon: Icons.notifications_off_outlined,
             label: 'Stop asking about this photo',
             undo: _dailyUndo,
           ),
         if (card.word case final word?)
           _StopAsking(
             onPressed: () => _restWord(word),
-            icon: Icons.bedtime_outlined,
+            icon: Icons.notifications_off_outlined,
             label: 'Stop asking about this word',
             undo: _wordUndo,
           ),

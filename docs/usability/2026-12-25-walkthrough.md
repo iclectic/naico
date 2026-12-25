@@ -58,6 +58,7 @@ week count, and buttons and the top bar at 200% text.
 | Removing a family photo mentioned only Memory Lane | "…will be removed from Kinfold, with its recall cards." |
 | "Read the stories you have told" did not say they can be changed | "Read, change or delete the stories you have told." |
 | Icons and the back arrow stayed small at 200% text | Icons grow with the text, more gently (36 instead of 24 at 200%) |
+| A moon icon on Stop asking read as a sleep setting | A bell-off icon |
 | "Remove photo" for family photos, "Delete" elsewhere | "Delete photo" everywhere |
 | A greyed-out "Choose at least 3" button looked usable | "Save my week" is always tappable and says "Please choose at least 3 things first." |
 
@@ -73,8 +74,7 @@ Not yet changed (need a product decision or more time):
   red (it meets contrast rules, but reads less clearly as a warning).
 - A day counted as practised from recall cards alone, while Today's
   session card still offers a session.
-- Small points: "Tom, My grandson" capitalisation; a bell-off icon rather
-  than a moon for Stop asking; a "Take a photo for this" button in the
+- Small points: "Tom, My grandson" capitalisation; a "Take a photo for this" button in the
   photography course; Undo after removing a family photo.
 
 ## Still open
