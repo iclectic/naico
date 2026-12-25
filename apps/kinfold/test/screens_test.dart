@@ -348,6 +348,10 @@ void main() {
         provider is ResizeImage ? provider.imageProvider : provider,
         isA<MemoryImage>(),
       );
+      // Full width of a 1080-pixel-wide phone: never wider than shown.
+      expect(provider, isA<ResizeImage>());
+      expect((provider as ResizeImage).width, 1080);
+      expect(provider.allowUpscaling, isFalse);
       expect(find.byIcon(Icons.local_florist_rounded), findsNothing);
     });
 
