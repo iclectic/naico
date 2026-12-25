@@ -70,14 +70,38 @@ photo has no picture yet, which is intended.
 | 4 | Undo after deleting a family photo | Frontend | Agent: product | In progress |
 | 5 | Practised day vs Today's session card | Product | Agent: product | In progress |
 | 6 | Security and privacy audit and fixes | Security | Agent: security | In progress |
-| 7 | Performance audit and fixes | Performance | Agent: performance | In progress |
+| 7 | Performance audit and fixes | Performance | Agent: performance | Done (merged) |
 | 8 | Accessibility: dark-mode delete colour, icons in buttons, semantics sweep | Accessibility | Agent: accessibility | In progress |
-| 9 | Architecture review of state and persistence | Architecture | Lead | To do |
+| 9 | Architecture review of state and persistence | Architecture | Lead | Done |
 | 10 | Reassess against the brief after 1–9 | Lead | Lead | To do |
 
 ## Completed
 
 _(newest first)_
+
+- **Reliable timing tests.** The recall quiz test now uses the test's own
+  wall clock. The performance tests use the fastest of several runs.
+- **Performance** (agent; see
+  [docs/release/performance-review.md](docs/release/performance-review.md)):
+  - With Reduce motion on, Quick Look now rebuilds 10 times per
+    presentation instead of 55.
+  - A name being typed in Your plan is saved when the app is put away.
+  - Photos, saving, start-up and the web bundle were measured and found
+    fine.
+- **`tool/check.sh`** says clearly when Flutter is missing.
+- **British English locale** for the app (`en-GB`), and `lang="en-GB"` on
+  the web page.
+- **Android release signing** reads `android/key.properties` (ignored by
+  git) and falls back to the debug key. See
+  [docs/release/android-signing.md](docs/release/android-signing.md).
+- **Architecture review.**
+  - Screens reach the `ChangeNotifier` stores through one `AppScope`
+    (an `InheritedWidget`); stores save JSON through `KeyValueStore`,
+    which tests replace with an in-memory version. This is sound.
+  - Weakness: each screen keeps recall cards in step itself (`sync`,
+    `removeMemory`, `removeSource`). This is mitigated because the recall
+    cards screen reconciles every source when it opens.
+  - Accepted for now; worth centralising if more card sources are added.
 
 ## Verification results
 
