@@ -40,7 +40,8 @@ storage permission on current Android versions. Check this on a real device.
 ## The person's rights
 
 - **Access and portability:** Your data → Copy my data (JSON copied to the
-  clipboard). *Decision needed:* the clipboard may be read by other apps;
+  clipboard), including any saved data Kinfold could not read, kept as it
+  was. *Decision needed:* the clipboard may be read by other apps;
   consider a file share instead.
 - **Erasure:** Your data → Delete everything removes every record, the
   stored photo files and every image the photo picker left in the app's
@@ -81,6 +82,12 @@ Because no data leaves the device, the expected answers are:
 - **Google Play Data safety:** no data collected, no data shared; data is
   not encrypted in transit because none is transmitted. *Encryption at rest
   is not yet in place (a decision on adding a dependency is pending).*
+
+## Logs and the web page
+
+Release builds never write what the person typed to the device log: only
+the kind of error (see `docs/release/security-review.md`). Web builds made
+with `tool/build_web.sh` carry a strict Content Security Policy.
 
 ## Before release
 
