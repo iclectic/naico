@@ -37,6 +37,11 @@ class RecallCardsScreen extends StatefulWidget {
   /// session uses it to move on to the next exercise.
   final VoidCallback? onDone;
 
+  /// Shown at the end when the only cards were new words being taught.
+  static const onlyNewWordsText =
+      'New words count towards your week once Kinfold asks about them on '
+      'another day.';
+
   @override
   State<RecallCardsScreen> createState() => _RecallCardsScreenState();
 }
@@ -73,6 +78,10 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   final _trials = <Trial>[];
   late DateTime _startedAt;
   var _recorded = false;
+
+  /// New words read on this visit. Reading one is not a recall attempt,
+  /// so it adds no trial and does not count as practising today.
+  var _wordsRead = 0;
 
   /// Where the session is saved. Kept so it can still be saved when the
   /// screen closes part-way, when the scope can no longer be looked up.
@@ -201,6 +210,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   void _learnt() {
     final card = _queue![_index];
     AppScope.of(context).recall.rate(card.cardId, RecallRating.gotIt, _now());
+    _wordsRead++;
     _next();
   }
 
@@ -305,6 +315,11 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
         onDone: widget.onDone,
         icon: Icons.check_circle_rounded,
         text: 'Done. That\'s today\'s cards.',
+        // Only new words were read, so nothing was saved and today does
+        // not count yet: say so, rather than leave Progress to seem wrong.
+        detail: _trials.isEmpty && _wordsRead > 0
+            ? RecallCardsScreen.onlyNewWordsText
+            : null,
       );
     }
     final card = queue[_index];
@@ -646,8 +661,9 @@ class _EndMessage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Scrolls when large text needs more room than the screen has.
     return Center(
-      child: Padding(
+      child: SingleChildScrollView(
         padding: const EdgeInsets.all(24),
         child: Column(
           mainAxisSize: MainAxisSize.min,

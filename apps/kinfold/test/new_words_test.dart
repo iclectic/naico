@@ -346,6 +346,9 @@ void main() {
 
       await tapText(tester, 'Got it');
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
+      // Only a new word was read, which does not count yet: the end page
+      // says so, so "Not tried yet" on Progress is no surprise.
+      expect(find.text(RecallCardsScreen.onlyNewWordsText), findsOneWidget);
       // Into the usual schedule: back tomorrow.
       final card = recall.cards.single;
       expect(card.cardId, _id(0));
@@ -379,6 +382,9 @@ void main() {
       expect(byId[_id(0)]!.step, 1);
       expect(byId[_id(1)]!.step, 0);
       expect(byId[_id(1)]!.dueDate, DateTime(2026, 6, 12));
+      // A word was recalled, so the day counts and the note is not shown.
+      expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
+      expect(find.text(RecallCardsScreen.onlyNewWordsText), findsNothing);
       // Only the recalled word is scored.
       final trials = progress.sessions.single.trials;
       expect(trials, hasLength(1));
