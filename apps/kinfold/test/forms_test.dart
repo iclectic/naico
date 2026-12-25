@@ -498,6 +498,14 @@ void main() {
         find.text('Today\'s challenge stopped. Next: Quick Look.'),
         findsOneWidget,
       );
+      // Not a tick, which reads as "done", and nothing that seems to
+      // contradict "Your answers so far won't be kept".
+      expect(find.byIcon(Icons.check_circle_outline_rounded), findsNothing);
+      expect(find.textContaining('What you have done is saved'), findsNothing);
+      expect(
+        find.textContaining('Exercises you finished are saved'),
+        findsOneWidget,
+      );
       expect(progress.sessions, isEmpty);
       await tester.tap(find.text('Carry on'));
       await tester.pumpAndSettle();

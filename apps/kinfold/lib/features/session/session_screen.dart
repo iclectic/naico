@@ -95,7 +95,10 @@ class _SessionScreenState extends State<SessionScreen> {
         appBar: AppBar(title: Text(widget.kind.title)),
         body: SafeArea(
           child: _Message(
-            icon: Icons.check_circle_outline_rounded,
+            // A tick reads as "done", which a stopped exercise is not.
+            icon: _stopped != null
+                ? Icons.pause_circle_outline_rounded
+                : Icons.check_circle_outline_rounded,
             text: _stopped != null
                 ? '$_stopped stopped. Next: ${_game.title}.'
                 : 'That\'s $_index of $total done. Next: ${_game.title}.',
@@ -107,9 +110,11 @@ class _SessionScreenState extends State<SessionScreen> {
               }),
             ),
             secondary: ('Stop for now', () => Navigator.of(context).pop()),
+            // After a stop, "What you have done is saved" would seem to
+            // contradict "Your answers so far won't be kept".
             footer:
                 'If you stop, you can carry on from here later today. '
-                'What you have done is saved.',
+                '${_stopped != null ? 'Exercises you finished are saved.' : 'What you have done is saved.'}',
           ),
         ),
       );
