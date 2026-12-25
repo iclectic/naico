@@ -592,6 +592,27 @@ void main() {
       expect(result()!.trials.single.correct, data['outerPosition'] == 3);
     });
 
+    testWidgets('stage 4 draws outline shapes around the ring', (tester) async {
+      final result = await start(
+        tester,
+        state: SpeedStaircaseState(stage: 4, displayMs: 2 * msPer60HzFrame),
+      );
+      final icon = await present(tester);
+      // The shapes are painted with the picture: the frame must draw cleanly.
+      expect(tester.takeException(), isNull);
+      await frames(tester, 2 + 2);
+      await answerPicture(tester, icon);
+      expect(find.text('Where was the dot?'), findsOneWidget);
+      await tester.tap(find.byKey(const ValueKey('speed-position-0')));
+      await tester.pump();
+      await tester.pump(feedback);
+
+      final data = result()!.trials.single.data!;
+      expect(data['stage'], 4);
+      expect(data['distractors'], isTrue);
+      expect(tester.takeException(), isNull);
+    });
+
     testWidgets('a late frame repeats the trial without scoring it', (
       tester,
     ) async {
