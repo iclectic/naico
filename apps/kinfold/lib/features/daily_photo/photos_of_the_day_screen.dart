@@ -136,6 +136,15 @@ class _DailyPhotoTile extends StatelessWidget {
     await (photos ?? PhotoStore.shared).delete(photo.imagePath);
   }
 
+  Future<void> _editNote(BuildContext context) async {
+    final scope = AppScope.of(context);
+    final note = await showDialog<String>(
+      context: context,
+      builder: (context) => _NoteDialog(initial: photo.note),
+    );
+    if (note != null) scope.dailyPhotos.setNote(photo.id, note);
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -193,6 +202,12 @@ class _DailyPhotoTile extends StatelessWidget {
                     icon: const Icon(Icons.bedtime_outlined),
                     label: const Text('Rest this photo'),
                   ),
+                OutlinedButton.icon(
+                  style: OutlinedButton.styleFrom(minimumSize: _button),
+                  onPressed: () => _editNote(context),
+                  icon: const Icon(Icons.edit_rounded),
+                  label: const Text('Edit note'),
+                ),
                 TextButton.icon(
                   style: TextButton.styleFrom(minimumSize: _button),
                   onPressed: () => _confirmDelete(context),
@@ -206,4 +221,48 @@ class _DailyPhotoTile extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Asks for a new note. Owns its text controller, so it is disposed only
+/// after the dialog has finished closing.
+class _NoteDialog extends StatefulWidget {
+  const _NoteDialog({required this.initial});
+
+  final String initial;
+
+  @override
+  State<_NoteDialog> createState() => _NoteDialogState();
+}
+
+class _NoteDialogState extends State<_NoteDialog> {
+  late final _controller = TextEditingController(text: widget.initial);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => AlertDialog(
+    title: const Text('What is it, and where?'),
+    content: TextField(
+      controller: _controller,
+      autofocus: true,
+      maxLines: 3,
+      textCapitalization: TextCapitalization.sentences,
+    ),
+    actions: [
+      TextButton(
+        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: () => Navigator.of(context).pop(),
+        child: const Text('Cancel'),
+      ),
+      FilledButton(
+        style: FilledButton.styleFrom(minimumSize: const Size(48, 48)),
+        onPressed: () => Navigator.of(context).pop(_controller.text),
+        child: const Text('Save'),
+      ),
+    ],
+  );
 }

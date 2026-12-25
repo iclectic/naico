@@ -570,6 +570,35 @@ void main() {
       expect(find.text('Wednesday 10 June'), findsNothing);
     });
 
+    testWidgets('Edit note changes the note; Cancel and empty keep it', (
+      tester,
+    ) async {
+      await pump(tester);
+      final before = daily.photos.firstWhere((p) => p.id == 'p10').note;
+
+      await tapIn(tester, 'Wednesday 10 June', 'Edit note');
+      await tester.enterText(find.byType(TextField), 'Changed');
+      await tester.tap(find.text('Cancel'));
+      await tester.pumpAndSettle();
+      expect(daily.photos.firstWhere((p) => p.id == 'p10').note, before);
+
+      await tapIn(tester, 'Wednesday 10 June', 'Edit note');
+      await tester.enterText(find.byType(TextField), '   ');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(daily.photos.firstWhere((p) => p.id == 'p10').note, before);
+
+      await tapIn(tester, 'Wednesday 10 June', 'Edit note');
+      await tester.enterText(find.byType(TextField), 'The canal at dusk');
+      await tester.tap(find.text('Save'));
+      await tester.pumpAndSettle();
+      expect(
+        daily.photos.firstWhere((p) => p.id == 'p10').note,
+        'The canal at dusk',
+      );
+      expect(find.text('The canal at dusk'), findsOneWidget);
+    });
+
     testWidgets('opens from the Family screen', (tester) async {
       tester.view.physicalSize = const Size(1080, 2340);
       tester.view.devicePixelRatio = 2.75;

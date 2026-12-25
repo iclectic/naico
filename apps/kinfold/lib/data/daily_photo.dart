@@ -38,6 +38,14 @@ class DailyPhoto {
     resting: resting,
   );
 
+  DailyPhoto withNote(String note) => DailyPhoto(
+    id: id,
+    takenOn: takenOn,
+    imagePath: imagePath,
+    note: note,
+    resting: resting,
+  );
+
   Map<String, Object?> toJson() => {
     'id': id,
     'takenOn': dayString(takenOn),
@@ -114,6 +122,13 @@ class DailyPhotoStore extends PersistedList<DailyPhoto> {
   /// Rests a photo (leaves it out of recall cards) or uses it again.
   void setResting(String id, {required bool resting}) =>
       updateWhere((p) => p.id == id, (p) => p.withResting(resting));
+
+  /// Changes the note on the photo with [id]. An empty note is ignored.
+  void setNote(String id, String note) {
+    final trimmed = note.trim();
+    if (trimmed.isEmpty) return;
+    updateWhere((p) => p.id == id, (p) => p.withNote(trimmed));
+  }
 
   /// Removes the photo with [id]. Its file and recall card are the
   /// caller's to remove.
