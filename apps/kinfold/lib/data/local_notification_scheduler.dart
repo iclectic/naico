@@ -27,6 +27,8 @@ class LocalNotificationScheduler implements ReminderScheduler {
   final Future<String> Function() _localZone;
   final Future<void> Function() _initialisePlugin;
 
+  /// Set once getting ready has worked. Cleared if it fails, so the next
+  /// call tries again rather than failing for as long as Kinfold runs.
   Future<void>? _ready;
 
   static Future<String> _phoneZone() async =>
@@ -68,11 +70,19 @@ class LocalNotificationScheduler implements ReminderScheduler {
       (defaultTargetPlatform == TargetPlatform.android ||
           defaultTargetPlatform == TargetPlatform.iOS);
 
-  Future<void> _init() => _ready ??= () async {
-    tz.initializeTimeZones();
-    await _readZone();
-    await _initialisePlugin();
-  }();
+  Future<void> _init() async {
+    final ready = _ready ??= () async {
+      tz.initializeTimeZones();
+      await _readZone();
+      await _initialisePlugin();
+    }();
+    try {
+      await ready;
+    } on Object {
+      if (identical(_ready, ready)) _ready = null;
+      rethrow;
+    }
+  }
 
   /// Reads the phone's time zone and schedules in it from now on. True if
   /// it differs from the one used until now.

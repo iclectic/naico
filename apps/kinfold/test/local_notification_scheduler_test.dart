@@ -1,6 +1,6 @@
 // The plugin-backed reminder scheduler, with the phone's time zone and
 // the plugin's set-up stood in for: reading the time zone again after
-// travelling.
+// travelling, and trying the set-up again after it fails.
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/data/local_notification_scheduler.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -32,6 +32,40 @@ void main() {
       ), tz.TZDateTime(tz.local, 2026, 12, 10, 12));
       expect(next.hour, 10);
       expect(next.timeZoneOffset, const Duration(hours: 9));
+    });
+  });
+
+  group('getting the plugin ready', () {
+    test(
+      'a failure is tried again on the next call, not kept for good',
+      () async {
+        var attempts = 0;
+        final scheduler = LocalNotificationScheduler(
+          localZone: () async => 'Europe/London',
+          initialisePlugin: () async {
+            attempts++;
+            if (attempts == 1) throw StateError('not ready');
+          },
+        );
+        await expectLater(scheduler.timeZoneChanged(), throwsStateError);
+        expect(attempts, 1);
+        expect(await scheduler.timeZoneChanged(), isFalse);
+        expect(attempts, 2);
+      },
+    );
+
+    test('once ready, it is not set up again', () async {
+      var attempts = 0;
+      final scheduler = LocalNotificationScheduler(
+        localZone: () async => 'Europe/London',
+        initialisePlugin: () async => attempts++,
+      );
+      await Future.wait([
+        scheduler.timeZoneChanged(),
+        scheduler.timeZoneChanged(),
+      ]);
+      await scheduler.timeZoneChanged();
+      expect(attempts, 1);
     });
   });
 }
