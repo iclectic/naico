@@ -57,6 +57,7 @@ week count, and buttons and the top bar at 200% text.
 | Your plan saved silently | "Changes are saved as you go." at the top |
 | Removing a family photo mentioned only Memory Lane | "…will be removed from Kinfold, with its recall cards." |
 | "Read the stories you have told" did not say they can be changed | "Read, change or delete the stories you have told." |
+| A greyed-out "Choose at least 3" button looked usable | "Save my week" is always tappable and says "Please choose at least 3 things first." |
 
 Not yet changed (need a product decision or more time):
 
@@ -66,8 +67,6 @@ Not yet changed (need a product decision or more time):
 - **Adding a family photo needs six boxes.** Suggested: only the photo and
   who is in it, the rest optional; "Your name" renamed "Who is adding
   this photo?" and filled in.
-- A greyed-out "Choose at least 3" button still looks usable, especially
-  in dark mode.
 - Icons, the back arrow and list arrows do not grow with text size.
 - In dark mode the Delete button's outline is a light pink rather than
   red (it meets contrast rules, but reads less clearly as a warning).
