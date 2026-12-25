@@ -41,9 +41,20 @@ class _SessionScreenState extends State<SessionScreen> {
   /// True while showing the pause between two exercises.
   bool _between = false;
 
+  /// The title of an exercise stopped part-way, shown on the next page.
+  String? _stopped;
+
   List<String> get _ids => widget.kind.taskIds;
 
   GameInfo get _game => gameById(_ids[_index])!;
+
+  /// Moves on from an exercise stopped part-way. Its answers are not
+  /// kept; the rest of the session carries on.
+  void _stop() {
+    final title = _game.title;
+    _done();
+    setState(() => _stopped = title);
+  }
 
   void _done([TaskSession? session]) {
     final scope = AppScope.of(context);
@@ -70,7 +81,9 @@ class _SessionScreenState extends State<SessionScreen> {
         body: SafeArea(
           child: _Message(
             icon: Icons.check_circle_rounded,
-            text: 'Done. That\'s today\'s session finished.',
+            text: _stopped != null
+                ? '$_stopped stopped. That\'s the end of today\'s session.'
+                : 'Done. That\'s today\'s session finished.',
             primary: ('Back to Today', () => Navigator.of(context).pop()),
           ),
         ),
@@ -82,8 +95,16 @@ class _SessionScreenState extends State<SessionScreen> {
         body: SafeArea(
           child: _Message(
             icon: Icons.check_circle_outline_rounded,
-            text: 'That\'s $_index of $total done. Next: ${_game.title}.',
-            primary: ('Carry on', () => setState(() => _between = false)),
+            text: _stopped != null
+                ? '$_stopped stopped. Next: ${_game.title}.'
+                : 'That\'s $_index of $total done. Next: ${_game.title}.',
+            primary: (
+              'Carry on',
+              () => setState(() {
+                _between = false;
+                _stopped = null;
+              }),
+            ),
             secondary: ('Stop for now', () => Navigator.of(context).pop()),
             footer:
                 'If you stop, you can carry on from here later today. '
@@ -98,6 +119,7 @@ class _SessionScreenState extends State<SessionScreen> {
         child: KeyedSubtree(
           key: ValueKey(_index),
           child: ExerciseExitGuard(
+            onStop: _stop,
             child: Builder(
               builder: (context) => buildExercise(
                 context,

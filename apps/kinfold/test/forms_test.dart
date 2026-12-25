@@ -348,7 +348,7 @@ void main() {
       expect(find.byType(ExerciseExitGuard), findsNothing);
     });
 
-    testWidgets('in a session too, then Stop leaves the session', (
+    testWidgets('in a session too; Stop on the last one ends it', (
       tester,
     ) async {
       final progress = ProgressStore();
@@ -371,9 +371,43 @@ void main() {
       expect(dialog(), findsOneWidget);
       await tester.tap(find.text(ExerciseExitGuard.stop));
       await tester.pumpAndSettle();
-      expect(find.textContaining('3 of 3'), findsNothing);
-      expect(find.byType(HomeShell), findsOneWidget);
+      // The last exercise: the session ends, saying so.
+      expect(find.textContaining('stopped. That\'s the end'), findsOneWidget);
       expect(progress.sessions, isEmpty);
+      await tester.tap(find.text('Back to Today'));
+      await tester.pumpAndSettle();
+      expect(find.byType(HomeShell), findsOneWidget);
+    });
+
+    testWidgets('in a session, Stop goes on to the next exercise', (
+      tester,
+    ) async {
+      final progress = ProgressStore();
+      await pumpApp(tester, progress: progress);
+      unawaited(
+        SessionScreen.open(
+          tester.element(find.byType(HomeShell)),
+          SessionKind.standard,
+          startAt: 2,
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.textContaining('3 of 6'), findsOneWidget);
+      await tester.tap(find.text('Start'));
+      await tester.pumpAndSettle();
+      await tester.pageBack();
+      await tester.pumpAndSettle();
+      expect(dialog(), findsOneWidget);
+      await tester.tap(find.text(ExerciseExitGuard.stop));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Today\'s challenge stopped. Next: Quick Look.'),
+        findsOneWidget,
+      );
+      expect(progress.sessions, isEmpty);
+      await tester.tap(find.text('Carry on'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('4 of 6'), findsOneWidget);
     });
   });
 }

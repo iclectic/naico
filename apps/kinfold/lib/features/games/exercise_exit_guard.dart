@@ -26,9 +26,13 @@ abstract interface class ExerciseInProgress {
 /// ask" page or anything else, back leaves straight away. Recall cards save
 /// each card as it goes, so they never ask.
 class ExerciseExitGuard extends StatelessWidget {
-  const ExerciseExitGuard({super.key, required this.child});
+  const ExerciseExitGuard({super.key, required this.child, this.onStop});
 
   final Widget child;
+
+  /// Called instead of leaving the page when the person chooses Stop. A
+  /// session uses it to go on to its next exercise.
+  final VoidCallback? onStop;
 
   static const title = 'Stop this exercise?';
   static const message = 'Your answers so far won\'t be kept.';
@@ -96,7 +100,11 @@ class ExerciseExitGuard extends StatelessWidget {
       );
       if (!context.mounted) return;
       if (leave) {
-        navigator.pop(result);
+        if (onStop case final stop?) {
+          stop();
+        } else {
+          navigator.pop(result);
+        }
       } else {
         task?.releaseTrials();
         exercise?.release();
