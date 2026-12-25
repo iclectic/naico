@@ -25,6 +25,7 @@ starting `perf:`).
 | Other saves | Per session, per card rating, per staircase step; item JSON reused | Already fine (earlier pass) |
 | Start-up | No photo is decoded before the first frame | Already fine |
 | Web bundle | `main.dart.js` 3.14 MB (928 KB gzipped); no app assets; icon font tree-shaken | No action needed |
+| Share a copy of my data | The whole zip, and every photo in it, built in memory: about twice the photos' size held at once | **Fixed** on phones: streamed to the file, one photo at a time |
 
 ## Measurements
 
@@ -113,6 +114,51 @@ decoding a year of data at about 31 ms (JIT, test machine).
 there is nothing unused to remove. The CanvasKit/Skwasm files are
 Flutter's renderer, bundled locally because of `--no-web-resources-cdn`
 (Kinfold makes no network requests).
+
+### Share a copy of my data
+
+"Share a copy of my data" used to put every photo's bytes into an
+`Archive`, encode the whole zip into a second buffer, send that back to
+the main isolate and write it to a file. Everything was held at once:
+the photos plus the zip, about twice the photos' size. Someone with a few
+hundred photos could see Kinfold closed by Android for using too much
+memory.
+
+On phones and tablets the background isolate now writes the zip straight
+to its file (`writeDataExportFile` in
+`apps/kinfold/lib/features/your_data/data_export.dart`, using `archive`'s
+`ZipEncoder.startEncode`/`add`/`endEncode` and an `OutputFileStream`
+with a 256 KB buffer). Each photo is read, written and let go before the
+next is read, and only a short summary (the photo count and the photos
+that could not be read) goes back to the main isolate. The zip is the
+same, byte for byte: same entries, names, order, compression and dates.
+
+Measured with 300 generated files of 500 KB each (146.5 MB of photos), a
+stand-alone AOT-compiled Dart program doing exactly the old and the new
+steps, three runs each, on the shared test machine:
+
+| | Before | After |
+|---|---|---|
+| Time to make the zip | 487–527 ms | 298–367 ms |
+| Photo and zip bytes held at once | 293 MB (all photos + whole zip) | 1 MB at most (one photo + write buffer) |
+| Peak memory of the whole process (max RSS) | 450 MB | 40–41 MB |
+| Zip | 146.5 MB | 146.5 MB, identical (`cmp`) |
+
+The memory needed no longer grows with the number of photos. The test
+`on phones the zip is streamed to its file, one photo at a time, and
+reads back exactly` (`apps/kinfold/test/data_export_test.dart`) checks,
+with 300 photo files on disk, that before each photo is read every
+earlier one is already in the file (at most the write buffer and one
+photo behind), and that the file matches the in-memory zip and reads back
+exactly. It fails with the old approach, which wrote nothing until the
+end.
+
+On the web there are no files: photos are already held as `data:` URLs.
+The zip is still made in memory, but each photo is now decoded only when
+it is written, and the zip's buffer is sized from the photos up front so
+it is not copied as it grows. Previously every photo was decoded at once
+and the zip was then encoded into a second buffer. This was not measured
+in a browser.
 
 ## Not done, and why
 
