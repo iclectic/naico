@@ -51,8 +51,10 @@ wording. Built as follows:
   for four weeks, and then only after three more.
 - **Blocked in the phone's settings.** The person can turn notifications
   off in the phone's own settings after turning the reminder on. Kinfold
-  checks, without asking anything, when it starts and whenever it comes
-  back to the front (not on every screen): on Android
+  checks, without asking anything, when it starts, whenever it comes
+  back to the front and just after the reminder is turned on (the
+  permission question can say yes while the "Reminders" category is
+  off) (not on every screen): on Android
   `areNotificationsEnabled()` and whether Kinfold's "Reminders" category
   is turned off (`getNotificationChannels()`, importance none); on iOS
   `checkPermissions()` (`isEnabled`). If the phone cannot say, nothing
