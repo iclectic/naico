@@ -179,7 +179,14 @@ more languages, a formal university study.
 | Encrypted storage library | A larger dependency, which needs approval |
 | Source of the licensed new-learning images | Licensing must be clear before release |
 | Human review of `claims.md` and the memory concerns page | Needed before release |
-| Reminders, data export format, session lengths | Written up with options in [docs/decisions](docs/decisions/README.md) |
+| Reminders, data export format, session lengths, boosters, app icon | Written up with options in [docs/decisions](docs/decisions/README.md) |
+
+**Decided on 25 December 2026** (delegated to engineering, recommendation
+adopted; see [docs/decisions](docs/decisions/README.md#decided)): visual
+exercises are hidden while a screen reader is on; one new recall card a
+day is kept for a photo of the day; Memory Lane and Story Recall stay in
+Exercises but not in sessions; set-up asks about reading glasses but no
+longer about hearing aids; phone backups stay allowed.
 
 ---
 
