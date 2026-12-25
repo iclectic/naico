@@ -5,6 +5,7 @@ import '../../app_scope.dart';
 import '../games/exercise_builder.dart';
 import '../games/exercise_exit_guard.dart';
 import '../games/game_catalog.dart';
+import '../../widgets/heading.dart';
 import 'session_plan.dart';
 
 /// Runs a short or standard session, one exercise after another.
@@ -164,7 +165,7 @@ class _Message extends StatelessWidget {
           children: [
             Icon(icon, size: 80, color: theme.colorScheme.primary),
             const SizedBox(height: 16),
-            Text(
+            Heading(
               text,
               style: theme.textTheme.headlineMedium,
               textAlign: TextAlign.center,

@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../challenges/rotation.dart';
 import '../challenges/switching.dart';
 import '../models.dart';
+import 'fit_or_scroll.dart';
 import 'task_intro.dart';
 import 'trial_interruption.dart';
 
@@ -219,9 +220,14 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
           ),
           child: Column(
             children: [
-              Flexible(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+              // Never squeezed: the page scrolls instead (FitOrScroll).
+              Padding(
+                padding: const EdgeInsets.fromLTRB(8, 4, 8, 0),
+                // The same two questions every time: held at 150% text
+                // (36 pt), so with very large text both boxes, the
+                // feedback and the buttons still fit on a phone.
+                child: MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
                   child: Text(
                     heading,
                     style: theme.textTheme.titleLarge,
@@ -232,24 +238,27 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
               // The number shrinks to fit when large text makes the heading
               // take two or three lines.
               Expanded(
-                child: Center(
-                  child: active
-                      ? FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Semantics(
-                            label: '${s.number}. $heading',
-                            container: true,
-                            liveRegion: true,
-                            excludeSemantics: true,
-                            child: Text(
-                              '${s.number}',
-                              style: theme.textTheme.displayLarge?.copyWith(
-                                fontWeight: FontWeight.w800,
+                child: ShrinkableHeight(
+                  minHeight: 48,
+                  child: Center(
+                    child: active
+                        ? FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Semantics(
+                              label: '${s.number}. $heading',
+                              container: true,
+                              liveRegion: true,
+                              excludeSemantics: true,
+                              child: Text(
+                                '${s.number}',
+                                style: theme.textTheme.displayLarge?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                ),
                               ),
                             ),
-                          ),
-                        )
-                      : const SizedBox.shrink(),
+                          )
+                        : const SizedBox.shrink(),
+                  ),
                 ),
               ),
             ],
@@ -277,37 +286,41 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
         (feedbackStyle.height ?? 1.3);
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          TaskProgress(current: index + 1, total: widget.trialCount),
-          box(SwitchingRule.oddEven, 'Odd or even?'),
-          box(SwitchingRule.lowHigh, 'Lower or higher than 5?'),
-          ConstrainedBox(
-            constraints: BoxConstraints(minHeight: max(40, feedbackLine * 2)),
-            child: Center(
-              // Announced once each time it changes. It is cleared in the
-              // same frame the next number appears, so with a screen reader
-              // the pause before that number is longer (see _answer).
-              child: Semantics(
-                container: true,
-                liveRegion: true,
-                child: Text(
-                  _feedback,
-                  key: const ValueKey('switching-feedback'),
-                  style: feedbackStyle,
-                  textAlign: TextAlign.center,
+      // On a small phone with very large text, scrolls rather than cutting
+      // off the buttons.
+      child: FitOrScroll(
+        child: Column(
+          children: [
+            TaskProgress(current: index + 1, total: widget.trialCount),
+            box(SwitchingRule.oddEven, 'Odd or even?'),
+            box(SwitchingRule.lowHigh, 'Lower or higher than 5?'),
+            ConstrainedBox(
+              constraints: BoxConstraints(minHeight: max(40, feedbackLine * 2)),
+              child: Center(
+                // Announced once each time it changes. It is cleared in the
+                // same frame the next number appears, so with a screen reader
+                // the pause before that number is longer (see _answer).
+                child: Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Text(
+                    _feedback,
+                    key: const ValueKey('switching-feedback'),
+                    style: feedbackStyle,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
               ),
             ),
-          ),
-          Row(
-            children: [
-              button(SwitchingAnswer.left),
-              const SizedBox(width: 12),
-              button(SwitchingAnswer.right),
-            ],
-          ),
-        ],
+            Row(
+              children: [
+                button(SwitchingAnswer.left),
+                const SizedBox(width: 12),
+                button(SwitchingAnswer.right),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

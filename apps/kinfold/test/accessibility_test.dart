@@ -13,7 +13,9 @@ import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
+import 'package:kinfold/features/games/exercise_exit_guard.dart';
 import 'package:kinfold/theme.dart';
+import 'package:kinfold/widgets/heading.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// WCAG contrast ratio between two opaque colours.
@@ -855,6 +857,60 @@ void main() {
     });
   });
 
+  group('on a small phone at 200% text, timed exercises run to the end', () {
+    for (final title in [
+      'Quick Reactions',
+      'Colour Words',
+      'Remember the Letter',
+      'Quick Look',
+    ]) {
+      testWidgets(title, (tester) async {
+        await pumpApp(tester, textScale: 2, size: const Size(320, 568));
+        await openTab(tester, 'Exercises');
+        await tapInList(tester, find.text(title));
+        await tester.pumpAndSettle();
+        await tester.ensureVisible(find.text('Start'));
+        await tester.tap(find.text('Start'));
+        final inTask = find.descendant(
+          of: find.byType(ExerciseExitGuard),
+          matching: find.byWidgetPredicate(
+            (w) => w is ButtonStyleButton && w.onPressed != null,
+          ),
+        );
+        final focus = find.byKey(const ValueKey('speed-focus'));
+        for (var i = 0; i < 400 && find.text('Back').evaluate().isEmpty; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.takeException(), isNull, reason: '$title, step $i');
+          // Every part of the task can be reached and answered, scrolling
+          // if need be.
+          final next = focus.evaluate().isNotEmpty
+              ? focus
+              : i.isOdd
+              ? inTask
+              : null;
+          if (next == null || next.evaluate().isEmpty) continue;
+          await tester.ensureVisible(next.first);
+          await tester.pump();
+          await tester.tap(next.first, warnIfMissed: false);
+          await tester.pump();
+          expect(tester.takeException(), isNull, reason: '$title, answer $i');
+        }
+        // The summary fits too.
+        await tester.pumpAndSettle();
+        expect(find.text('Back'), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: '$title summary');
+        // Screen readers can jump straight to the summary's message.
+        expect(
+          find.ancestor(
+            of: find.text('Done. That\'s this exercise finished.'),
+            matching: find.byType(Heading),
+          ),
+          findsOneWidget,
+        );
+      });
+    }
+  });
+
   group('everything fits at 200% text on a phone', () {
     for (final tab in tabs) {
       testWidgets(tab, (tester) async {
@@ -967,42 +1023,57 @@ void main() {
     }
   });
 
-  testWidgets('every rotating challenge fits at 200% text', (tester) async {
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
-    for (final kind in ChallengeKind.values) {
-      await tester.pumpWidget(
-        MaterialApp(
-          theme: kinfoldTheme(Brightness.light),
-          home: MediaQuery(
-            data: const MediaQueryData(
-              size: Size(390, 844),
-              textScaler: TextScaler.linear(2),
-            ),
-            child: Scaffold(
-              appBar: AppBar(title: Text(kind.title)),
-              body: SafeArea(
-                child: TodaysChallenge(
-                  key: ValueKey(kind),
-                  store: InMemoryStore(),
-                  kind: kind,
-                  onComplete: (_) {},
+  for (final size in [phone, const Size(320, 568)]) {
+    testWidgets('every rotating challenge fits at 200% text on '
+        '${size.width.round()} x ${size.height.round()}', (tester) async {
+      tester.view.physicalSize = size * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      for (final kind in ChallengeKind.values) {
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: kinfoldTheme(Brightness.light),
+            home: MediaQuery(
+              data: MediaQueryData(
+                size: size,
+                textScaler: const TextScaler.linear(2),
+              ),
+              child: Scaffold(
+                appBar: AppBar(title: Text(kind.title)),
+                body: SafeArea(
+                  child: TodaysChallenge(
+                    key: ValueKey(kind),
+                    store: InMemoryStore(),
+                    kind: kind,
+                    onComplete: (_) {},
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pumpAndSettle();
-      final start = find.text('Start');
-      await tester.ensureVisible(start);
-      await tester.tap(start);
-      for (var i = 0; i < 6; i++) {
-        await tester.pump(const Duration(milliseconds: 500));
-        expect(tester.takeException(), isNull, reason: kind.name);
+        );
+        await tester.pumpAndSettle();
+        final start = find.text('Start');
+        await tester.ensureVisible(start);
+        await tester.tap(start);
+        for (var i = 0; i < 6; i++) {
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.takeException(), isNull, reason: kind.name);
+        }
+        expectNoSmallText(tester, kind.name);
+        // Answer a few, so feedback is shown too.
+        for (var i = 0; i < 4; i++) {
+          final answers = find.byWidgetPredicate(
+            (w) => w is ButtonStyleButton && w.onPressed != null,
+          );
+          if (answers.evaluate().isEmpty) break;
+          await tester.ensureVisible(answers.last);
+          await tester.pump();
+          await tester.tap(answers.last, warnIfMissed: false);
+          await tester.pump(const Duration(milliseconds: 500));
+          expect(tester.takeException(), isNull, reason: '${kind.name} answer');
+        }
       }
-      expectNoSmallText(tester, kind.name);
-    }
-  });
+    });
+  }
 }

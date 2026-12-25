@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
 import '../sequences.dart';
+import 'fit_or_scroll.dart';
 import 'task_intro.dart';
 import 'trial_interruption.dart';
 
@@ -165,48 +166,53 @@ class _StroopTaskState extends State<StroopTask>
     final stimulus = _stimuli[index];
     return Padding(
       padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          TaskProgress(current: index + 1, total: widget.trialCount),
-          Expanded(
-            child: Center(
-              child: _showingStimulus
-                  ? Semantics(
-                      label:
-                          'The word ${stimulus.word.name} '
-                          'in ${stimulus.ink.name} ink',
-                      // Announced as each word appears.
-                      container: true,
-                      liveRegion: true,
-                      excludeSemantics: true,
+      child: FitOrScroll(
+        child: Column(
+          children: [
+            TaskProgress(current: index + 1, total: widget.trialCount),
+            Expanded(
+              child: ShrinkableHeight(
+                minHeight: 96,
+                child: Center(
+                  child: _showingStimulus
+                      ? Semantics(
+                          label:
+                              'The word ${stimulus.word.name} '
+                              'in ${stimulus.ink.name} ink',
+                          // Announced as each word appears.
+                          container: true,
+                          liveRegion: true,
+                          excludeSemantics: true,
 
-                      child: _Panel(
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 24,
-                            vertical: 12,
-                          ),
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              stimulus.word.name,
-                              style: theme.textTheme.displayLarge?.copyWith(
-                                color: stimulus.ink.color,
-                                fontWeight: FontWeight.w800,
+                          child: _Panel(
+                            child: Padding(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 24,
+                                vertical: 12,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  stimulus.word.name,
+                                  style: theme.textTheme.displayLarge?.copyWith(
+                                    color: stimulus.ink.color,
+                                    fontWeight: FontWeight.w800,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
-                        ),
-                      ),
-                    )
-                  : const SizedBox.shrink(),
+                        )
+                      : const SizedBox.shrink(),
+                ),
+              ),
             ),
-          ),
-          _AnswerButtons(
-            palette: widget.palette,
-            onAnswer: _showingStimulus ? _answer : null,
-          ),
-        ],
+            _AnswerButtons(
+              palette: widget.palette,
+              onAnswer: _showingStimulus ? _answer : null,
+            ),
+          ],
+        ),
       ),
     );
   }
