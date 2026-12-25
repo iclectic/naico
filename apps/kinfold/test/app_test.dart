@@ -177,26 +177,25 @@ void main() {
     await tester.tap(find.text('Add a family photo'));
     await tester.pumpAndSettle();
 
-    final fields = find.byType(TextFormField);
-    const values = [
-      'Kemi',
-      'your niece',
-      'Abuja',
-      '2010',
-      'Her first bike.',
-      'Tola',
-    ];
-    for (var i = 0; i < values.length; i++) {
-      await tester.scrollUntilVisible(
-        fields.at(i),
-        100,
-        scrollable: _scrollable,
-      );
-      await tester.enterText(fields.at(i), values[i]);
+    // By label: a long form builds only the fields near the screen, so
+    // positions in the list of fields change as it scrolls.
+    const values = {
+      'Who is in the photo?': 'Kemi',
+      'How are they related?': 'your niece',
+      'Where was it?': 'Abuja',
+      'What year?': '2010',
+      'What happened that day?': 'Her first bike.',
+      'Your name': 'Tola',
+    };
+    for (final MapEntry(key: label, value: value) in values.entries) {
+      final field = find.widgetWithText(TextFormField, label);
+      await tester.scrollUntilVisible(field, 100, scrollable: _scrollable);
+      await tester.enterText(field, value);
     }
     final save = find.text('Save family photo');
     await tester.scrollUntilVisible(save, 200, scrollable: _scrollable);
-    await tester.ensureVisible(save);
+    // Right to the end, so the button is fully on screen.
+    await tester.drag(_scrollable, const Offset(0, -400));
     await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
