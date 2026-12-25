@@ -6,6 +6,7 @@ import '../../data/photo_store.dart';
 import '../../data/recall_store.dart';
 import '../../widgets/memory_photo.dart';
 import 'daily_photo_screen.dart';
+import '../../widgets/heading.dart';
 
 /// Every photo of the day taken so far, newest first, with the day and the
 /// note. Each can be rested, used again or deleted.
@@ -39,7 +40,7 @@ class PhotosOfTheDayScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          Heading(
                             'No photos of the day yet',
                             style: theme.textTheme.titleLarge,
                           ),
@@ -162,7 +163,8 @@ class _DailyPhotoTile extends StatelessWidget {
               label: 'Your photo of the day from $day',
             ),
             const SizedBox(height: 12),
-            Text(day, style: theme.textTheme.titleLarge),
+            Heading(day, style: theme.textTheme.titleLarge),
+
             const SizedBox(height: 4),
             Text(photo.note, style: theme.textTheme.bodyLarge),
             if (photo.resting)

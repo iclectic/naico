@@ -5,6 +5,7 @@ import '../../data/recall_store.dart';
 import '../../data/story.dart';
 import '../daily_photo/daily_photo_screen.dart' show dayLabel;
 import '../stories/tell_story_screen.dart';
+import '../../widgets/heading.dart';
 
 /// The stories the person has told, newest first. Stories skipped in
 /// recall cards are shown too, and can be used in recall cards again.
@@ -39,7 +40,7 @@ class YourStoriesScreen extends StatelessWidget {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
+                          Heading(
                             'No stories yet',
                             style: theme.textTheme.titleLarge,
                           ),
@@ -119,7 +120,8 @@ class _StoryTile extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(story.title, style: theme.textTheme.titleLarge),
+            Heading(story.title, style: theme.textTheme.titleLarge),
+
             Text(
               'Told on ${dayLabel(story.toldAt, now: (clock ?? DateTime.now)())}',
               style: theme.textTheme.titleSmall,

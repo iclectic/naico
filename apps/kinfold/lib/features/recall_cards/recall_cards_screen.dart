@@ -13,6 +13,7 @@ import '../../data/recall_store.dart';
 import '../../data/story.dart';
 import '../../widgets/memory_photo.dart';
 import '../daily_photo/daily_photo_screen.dart';
+import '../../widgets/heading.dart';
 
 /// Today's recall cards, one at a time.
 ///
@@ -288,7 +289,12 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
           style: theme.textTheme.titleMedium,
         ),
         const SizedBox(height: 12),
-        if (memory != null) MemoryPhoto(memory: memory, height: 260),
+        if (memory != null)
+          MemoryPhoto(
+            memory: memory,
+            height: 260,
+            label: _photoLabel(card.kind, memory),
+          ),
         if (card.story case final story?)
           Card(
             child: Padding(
@@ -333,7 +339,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
             ),
           ),
         const SizedBox(height: 16),
-        Text(switch (card) {
+        Heading(switch (card) {
           _Card(word: final word?) => "What does '${word.word}' mean?",
           _Card(daily: final daily?) =>
             'What did you photograph on ${dayLabel(daily.takenOn, now: _now())}?',
@@ -424,6 +430,24 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
   }
 }
 
+/// What a screen reader says for a family photo on a card: everything but
+/// the answer, which comes after Show me.
+String _photoLabel(RecallCardKind kind, FamilyMemory m) {
+  final who = kind != RecallCardKind.who;
+  final where = kind != RecallCardKind.where;
+  return MemoryPhoto.describe(
+    FamilyMemory(
+      id: m.id,
+      personName: who ? m.personName : '',
+      relationship: who ? m.relationship : '',
+      place: where ? m.place : '',
+      year: where ? m.year : 0,
+      caption: '',
+      addedBy: '',
+    ),
+  );
+}
+
 /// The answer as one piece of text, for screen reader announcements.
 String _answerText(_Card card) {
   final (headline, body, _) = _answerParts(card);
@@ -481,7 +505,12 @@ class _Answer extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             if (card.daily case final daily?) ...[
-              MemoryPhoto.daily(imagePath: daily.imagePath, height: 260),
+              MemoryPhoto.daily(
+                imagePath: daily.imagePath,
+                height: 260,
+                label: 'Your photo of the day from ${dayLabel(daily.takenOn)}',
+              ),
+
               const SizedBox(height: 16),
             ],
             Text(headline, style: theme.textTheme.headlineSmall),

@@ -660,6 +660,7 @@ class _SpeedTaskState extends State<SpeedTask>
               _Phase.positionQuestion => _positionQuestion(theme),
               _ => Center(
                 child: Semantics(
+                  container: true,
                   liveRegion: true,
                   child: Text(
                     _message,

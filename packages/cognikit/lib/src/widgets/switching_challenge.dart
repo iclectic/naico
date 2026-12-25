@@ -209,6 +209,7 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
                           fit: BoxFit.scaleDown,
                           child: Semantics(
                             label: '${s.number}. $heading',
+                            container: true,
                             liveRegion: true,
                             excludeSemantics: true,
                             child: Text(
@@ -255,11 +256,17 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
           ConstrainedBox(
             constraints: BoxConstraints(minHeight: max(40, feedbackLine * 2)),
             child: Center(
-              child: Text(
-                _feedback,
-                key: const ValueKey('switching-feedback'),
-                style: feedbackStyle,
-                textAlign: TextAlign.center,
+              // Announced once each time it changes; it is cleared before
+              // the next number, which is announced on its own.
+              child: Semantics(
+                container: true,
+                liveRegion: true,
+                child: Text(
+                  _feedback,
+                  key: const ValueKey('switching-feedback'),
+                  style: feedbackStyle,
+                  textAlign: TextAlign.center,
+                ),
               ),
             ),
           ),

@@ -129,7 +129,14 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
                 ),
                 const SizedBox(height: 16),
                 if (_imagePath != null) ...[
-                  MemoryPhoto.daily(imagePath: _imagePath, height: 220),
+                  MemoryPhoto.daily(
+                    imagePath: _imagePath,
+                    height: 220,
+                    label:
+                        'Your photo of the day from '
+                        '${dayLabel((widget.clock ?? DateTime.now)())}',
+                  ),
+
                   const SizedBox(height: 12),
                 ],
                 OutlinedButton.icon(

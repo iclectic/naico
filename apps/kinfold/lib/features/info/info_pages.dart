@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../content/sensitive_copy.dart';
 import '../../widgets/copy_text.dart';
 import '../your_data/your_data_screen.dart';
+import '../../widgets/heading.dart';
 
 /// Links to the evidence page and the memory concerns page.
 class InfoLinks extends StatelessWidget {
@@ -65,12 +66,13 @@ class EvidenceScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(item.title, style: theme.textTheme.titleLarge),
+                    Heading(item.title, style: theme.textTheme.titleLarge),
                     const SizedBox(height: 8),
                     Text(item.finding, style: theme.textTheme.bodyLarge),
                     const SizedBox(height: 12),
-                    Text(
+                    Heading(
                       'What it does not show',
+
                       style: theme.textTheme.titleSmall,
                     ),
                     const SizedBox(height: 4),

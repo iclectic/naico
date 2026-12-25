@@ -49,7 +49,10 @@ class _MemoryLaneGameState extends State<MemoryLaneGame> {
         'Ask a family member to add a memory in Family photos and stories, '
         'under Exercises, to start '
         'playing Memory Lane.',
-    headerBuilder: (context, q) => MemoryPhoto(memory: q.source),
+    // The question says what is known; the label must not give the answer.
+    headerBuilder: (context, q) =>
+        MemoryPhoto(memory: q.source, label: 'The photo for this question'),
+
     revealBuilder: (context, q, correct) => RevealCard(
       headline: correct
           ? 'Yes! That\'s ${q.source.personName}, ${q.source.relationship}.'

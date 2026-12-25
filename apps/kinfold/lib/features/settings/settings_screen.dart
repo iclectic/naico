@@ -4,6 +4,7 @@ import '../../data/settings.dart';
 import 'settings_scope.dart';
 import 'about_screen.dart';
 import 'your_plan_screen.dart';
+import '../../widgets/heading.dart';
 
 /// Text size and motion, with a preview that changes as you choose.
 class SettingsScreen extends StatelessWidget {
@@ -30,9 +31,10 @@ class SettingsScreen extends StatelessWidget {
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: [
-            Text('Text size', style: theme.textTheme.titleLarge),
+            Heading('Text size', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             Semantics(
+              container: true,
               liveRegion: true,
               child: Text(
                 percent == 100 ? 'Standard (100%)' : '$percent%',
@@ -90,7 +92,7 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text('Movement', style: theme.textTheme.titleLarge),
+            Heading('Movement', style: theme.textTheme.titleLarge),
             const SizedBox(height: 4),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
@@ -103,7 +105,8 @@ class SettingsScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 24),
-            Text('Your plan', style: theme.textTheme.titleLarge),
+            Heading('Your plan', style: theme.textTheme.titleLarge),
+
             const SizedBox(height: 4),
             ListTile(
               contentPadding: EdgeInsets.zero,

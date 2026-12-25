@@ -8,12 +8,17 @@ import '../data/family_memory.dart';
 import '../data/photo_store.dart';
 
 /// Shows a memory's photo, or an illustrated placeholder until one is added.
+///
+/// Screen readers hear [semanticsLabel]: by default who is in the photo
+/// and where and when it was taken (see [describe]). A quiz about the photo
+/// passes a label that leaves out the answer.
+
 class MemoryPhoto extends StatelessWidget {
   const MemoryPhoto({
     super.key,
     required this.memory,
     this.height = 220,
-    this.label = 'Family photo',
+    this.label,
   });
 
   /// A photo of the day as a preview memory, so it can be shown here too.
@@ -21,7 +26,7 @@ class MemoryPhoto extends StatelessWidget {
     super.key,
     required String? imagePath,
     this.height = 220,
-    this.label = 'Your photo of the day',
+    String this.label = 'Your photo of the day',
   }) : memory = FamilyMemory(
          id: 'daily',
          personName: '',
@@ -37,8 +42,26 @@ class MemoryPhoto extends StatelessWidget {
   final FamilyMemory memory;
   final double height;
 
+  /// What a screen reader says for the photo. Null: [describe] the memory.
+  final String? label;
+
   /// What a screen reader says for the photo.
-  final String label;
+  String get semanticsLabel => label ?? describe(memory);
+
+  /// Who is in [memory]'s photo, and where and when it was taken, as a
+  /// screen reader should say it: "Photo of Amara, your granddaughter, at
+  /// Brighton beach, 2019".
+  static String describe(FamilyMemory memory) {
+    final who = [
+      memory.personName,
+      memory.relationship,
+    ].map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ');
+    final place = memory.place.trim();
+    final buffer = StringBuffer(who.isEmpty ? 'Family photo' : 'Photo of $who');
+    if (place.isNotEmpty) buffer.write('${who.isEmpty ? '' : ','} at $place');
+    if (memory.year > 0) buffer.write(', ${memory.year}');
+    return buffer.toString();
+  }
 
   static const _icons = {
     MemoryScene.home: Icons.home_rounded,
@@ -85,8 +108,14 @@ class MemoryPhoto extends StatelessWidget {
         _placeholder(scheme);
 
     return Semantics(
+      // Its own node, so the label is not run into the text around it.
+      container: true,
       image: true,
-      label: label,
+
+      label: semanticsLabel,
+
+      // The picture, or the placeholder's icon, says nothing more.
+      excludeSemantics: true,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(20),
         child: SizedBox(

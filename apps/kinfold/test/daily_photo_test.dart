@@ -407,8 +407,8 @@ void main() {
       await tapText(tester, 'Show me');
       expect(find.text('A robin on the fence, in the garden'), findsOneWidget);
       expect(
-        tester.widget<MemoryPhoto>(find.byType(MemoryPhoto)).label,
-        'Your photo of the day',
+        tester.widget<MemoryPhoto>(find.byType(MemoryPhoto)).semanticsLabel,
+        'Your photo of the day from Wednesday 10 June',
       );
 
       await tapText(tester, 'Got it');

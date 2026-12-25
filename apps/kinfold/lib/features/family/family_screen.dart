@@ -8,6 +8,7 @@ import '../../widgets/memory_photo.dart';
 import '../daily_photo/photos_of_the_day_screen.dart';
 import 'add_memory_screen.dart';
 import 'your_stories_screen.dart';
+import '../../widgets/heading.dart';
 
 /// The family's shared memories, and the way to add more.
 class FamilyScreen extends StatelessWidget {
@@ -63,7 +64,7 @@ class FamilyScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      Heading(
                         'No memories yet',
                         style: theme.textTheme.titleLarge,
                       ),
@@ -93,8 +94,9 @@ class FamilyScreen extends StatelessWidget {
                     children: [
                       MemoryPhoto(memory: m, height: 140),
                       const SizedBox(height: 12),
-                      Text(
+                      Heading(
                         '${m.personName}, ${m.relationship}',
+
                         style: theme.textTheme.titleLarge,
                       ),
                       Text(
