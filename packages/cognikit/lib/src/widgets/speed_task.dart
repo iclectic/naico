@@ -162,6 +162,7 @@ class SpeedTask extends StatefulWidget {
     this.frameTimings = const PlatformSpeedFrameTimings(),
     this.maxRepeats = 10,
     this.onDebug,
+    this.introNote,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
   static const taskId = 'speed';
@@ -175,6 +176,10 @@ class SpeedTask extends StatefulWidget {
   /// trial's condition is `stage_<n>`; its [Trial.data] holds the
   /// [SpeedTrial] details.
   final ValueChanged<TaskSession> onComplete;
+
+  /// An extra paragraph for the start screen, such as a note about the
+  /// device.
+  final String? introNote;
 
   /// Called instead of [onComplete] when the session ends with no scored
   /// trials, because presentations kept being repeated. Nothing should be
@@ -619,7 +624,8 @@ class _SpeedTaskState extends State<SpeedTask>
         instructions:
             'Look at the cross in the middle. A picture will flash up '
             'briefly, sometimes with a dot around the edge. Afterwards, '
-            'take your time to say what you saw.\n\n$comfort',
+            'take your time to say what you saw.\n\n$comfort'
+            '${widget.introNote == null ? '' : '\n\n${widget.introNote}'}',
         onStart: _start,
       );
     }

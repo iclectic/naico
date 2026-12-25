@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:cognikit/cognikit.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/persistence.dart';
@@ -20,6 +21,11 @@ class QuickLookGame extends StatefulWidget {
 
   static const taskId = SpeedTask.taskId;
   static const stateKey = 'speed.staircase.v1';
+
+  /// Browsers do not report exactly when a picture reached the screen.
+  static const webNote =
+      'In a web browser, pictures are timed less exactly than in the '
+      'phone app.';
 
   final KeyValueStore store;
   final ValueChanged<TaskSession> onComplete;
@@ -63,6 +69,7 @@ class _QuickLookGameState extends State<QuickLookGame> {
     if (_endedEarly) return _EndedEarly(onSkip: widget.onSkip);
     final saved = QuickLookGame.savedState(widget.store);
     final task = SpeedTask(
+      introNote: kIsWeb ? QuickLookGame.webNote : null,
       onComplete: widget.onComplete,
       // Nothing could be timed properly: save nothing and say so.
       onEndedEarly: () => setState(() => _endedEarly = true),

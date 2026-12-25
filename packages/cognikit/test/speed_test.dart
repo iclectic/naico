@@ -937,4 +937,15 @@ void main() {
       expect(states.last.trialCount, 3);
     });
   });
+
+  testWidgets('an intro note is shown on the start screen', (tester) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: SpeedTask(onComplete: (_) {}, introNote: 'A note.'),
+        ),
+      ),
+    );
+    expect(find.textContaining('A note.'), findsOneWidget);
+  });
 }
