@@ -763,7 +763,10 @@ void main() {
       );
       await tester.pump();
     }
-    for (var i = 0; i < 10; i++) {
+    // Then the copy is cleaned up and the message shown: real file work,
+    // so wait for it rather than a fixed time (slow on a busy machine).
+    final done = find.text('Done. Your copy has gone where you chose.');
+    for (var i = 0; i < 300 && done.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
@@ -785,10 +788,7 @@ void main() {
     expect(jsonEncode(json), contains('Ruth'));
     expect(jsonEncode(json), contains('Margaret'));
     await tester.pumpAndSettle();
-    expect(
-      find.text('Done. Your copy has gone where you chose.'),
-      findsOneWidget,
-    );
+    expect(done, findsOneWidget);
     // The copy made for sharing is not left behind.
     expect(temp.listSync(recursive: true).whereType<File>(), isEmpty);
 
