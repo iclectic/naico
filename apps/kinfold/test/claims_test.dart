@@ -58,6 +58,8 @@ void main() {
       'web/index.html',
       'web/manifest.json',
       'ios/Runner/Info.plist',
+      'android/app/src/main/AndroidManifest.xml',
+      '../../docs/release/store-listing.md',
     ];
     final texts = [
       for (final f in files)

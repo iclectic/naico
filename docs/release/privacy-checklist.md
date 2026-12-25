@@ -1,0 +1,73 @@
+# Privacy checklist (UK GDPR and app stores)
+
+> **Status:** prepared from the code as it is today. A person with legal
+> knowledge must review it before release. Nothing here is legal advice.
+
+## What Kinfold keeps
+
+| Data | Where | Why |
+|---|---|---|
+| First name | On the phone (app settings storage) | To greet the person |
+| Set-up choices: goals, days, time of day, glasses, hearing aid | On the phone | To order suggestions and set the weekly goal |
+| Family photos the person adds, with names, places and years they type | Photos in the app's own folder; details in app storage | To make recall questions and cards |
+| Stories the person types | On the phone | Story questions and cards |
+| Photos of the day and their notes | On the phone | Recall cards a few days later |
+| Exercise results (answers, times) | On the phone | Progress per exercise |
+| Weekly habits plan | On the phone | My week |
+| Recall card schedule | On the phone | Spaced reviews |
+| Settings: text size, reduce motion | On the phone | Accessibility |
+
+**Nothing is sent anywhere.** The app makes no network requests: no
+accounts, no analytics, no crash reporting, no advertising. Check this again
+before every release (search the code for `http`, `Socket` and new
+dependencies).
+
+## Permissions
+
+| Permission | When it is asked | Purpose text |
+|---|---|---|
+| Photos (iOS: photo library) | When the person chooses a photo | "Kinfold uses the photos you choose to make recall exercises. They stay on this device." |
+| Camera | When the person takes a photo | "Kinfold uses the camera when you photograph a family print or take a photo of the day. Photos stay on this device." |
+
+Android uses the system photo picker through `image_picker`, which needs no
+storage permission on current Android versions. Check this on a real device.
+
+## The person's rights
+
+- **Access and portability:** Your data → Copy my data (JSON copied to the
+  clipboard). *Decision needed:* the clipboard may be read by other apps;
+  consider a file share instead.
+- **Erasure:** Your data → Delete everything removes every record, the
+  stored photo files and the app's copies of picked photos. *Check on
+  device:* some Android photo picker cache files may use other names.
+- **Rectification:** names, places, years and stories can be edited in the
+  app; set-up choices in Settings → Your plan.
+
+## Backups
+
+Phone backups (iCloud, Google) may include Kinfold's data, as the Your data
+page explains. *Decision needed:* whether to exclude the app from backups.
+
+## Special category data
+
+The app does not ask about health conditions. Glasses and hearing aid
+answers are optional, stay on the phone and are only used to adjust advice.
+*Decision needed:* whether to keep asking them at all.
+
+## Store data declarations
+
+Because no data leaves the device, the expected answers are:
+
+- **Apple App Privacy:** "Data Not Collected".
+- **Google Play Data safety:** no data collected, no data shared; data is
+  not encrypted in transit because none is transmitted. *Encryption at rest
+  is not yet in place (a decision on adding a dependency is pending).*
+
+## Before release
+
+- [ ] Legal review of this checklist and a short privacy policy page
+- [ ] Decide on encrypted storage
+- [ ] Decide on backups and the clipboard export
+- [ ] Confirm no network calls in the release build (proxy test)
+- [ ] Confirm the Android photo picker needs no extra permissions
+- [ ] Check the store listing passes the claims check and human review

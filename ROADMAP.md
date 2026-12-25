@@ -143,8 +143,11 @@ Story Recall stay as quizzes for now.
 ## ⏳ Phase 6: Release preparation
 
 - [ ] Full accessibility pass
-- [ ] Store listing that follows the claims rules
+- [x] Store listing that follows the claims rules (draft in
+      [docs/release/store-listing.md](docs/release/store-listing.md), checked automatically)
 - [ ] UK GDPR checklist, privacy policy, app store data declarations
+      (checklist drafted in [docs/release/privacy-checklist.md](docs/release/privacy-checklist.md);
+      needs legal review)
       (for professional review)
 - [ ] Testing with at least five people aged 55 and over, including one who
       rarely uses apps
