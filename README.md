@@ -502,9 +502,11 @@ flutter analyze                                   # static analysis
 dart format apps/kinfold packages/cognikit        # formatting
 (cd packages/cognikit && flutter test)            # package tests
 (cd apps/kinfold && flutter test)                 # app tests, incl. claims check
+tool/check.sh                                     # all of the above, as CI does
 ```
 
-GitHub Actions runs all of these on every push and pull request.
+GitHub Actions runs all of these on every push and pull request, and also
+builds the web app in release mode.
 
 </details>
 
