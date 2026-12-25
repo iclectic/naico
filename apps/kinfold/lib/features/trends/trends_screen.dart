@@ -45,6 +45,7 @@ class TrendsScreen extends StatelessWidget {
           _HabitsCard(habits: scope.habits),
           if (progress.isDemo)
             Card(
+              margin: const EdgeInsets.only(bottom: 12),
               color: theme.colorScheme.tertiaryContainer,
               child: const ListTile(
                 leading: Icon(Icons.science_rounded),
@@ -76,6 +77,8 @@ class TrendsScreen extends StatelessWidget {
               ]
               case final untried when untried.isNotEmpty)
             Card(
+              // The same width as the cards above it.
+              margin: const EdgeInsets.only(bottom: 12),
               child: Padding(
                 padding: const EdgeInsets.all(16),
                 child: Column(
