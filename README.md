@@ -223,7 +223,7 @@ The **Progress** tab shows each exercise on its own:
 That's all. Kinfold never turns results into a health score, never compares
 you with other people and never sends alerts about your results.
 
-On **Today**, a weekly goal ("This week: 2 of 3 sessions") replaces daily
+On **Today**, a weekly goal ("Days practised this week: 2 of 3.") replaces daily
 streaks, so a missed day never feels like failure. After a break, Kinfold
 simply says: *"Welcome back. Shall we start with a short one?"*
 
@@ -543,10 +543,17 @@ dart format apps/kinfold packages/cognikit        # formatting
 (cd packages/cognikit && flutter test)            # package tests
 (cd apps/kinfold && flutter test)                 # app tests, incl. claims check
 tool/check.sh                                     # all of the above, as CI does
+tool/build_web.sh                                 # release web build, with a strict Content Security Policy
 ```
 
-GitHub Actions runs all of these on every push and pull request, and also
-builds the web app in release mode.
+GitHub Actions runs all of these on every push to `main` and on every
+pull request, and builds the web app with `tool/build_web.sh`.
+
+Where development stands, what is left and what needs the owner is in
+[DEVELOPMENT_PROGRESS.md](DEVELOPMENT_PROGRESS.md). Release notes for
+reviewers: [security](docs/release/security-review.md),
+[performance](docs/release/performance-review.md) and
+[Android signing](docs/release/android-signing.md).
 
 What a usability walkthrough found, and what changed, is in
 [docs/usability](docs/usability/2026-12-25-walkthrough.md).
