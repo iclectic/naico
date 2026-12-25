@@ -930,6 +930,43 @@ void main() {
       expect(find.text('Which picture was in the middle?'), findsOneWidget);
     });
 
+    testWidgets('reduce motion rebuilds the task only while fading', (
+      tester,
+    ) async {
+      // Default timings: 24 frames of pictures, then 30 of the card.
+      await tester.pumpWidget(
+        _host(
+          SpeedTask(
+            trialCount: 1,
+            random: Random(4),
+            reduceMotion: true,
+            focusDelay: focus,
+            frameInterval: frame,
+            onComplete: (_) {},
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      await tester.tap(focusPoint);
+      await tester.pump();
+      await tester.pump(focus);
+      expect(centre, findsOneWidget);
+      // The progress bar is made afresh each time the whole task is built.
+      final progress = find.byType(TaskProgress);
+      final builds = <Widget>{tester.widget(progress)};
+      var frameCount = 0;
+      while (find.text('Which picture was in the middle?').evaluate().isEmpty) {
+        await tester.pump(frame);
+        builds.add(tester.widget(progress));
+        frameCount++;
+      }
+      expect(frameCount, greaterThanOrEqualTo(24 + 30));
+      // Only the frames where an opacity changes rebuild: three steps of
+      // the fade-in, six of the fade-out, and the change to the question.
+      expect(builds.length, lessThanOrEqualTo(3 + 6 + 2));
+    });
+
     testWidgets('the intro mentions Reduce motion for flashing images', (
       tester,
     ) async {
