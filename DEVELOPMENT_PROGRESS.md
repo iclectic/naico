@@ -136,6 +136,35 @@ photo has no picture yet, which is intended.
 
 _(newest first)_
 
+- **Independent verification (round 3, three agents that did not build
+  the features):**
+  - Every requirement marked done was traced to its code and a proving
+    test in [docs/release/verification.md](docs/release/verification.md).
+    Five requirements that had no test now have one.
+  - Eight end-to-end journeys in `apps/kinfold/test/journeys_test.dart`
+    cover:
+    - set-up, a session and Progress;
+    - a family photo through recall, editing, deleting and Undo;
+    - a story;
+    - My week;
+    - settings surviving a restart;
+    - reminders;
+    - sharing and Delete everything;
+    - a screen reader.
+  - Bugs found and fixed, each with a test that failed first:
+    - the My week message covered Save;
+    - Story Recall and Memory Lane asked for "a story" when they needed
+      one more;
+    - Delete everything left text size and Reduce motion showing;
+    - a session paused before the update read as done;
+    - reminders could return after an interrupted Delete everything;
+    - a share started before Delete everything could still open with
+      the deleted data.
+  - Reminders notice when the phone blocks notifications: a calm note in
+    Your plan, and ignored reminders are not counted meanwhile.
+  - One app clock (`lib/clock.dart`, `AppClock.now`) for everything that
+    depends on the day, so journeys can move through days.
+
 - **Round 3 (lead and three agents), merged on the branch; CI passed on
   `7db4203` for the test job, Android and iOS:**
   - CI now builds a release Android APK and an unsigned iOS app, and runs
@@ -282,6 +311,7 @@ _(newest first)_
 |---|---|---|
 | Independent verification | `agent/verify` (from `7db4203`) | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 689 (676 before, plus 8 journeys and 5 tests for untested requirements), all passed. See [docs/release/verification.md](docs/release/verification.md) |
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
+| Round 3, after independent verification and review | `ebafb6b` | Local `tool/check.sh`: cognikit 207, app 708 (including 8 journeys), all passed. GitHub Actions run 51861941568: test job and Android passed; iOS running |
 | Round 3, all three features merged | `7db4203` | Local `tool/check.sh`: cognikit 207, app 676, all passed. GitHub Actions: test job, Android release APK (permissions: RECEIVE_BOOT_COMPLETED, VIBRATE, POST_NOTIFICATIONS, Android's own dynamic receiver; no INTERNET, no exact alarm) and iOS unsigned build: all passed |
 | Round 3, CI with mobile builds | `658962a` | GitHub Actions run 51852335501: test job (format, analyze, both suites, web build with CSP), Android release APK, iOS unsigned release: all passed |
 | Share a copy of my data | `agent/export` | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 618, all passed. `tool/build_web.sh` release build; Playwright Chromium: download of the zip and Web Share both work, no console errors |
