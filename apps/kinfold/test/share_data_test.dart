@@ -359,6 +359,28 @@ void main() {
       expect(outside.existsSync(), isTrue);
     });
 
+    test('a copy still being made when Delete everything starts is never '
+        'shared, and leaves nothing behind', () async {
+      final folders = await _folders();
+      File('${folders.docs.path}/photo_1.jpg').writeAsBytesSync([1, 2, 3]);
+      final scope = _scope(
+        store: InMemoryStore(),
+        memories: [_memory('m1', 'Amara', 'photo_1.jpg')],
+      );
+      final sheet = _FakeShareSheet(ShareResultStatus.success);
+      // Share is tapped, then Delete everything while the copy is made.
+      final sharing = shareMyData(scope, shareSheet: sheet.call);
+      final deleting = YourDataScreen.deleteEverything(
+        scope,
+        photos: PhotoStore(),
+      );
+      final report = await sharing;
+      await deleting;
+      expect(sheet.params, isNull, reason: 'The share sheet was opened');
+      expect(ShareCopySection.message(report), isNull);
+      expect(folders.temp.listSync(recursive: true), isEmpty);
+    });
+
     test('at start-up, only copies more than an hour old go', () async {
       final folders = await _folders();
       final temp = folders.temp.path;

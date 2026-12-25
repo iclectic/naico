@@ -86,7 +86,10 @@ class YourDataScreen extends StatelessWidget {
     PhotoStore? photos,
   }) async {
     final photoStore = photos ?? PhotoStore.shared;
-    // Reminders come off the phone first, so none arrives after this.
+    // Any copy of the data made for sharing and not yet removed. First, so
+    // a copy still being made is never shared.
+    await ExportFiles.deleteAll();
+    // Reminders come off the phone next, so none arrives after this.
     await scope.reminders.clear();
     for (final m in scope.memories.memories) {
       await photoStore.delete(m.imagePath);
@@ -95,8 +98,6 @@ class YourDataScreen extends StatelessWidget {
       await photoStore.delete(p.imagePath);
     }
     await photoStore.deleteAll();
-    // Any copy of the data made for sharing and not yet removed.
-    await ExportFiles.deleteAll();
     scope.memories.clear();
     scope.stories.clear();
     scope.progress.clear();
@@ -242,6 +243,7 @@ class ShareCopySection extends StatefulWidget {
       ShareOutcome.failed =>
         'Could not make the copy. Please try again, or use Copy as text '
             'below.',
+      ShareOutcome.cancelled => null,
     };
     if (said == null || report.outcome == ShareOutcome.failed) return said;
     final missing = report.photosMissing;
