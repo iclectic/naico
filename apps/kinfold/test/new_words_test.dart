@@ -324,50 +324,60 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    testWidgets('asks first, then shows the meaning and example', (
+    testWidgets('teaches a new word first, then asks on later days', (
       tester,
     ) async {
       final word = newWords.first;
       await pump(tester, RecallCardsScreen(clock: () => _today));
 
+      // First sight: the word, its meaning and example, and one button.
       expect(find.text('Card 1 of 1'), findsOneWidget);
-      expect(find.text("What does '${word.word}' mean?"), findsOneWidget);
-      expect(find.text(word.meaning), findsNothing);
-      expect(find.text('I remembered'), findsNothing);
-
-      await tapText(tester, 'Show me');
+      expect(find.text('A new word'), findsOneWidget);
       expect(find.text(word.meaning), findsOneWidget);
       expect(find.text(word.example), findsOneWidget);
+      expect(find.text("What does '${word.word}' mean?"), findsNothing);
+      expect(find.text('Show me'), findsNothing);
+      expect(find.text('I remembered'), findsNothing);
 
-      await tapText(tester, 'I partly remembered');
+      await tapText(tester, 'Got it');
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
+      // Into the usual schedule: back tomorrow.
       final card = recall.cards.single;
       expect(card.cardId, _id(0));
-      expect(card.lastRating, RecallRating.partly);
+      expect(card.step, 0);
+      expect(card.firstSeen, DateTime(2026, 6, 10));
       expect(card.dueDate, DateTime(2026, 6, 11));
-      expect(progress.sessions.single.taskId, RecallCardsScreen.taskId);
+      // Reading a meaning is not a recall attempt, so it is not scored.
+      expect(progress.sessions, isEmpty);
 
       // Same day again: no second new word.
       await pump(tester, const SizedBox());
       await pump(tester, RecallCardsScreen(clock: () => _today));
       expect(find.text('Nothing to review today.'), findsOneWidget);
 
-      // Tomorrow: yesterday's word is due, then one new word.
+      // Tomorrow: yesterday's word is asked about, then one new word is
+      // taught.
       await pump(tester, const SizedBox());
       await pump(tester, RecallCardsScreen(clock: () => _tomorrow));
       expect(find.text('Card 1 of 2'), findsOneWidget);
       expect(find.text("What does '${word.word}' mean?"), findsOneWidget);
+      expect(find.text(word.meaning), findsNothing);
       await tapText(tester, 'Show me');
+      expect(find.text(word.meaning), findsOneWidget);
+      expect(find.text(word.example), findsOneWidget);
       await tapText(tester, 'I remembered');
-      expect(
-        find.text("What does '${newWords[1].word}' mean?"),
-        findsOneWidget,
-      );
-      await tapText(tester, 'Show me');
-      await tapText(tester, 'I did not remember');
+      expect(find.text('A new word'), findsOneWidget);
+      expect(find.text(newWords[1].meaning), findsOneWidget);
+      await tapText(tester, 'Got it');
       final byId = {for (final c in recall.cards) c.cardId: c};
       expect(byId[_id(0)]!.lastRating, RecallRating.gotIt);
-      expect(byId[_id(1)]!.lastRating, RecallRating.notThisTime);
+      expect(byId[_id(0)]!.step, 1);
+      expect(byId[_id(1)]!.step, 0);
+      expect(byId[_id(1)]!.dueDate, DateTime(2026, 6, 12));
+      // Only the recalled word is scored.
+      final trials = progress.sessions.single.trials;
+      expect(trials, hasLength(1));
+      expect(trials.single.correct, isTrue);
     });
 
     testWidgets('off means no word cards', (tester) async {
@@ -399,16 +409,18 @@ void main() {
       // The next visit offers the next word, never the rested one.
       await pump(tester, const SizedBox());
       await pump(tester, RecallCardsScreen(clock: () => _tomorrow));
-      expect(
-        find.text("What does '${newWords[1].word}' mean?"),
-        findsOneWidget,
-      );
+      expect(find.text('A new word'), findsOneWidget);
+      expect(find.text(newWords[1].meaning), findsOneWidget);
       expect(recall.cards.map((c) => c.cardId), [_id(1)]);
     });
 
     testWidgets('Show me announces the meaning and example', (tester) async {
       final word = newWords.first;
-      await pump(tester, RecallCardsScreen(clock: () => _today));
+      // Taught yesterday, so asked today.
+      recall.sync(const [], const [], learnWords: true, now: _today);
+      recall.rate(_id(0), RecallRating.gotIt, _today);
+      await pump(tester, RecallCardsScreen(clock: () => _tomorrow));
+      expect(find.text("What does '${word.word}' mean?"), findsOneWidget);
       tester.takeAnnouncements();
       await tapText(tester, 'Show me');
       expect(

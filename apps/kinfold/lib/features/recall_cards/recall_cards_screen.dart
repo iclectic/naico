@@ -20,6 +20,10 @@ import '../../widgets/heading.dart';
 /// Each card asks the person to try to remember first. Only then does
 /// "Show me" reveal the answer, and they say how it went. Reviews are
 /// spaced out by [ReviewSchedule].
+///
+/// A new word is the exception: the first time it appears, the card
+/// teaches it, showing the word with its meaning and a single "Got it".
+/// Its meaning is asked for on later reviews.
 class RecallCardsScreen extends StatefulWidget {
   const RecallCardsScreen({super.key, this.clock, this.onDone});
 
@@ -46,6 +50,7 @@ class _Card {
     this.story,
     this.daily,
     this.word,
+    this.teach = false,
   });
 
   final String cardId;
@@ -54,6 +59,10 @@ class _Card {
   final Story? story;
   final DailyPhoto? daily;
   final NewWord? word;
+
+  /// True for a word seen for the first time: the card shows its meaning
+  /// rather than asking for it.
+  final bool teach;
 }
 
 class _RecallCardsScreenState extends State<RecallCardsScreen> {
@@ -101,18 +110,19 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     final byDaily = {for (final p in dailies) p.id: p};
     _queue = [
       for (final card in scope.recall.today(_startedAt))
-        ?_resolve(card.cardId, byMemory, byStory, byDaily),
+        ?_resolve(card, byMemory, byStory, byDaily),
     ];
     _hadCards = _queue!.isNotEmpty;
   }
 
   /// The card with what it is about, or null if that has gone.
   static _Card? _resolve(
-    String cardId,
+    CardState state,
     Map<String, FamilyMemory> memories,
     Map<String, Story> stories,
     Map<String, DailyPhoto> dailies,
   ) {
+    final cardId = state.cardId;
     final ref = RecallCardRef.parse(cardId);
     if (ref == null) return null;
     switch (ref.source) {
@@ -127,7 +137,9 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
         return memory == null ? null : _Card(cardId, ref.kind, memory: memory);
       case RecallCardSource.word:
         final word = newWordNamed(ref.sourceId);
-        return word == null ? null : _Card(cardId, ref.kind, word: word);
+        return word == null
+            ? null
+            : _Card(cardId, ref.kind, word: word, teach: state.isNew);
     }
   }
 
@@ -179,6 +191,15 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     _trials.add(
       Trial(correct: rating == RecallRating.gotIt, condition: rating.name),
     );
+    _next();
+  }
+
+  /// A new word has been read. It goes into the review schedule as any
+  /// first try does (back tomorrow), but nothing was recalled, so it adds
+  /// no trial to the score.
+  void _learnt() {
+    final card = _queue![_index];
+    AppScope.of(context).recall.rate(card.cardId, RecallRating.gotIt, _now());
     _next();
   }
 
@@ -347,6 +368,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
           ),
         const SizedBox(height: 16),
         Heading(switch (card) {
+          _Card(word: final _?, teach: true) => 'A new word',
           _Card(word: final word?) => "What does '${word.word}' mean?",
           _Card(daily: final daily?) =>
             'What did you photograph on ${dayLabel(daily.takenOn, now: _now())}?',
@@ -357,7 +379,24 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
           _Card(kind: RecallCardKind.meaning) => 'What does it mean?',
         }, style: theme.textTheme.headlineMedium),
         const SizedBox(height: 16),
-        if (!_revealed) ...[
+        if (card.teach) ...[
+          Semantics(
+            container: true,
+            child: _Answer(card: card, now: _now()),
+          ),
+          const SizedBox(height: 20),
+          Text(
+            'Read the meaning. Kinfold will ask about this word on another '
+            'day.',
+            style: theme.textTheme.titleLarge,
+          ),
+          const SizedBox(height: 20),
+          FilledButton(
+            style: _bigButton,
+            onPressed: _learnt,
+            child: const Text('Got it'),
+          ),
+        ] else if (!_revealed) ...[
           Text(
             card.word == null
                 ? 'Take a moment to remember. Then tap Show me.'
