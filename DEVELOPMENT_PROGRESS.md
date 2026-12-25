@@ -64,12 +64,12 @@ photo has no picture yet, which is intended.
 
 | # | Task | Area | Owner | Status |
 |---|---|---|---|---|
-| 1 | Teach a new word before quizzing it | Product, frontend | Agent: product | In progress |
-| 2 | Lighter Add a family photo form | Frontend | Agent: product | In progress |
-| 3 | Relationship capitalisation | Frontend | Agent: product | In progress |
-| 4 | Undo after deleting a family photo | Frontend | Agent: product | In progress |
-| 5 | Practised day vs Today's session card | Product | Agent: product | In progress |
-| 6 | Security and privacy audit and fixes | Security | Agent: security | In progress |
+| 1 | Teach a new word before quizzing it | Product, frontend | Agent: product | Done (merged) |
+| 2 | Lighter Add a family photo form | Frontend | Agent: product | Done (merged) |
+| 3 | Relationship capitalisation | Frontend | Agent: product | Done (merged) |
+| 4 | Undo after deleting a family photo | Frontend | Agent: product | Done (merged) |
+| 5 | Practised day vs Today's session card | Product | Agent: product | Done (merged) |
+| 6 | Security and privacy audit and fixes | Security | Agent: security | Done (merged) |
 | 7 | Performance audit and fixes | Performance | Agent: performance | Done (merged) |
 | 8 | Accessibility: dark-mode delete colour, icons in buttons, semantics sweep | Accessibility | Agent: accessibility | In progress |
 | 9 | Architecture review of state and persistence | Architecture | Lead | Done |
@@ -78,6 +78,28 @@ photo has no picture yet, which is intended.
 ## Completed
 
 _(newest first)_
+
+- **Security and privacy** (agent; see
+  [docs/release/security-review.md](docs/release/security-review.md)):
+  - Release logs give only the kind of error, never saved text.
+  - Damaged data is set aside once rather than on every start, and is
+    included in Copy my data.
+  - Photo file names are checked; Delete photo can only remove Kinfold's
+    own `photo_…` files; picked photos have a height limit.
+  - An impossible saved reaction time no longer loses the session.
+  - The web release, built by `tool/build_web.sh` (now used in CI), has a
+    strict Content Security Policy. The lead checked it separately in
+    Chromium: the app renders with no console errors.
+  - New tests: Delete everything leaves no saved value or file; every
+    screen opens with extreme saved values; Android and iOS settings.
+- **Product** (agent):
+  - A new word is taught first and asked on later days.
+  - Only "Who is in the photo?" is required for a family photo, and every
+    screen copes with the other fields left blank.
+  - Relationships read "Tom, your grandson".
+  - Undo for 10 seconds after deleting a family photo, which restores its
+    recall cards exactly.
+  - Today's session card agrees when the day already counts.
 
 - **Reliable timing tests.** The recall quiz test now uses the test's own
   wall clock. The performance tests use the fastest of several runs.
@@ -108,6 +130,7 @@ _(newest first)_
 | When | Commit | Result |
 |---|---|---|
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
+| After performance, product and security merges | merge of `agent/security` | `tool/check.sh`: format ok, analysis ok, cognikit 205, app 526, all passed. `tool/build_web.sh` release build with CSP; Chromium smoke test: no console errors |
 
 ## Blockers
 
@@ -129,4 +152,13 @@ options in [docs/decisions](docs/decisions/README.md).
 
 - On iOS, swipe-back is turned off on exercise pages so that leaving
   part-way can be confirmed. The back arrow still works.
-- Browser storage holds about 30 photos.
+- Browser storage holds about 30 photos (about 5 MB of local storage in
+  all).
+- If the app closes during the 10-second Undo after deleting a family
+  photo, its file stays until Delete everything. A start-up sweep was
+  rejected: if a store failed to load, it could delete real photos.
+- The Content Security Policy applies only to builds made with
+  `tool/build_web.sh`, because `flutter run -d chrome` needs inline
+  scripts.
+- Release logs give only the kind of error, so bug reports need steps to
+  reproduce.
