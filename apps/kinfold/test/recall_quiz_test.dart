@@ -8,6 +8,9 @@ void main() {
     tester,
   ) async {
     TaskSession? result;
+    // Wall time for the whole test. The quiz's own clock starts inside it
+    // and must leave out the time away, however slow the machine is.
+    final wall = Stopwatch()..start();
     await tester.pumpWidget(
       MaterialApp(
         home: Scaffold(
@@ -53,8 +56,12 @@ void main() {
     await tester.tap(find.text('Finish'));
     await tester.pump();
 
+    wall.stop();
     expect(result!.trials.single.correct, isTrue);
-    expect(result!.trials.single.reactionTime, lessThan(away));
+    expect(
+      result!.trials.single.reactionTime,
+      lessThanOrEqualTo(wall.elapsed - away),
+    );
   });
 
   testWidgets('pressing Finish twice reports the session once', (tester) async {

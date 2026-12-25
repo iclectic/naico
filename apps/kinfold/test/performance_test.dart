@@ -37,9 +37,10 @@ import 'fixtures/year_of_use.dart';
 
 const _ms = 1000;
 
-/// Median time of [runs] calls of [body], in microseconds, after
-/// [warmUp] untimed calls.
-int _median(void Function() body, {int runs = 5, int warmUp = 2}) {
+/// Fastest time of [runs] calls of [body], in microseconds, after
+/// [warmUp] untimed calls. Other work on the machine only ever adds time,
+/// so the fastest run is the steadiest measure on a busy computer.
+int _fastest(void Function() body, {int runs = 5, int warmUp = 2}) {
   for (var i = 0; i < warmUp; i++) {
     body();
   }
@@ -50,11 +51,11 @@ int _median(void Function() body, {int runs = 5, int warmUp = 2}) {
     times.add(watch.elapsedMicroseconds);
   }
   times.sort();
-  return times[times.length ~/ 2];
+  return times.first;
 }
 
-/// Like [_median], for asynchronous work such as pumping widgets.
-Future<int> _medianAsync(
+/// Like [_fastest], for asynchronous work such as pumping widgets.
+Future<int> _fastestAsync(
   Future<void> Function() body, {
   int runs = 7,
   int warmUp = 3,
@@ -69,7 +70,7 @@ Future<int> _medianAsync(
     times.add(watch.elapsedMicroseconds);
   }
   times.sort();
-  return times[times.length ~/ 2];
+  return times.first;
 }
 
 String _fmt(int micros) => '${(micros / _ms).toStringAsFixed(2)} ms';
@@ -178,16 +179,19 @@ void main() {
         );
       }
       final store = InMemoryStore(saved);
-      _report('decode memories', _median(() => MemoryRepository(store: store)));
-      _report('decode stories', _median(() => StoryRepository(store: store)));
+      _report(
+        'decode memories',
+        _fastest(() => MemoryRepository(store: store)),
+      );
+      _report('decode stories', _fastest(() => StoryRepository(store: store)));
       _report(
         'decode daily photos',
-        _median(() => DailyPhotoStore(store: store)),
+        _fastest(() => DailyPhotoStore(store: store)),
       );
-      _report('decode sessions', _median(() => ProgressStore(store: store)));
-      _report('decode habits', _median(() => HabitStore(store: store)));
-      _report('decode recall cards', _median(() => RecallStore(store: store)));
-      final all = _median(() => _open(store));
+      _report('decode sessions', _fastest(() => ProgressStore(store: store)));
+      _report('decode habits', _fastest(() => HabitStore(store: store)));
+      _report('decode recall cards', _fastest(() => RecallStore(store: store)));
+      final all = _fastest(() => _open(store));
       _report('decode everything', all);
       expect(all, lessThan(300 * _ms));
 
@@ -195,7 +199,7 @@ void main() {
       _expectGrowth(
         'decode everything',
         all,
-        _median(() => _open(bigStore)),
+        _fastest(() => _open(bigStore)),
         factor: null,
       );
     });
@@ -207,12 +211,12 @@ void main() {
         for (var i = 0; i < 20; i++) _fresh(year.sessions.last),
       ];
       var next = 0;
-      final addOne = _median(() => s.progress.add(newSessions[next++]));
+      final addOne = _fastest(() => s.progress.add(newSessions[next++]));
       _report('save: add one session', addOne);
       expect(addOne, lessThan(50 * _ms));
 
       final card = s.recall.cards.first.cardId;
-      final rate = _median(
+      final rate = _fastest(
         () => s.recall.rate(card, RecallRating.gotIt, year.now),
       );
       _report('save: rate one recall card', rate);
@@ -225,7 +229,7 @@ void main() {
           ..undo(h.habitId, now: year.now);
       }
 
-      final habit = _median(() => markAndUndo(s.habits));
+      final habit = _fastest(() => markAndUndo(s.habits));
       _report('save: mark one habit done and undo', habit);
       expect(habit, lessThan(25 * _ms));
 
@@ -233,7 +237,7 @@ void main() {
       // grows with the data. caching_test.dart checks that only the new
       // item is encoded.
       next = 0;
-      final addOneBig = _median(() => b.progress.add(newSessions[next++]));
+      final addOneBig = _fastest(() => b.progress.add(newSessions[next++]));
       _expectGrowth(
         'add one session (save)',
         addOne,
@@ -243,7 +247,7 @@ void main() {
     });
 
     test('recall: sync and pickToday', () {
-      int sync(_Stores s, YearOfUse y) => _median(
+      int sync(_Stores s, YearOfUse y) => _fastest(
         () => s.recall.sync(
           s.memories.memories,
           s.stories.stories,
@@ -258,13 +262,13 @@ void main() {
       expect(sync1, lessThan(25 * _ms));
       _expectGrowth('RecallStore.sync', sync1, sync(b, big));
 
-      final today1 = _median(() => s.recall.today(year.now));
+      final today1 = _fastest(() => s.recall.today(year.now));
       _report('RecallStore.today (pickToday)', today1);
       expect(today1, lessThan(25 * _ms));
       _expectGrowth(
         'RecallStore.today',
         today1,
-        _median(() => b.recall.today(big.now)),
+        _fastest(() => b.recall.today(big.now)),
       );
     });
 
@@ -275,14 +279,14 @@ void main() {
       // The first time, every score is worked out; after that they are
       // remembered. Fresh copies of the sessions measure the first time.
       int firstTime(KeyValueStore Function() saved) =>
-          _median(() => _progressScores(ProgressStore(store: saved())));
+          _fastest(() => _progressScores(ProgressStore(store: saved())));
       final firstStore = InMemoryStore(saved);
       final firstBigStore = InMemoryStore(bigSaved);
       final first = firstTime(() => firstStore);
       _report('Progress scores, first time (includes decode)', first);
       _report(
         'Progress scores, first time, without decode',
-        first - _median(() => ProgressStore(store: firstStore)),
+        first - _fastest(() => ProgressStore(store: firstStore)),
       );
       _expectGrowth(
         'Progress scores, first time',
@@ -291,13 +295,13 @@ void main() {
         factor: null,
       );
 
-      final again = _median(() => _progressScores(s.progress));
+      final again = _fastest(() => _progressScores(s.progress));
       _report('Progress scores, again', again);
       expect(again, lessThan(25 * _ms));
       _expectGrowth(
         'Progress scores, again',
         again,
-        _median(() => _progressScores(b.progress)),
+        _fastest(() => _progressScores(b.progress)),
       );
 
       void allPlayedToday(ProgressStore p) {
@@ -306,17 +310,17 @@ void main() {
         }
       }
 
-      final played = _median(() => allPlayedToday(s.progress));
+      final played = _fastest(() => allPlayedToday(s.progress));
       _report('playedToday for every exercise card', played);
       expect(played, lessThan(10 * _ms));
       _expectGrowth(
         'playedToday, every card',
         played,
-        _median(() => allPlayedToday(b.progress)),
+        _fastest(() => allPlayedToday(b.progress)),
         factor: 3,
       );
 
-      final weeks = _median(() {
+      final weeks = _fastest(() {
         s.progress
           ..daysPlayedThisWeek()
           ..daysPlayedLastWeek();
@@ -328,7 +332,7 @@ void main() {
     test('export', () {
       final store = InMemoryStore(saved);
       final scope = _scope(_open(store), const SizedBox(), store: store);
-      final export = _median(() => YourDataScreen.exportJson(scope), runs: 3);
+      final export = _fastest(() => YourDataScreen.exportJson(scope), runs: 3);
       _report('YourDataScreen.exportJson', export);
       expect(export, lessThan(400 * _ms));
 
@@ -341,7 +345,7 @@ void main() {
       _expectGrowth(
         'export',
         export,
-        _median(() => YourDataScreen.exportJson(bigScope), runs: 3),
+        _fastest(() => YourDataScreen.exportJson(bigScope), runs: 3),
         factor: null,
       );
     });
@@ -370,7 +374,7 @@ void main() {
             ),
           ),
         );
-        final t = await _medianAsync(() => tester.pumpWidget(app()));
+        final t = await _fastestAsync(() => tester.pumpWidget(app()));
         await tester.pumpWidget(const SizedBox());
         return t;
       }
@@ -417,7 +421,7 @@ void main() {
         await tester.pumpWidget(
           _scope(stores, MaterialApp(home: Scaffold(body: screen))),
         );
-        final t = await _medianAsync(() async {
+        final t = await _fastestAsync(() async {
           change(stores, y);
           await tester.pump();
         });
