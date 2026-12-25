@@ -32,7 +32,7 @@ build everyday habits that support brain health.
 - Recall cards made from your own family photos and stories. Try to
   remember first, then tap Show me.
 - Cards come back after a few days, then a week, then longer.
-- Rest any photo at any time.
+- Stop Kinfold asking about any photo, at any time.
 - An optional Photo of the day to look back on later.
 
 **Live**

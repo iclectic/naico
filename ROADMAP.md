@@ -22,7 +22,7 @@ app can promise to prevent dementia.
 | **0. Review against the brief** | ✅ Done |
 | **1. Foundations** | 🚧 Mostly done: claims check, evidence and concerns pages, weekly goal, new tabs, large text and reduce motion, set-up. Encrypted storage waits for a decision |
 | **2. Speed exercise** | 🚧 Built (Quick Look). Needs checking on real phones |
-| **3. Recall** | 🚧 Recall cards with spaced reviews, Rest this photo, Photo of the day and Learn a new word. Licensed picture sets wait for a decision |
+| **3. Recall** | 🚧 Recall cards with spaced reviews, Stop asking about this photo, Photo of the day and Learn a new word. Licensed picture sets wait for a decision |
 | **4. Session and week** | 🚧 Short and standard sessions, rotating challenges, weekly habits plan. Reminders not started |
 | 5. Depth | 🚧 Copy, correct and delete your data; photography course; versioned saved data. Boosters planned |
 | 6. Release preparation | ⏳ Planned |
@@ -119,7 +119,7 @@ simulator.
       partly remembered** or **I did not remember**
 - [x] Review after 1, 3, 7, 14, 30, then 60 days; up to five new cards a day
 - [x] Optional Photo of the day, asked about a few days later
-- [x] **Rest this photo** on every card, removing it at once
+- [x] **Stop asking about this photo** on every card, removing it at once
 - [x] Photos stay on the device; no face analysis, no uploads
 
 Recall cards are built from your family photos and stories. Memory Lane and
@@ -185,6 +185,6 @@ more languages, a formal university study.
 | Wording that implies a health benefit | `claims.md`, an automated check, and human review |
 | Worrying people when results dip | No alerts, no medical reasons, the same calm sentence every time |
 | Speed exercise timing is inaccurate on some phones | Frame-based timing, dropped-frame detection, real-device testing |
-| Personal photos cause distress | **Rest this photo**, no cheerful effects, no automatic captions |
+| Personal photos cause distress | **Stop asking about this photo**, no cheerful effects, no automatic captions |
 | People stop using it | Weekly goals, short sessions, habits that matter in real life |
 | Privacy | Offline first, data on the device, no trackers, export and delete |

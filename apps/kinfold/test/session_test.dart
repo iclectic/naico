@@ -311,6 +311,21 @@ void main() {
     );
   });
 
+  test('Progress names each challenge as part of Today\'s challenge', () {
+    expect(
+      {
+        for (final k in ChallengeKind.values)
+          k.taskId: gameById(k.taskId)!.title,
+      },
+      {
+        'challenge_maths': 'Today\'s challenge: everyday maths',
+        'challenge_patterns': 'Today\'s challenge: patterns',
+        'challenge_words': 'Today\'s challenge: words',
+        'challenge_switching': 'Today\'s challenge: switching',
+      },
+    );
+  });
+
   test('Today\'s challenge counts as done after any challenge', () {
     final progress = ProgressStore();
     final card = gameById(TodaysChallenge.taskId)!;

@@ -59,7 +59,7 @@ class PhotosOfTheDayScreen extends StatelessWidget {
                 else ...[
                   Text(
                     'A few days after each photo, Kinfold asks what it was. '
-                    'Rest a photo to leave it out.',
+                    'To leave one out, tap Stop asking about this photo.',
                     style: theme.textTheme.titleMedium,
                   ),
                   const SizedBox(height: 16),
@@ -170,7 +170,7 @@ class _DailyPhotoTile extends StatelessWidget {
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        'Resting',
+                        'Kinfold does not ask about this photo',
                         style: theme.textTheme.titleMedium,
                       ),
                     ),
@@ -186,14 +186,14 @@ class _DailyPhotoTile extends StatelessWidget {
                   OutlinedButton(
                     style: OutlinedButton.styleFrom(minimumSize: _button),
                     onPressed: () => _setResting(context, false),
-                    child: const Text('Use again'),
+                    child: const Text('Start asking again'),
                   )
                 else
                   OutlinedButton.icon(
                     style: OutlinedButton.styleFrom(minimumSize: _button),
                     onPressed: () => _setResting(context, true),
                     icon: const Icon(Icons.bedtime_outlined),
-                    label: const Text('Rest this photo'),
+                    label: const Text('Stop asking about this photo'),
                   ),
                 OutlinedButton.icon(
                   style: OutlinedButton.styleFrom(minimumSize: _button),

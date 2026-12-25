@@ -81,20 +81,20 @@ void main() {
       expect(_error('Please fill this in'), findsNWidgets(3));
     });
 
-    testWidgets('Add a memory', (tester) async {
+    testWidgets('Add a family photo', (tester) async {
       final memories = MemoryRepository();
       await _pumpScreen(
         tester,
         AddMemoryScreen(photos: _FakePhotos()),
         memories: memories,
       );
-      final save = find.text('Save memory');
+      final save = find.text('Save family photo');
       await tester.scrollUntilVisible(
         save,
         200,
         scrollable: find.byType(Scrollable).first,
       );
-      await tapVisible(tester, 'Save memory');
+      await tapVisible(tester, 'Save family photo');
       expect(memories.memories, isEmpty);
       final who = find.widgetWithText(TextFormField, 'Who is in the photo?');
       await tester.scrollUntilVisible(

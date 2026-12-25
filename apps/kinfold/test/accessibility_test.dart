@@ -465,10 +465,13 @@ void main() {
 
     for (final (page, open) in <(String, Future<void> Function(WidgetTester))>[
       (
-        'Edit this memory',
+        'Edit this family photo',
         (tester) async {
           await openTab(tester, 'Family');
-          await tapFirstInList(tester, find.byTooltip('Edit this memory'));
+          await tapFirstInList(
+            tester,
+            find.byTooltip('Edit this family photo'),
+          );
         },
       ),
       (
@@ -523,7 +526,9 @@ void main() {
         await tester.pumpAndSettle();
       }
     });
-    testWidgets('Welcome, Add a memory and the info pages', (tester) async {
+    testWidgets('Welcome, Add a family photo and the info pages', (
+      tester,
+    ) async {
       await pumpApp(tester, profile: Profile());
       expectNoSmallText(tester, 'Welcome');
       await tester.tap(find.text('Let\'s begin'));
@@ -559,14 +564,14 @@ void main() {
       }
 
       await openTab(tester, 'Family');
-      await tester.tap(find.text('Add a memory'));
+      await tester.tap(find.text('Add a family photo'));
       await tester.pumpAndSettle();
       final handle = tester.ensureSemantics();
       await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
       handle.dispose();
       await tester.enterText(find.byType(TextFormField).first, 'Kemi');
       await tester.pumpAndSettle();
-      expectNoSmallText(tester, 'Add a memory');
+      expectNoSmallText(tester, 'Add a family photo');
     });
   });
 
@@ -791,7 +796,7 @@ void main() {
       });
     }
 
-    testWidgets('Today links, story and Add a memory', (tester) async {
+    testWidgets('Today links, story and Add a family photo', (tester) async {
       await pumpApp(tester, textScale: 2);
       for (final link in [
         // Top to bottom: the list stays scrolled when coming back.
@@ -808,10 +813,10 @@ void main() {
         await tester.pumpAndSettle();
       }
       await openTab(tester, 'Family');
-      await tester.tap(find.text('Add a memory'));
+      await tester.tap(find.text('Add a family photo'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      await scrollThrough(tester, where: 'Add a memory');
+      await scrollThrough(tester, where: 'Add a family photo');
     });
 
     for (final title in [

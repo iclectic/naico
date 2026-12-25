@@ -10,9 +10,9 @@ the phone (or "photo (web)" in the web version).
 | Part | What it holds |
 |---|---|
 | `name` | The name given at set-up |
-| `memories` | Family photos: `id`, `personName`, `relationship`, `place`, `year`, `caption`, `addedBy`, `scene` (the built-in picture used when there is no photo), `imagePath`, `resting` (true when hidden from exercises) |
-| `stories` | Stories: `id`, `toldAt` (date and time), `title`, `text`, `who`, `where`, `skipped` (true for "Skip today") |
-| `photosOfTheDay` | `id`, `takenOn` (date), `imagePath`, `note`, `resting` |
+| `memories` | Family photos: `id`, `personName`, `relationship`, `place`, `year`, `caption`, `addedBy`, `scene` (the built-in picture used when there is no photo), `imagePath`, `resting` (true after **Stop asking about this photo**: left out of exercises) |
+| `stories` | Stories: `id`, `toldAt` (date and time), `title`, `text`, `who`, `where`, `skipped` (true after **Stop asking about this story**: left out of recall cards) |
+| `photosOfTheDay` | `id`, `takenOn` (date), `imagePath`, `note`, `resting` (true after **Stop asking about this photo**) |
 | `sessions` | One entry per exercise played: `taskId`, `domain`, `startedAt`, and `trials`. Each trial has `correct`, `rtMs` (time to answer in milliseconds, when timed), `condition`, and `data` (details of what was shown) |
 | `weeklyPlans` | My week: `weekStart` (Monday), `habitId`, `timesDone` |
 | `recallCards` | One per recall card: `cardId`, `step` (how far along the review intervals), `due` (next review date), `lastRating` (gotIt, partly or notThisTime), `firstSeen`, `lastSeen` |

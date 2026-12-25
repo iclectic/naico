@@ -188,10 +188,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     scope.recall.removeMemory(memory.id);
     // Later cards from the same photo go too, not just this one.
     _dropCurrent((c) => c.memory?.id == memory.id);
-    _tell(
-      'This photo is resting. You can use it again from Family photos '
-      'and stories, under Exercises.',
-    );
+    _tell('Kinfold will not ask about this photo again. $_familyUndo');
   }
 
   void _restDaily(DailyPhoto photo) {
@@ -199,7 +196,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     scope.dailyPhotos.setResting(photo.id, resting: true);
     scope.recall.removeSource(RecallCardSource.daily, photo.id);
     _dropCurrent((c) => c.daily?.id == photo.id);
-    _tell('This photo is resting. It will not come up again.');
+    _tell('Kinfold will not ask about this photo again. $_dailyUndo');
   }
 
   /// Removes the word's card for good. Words already started stay
@@ -213,7 +210,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     );
     scope.recall.removeSource(RecallCardSource.word, word.word);
     _dropCurrent((c) => c.word?.word == word.word);
-    _tell('This word is resting. It will not come up again.');
+    _tell('Kinfold will not ask about this word again. $_wordUndo');
   }
 
   void _skipStory(Story story) {
@@ -223,7 +220,7 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     _dropCurrent((c) => c.story?.id == story.id);
     _tell(
       'This story will not come up in recall cards again. It is still '
-      'saved in Kinfold.',
+      'saved in Kinfold. $_storyUndo',
     );
   }
 
@@ -276,8 +273,8 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
         text: 'Nothing to review today.',
         detail: nothingAdded
             ? 'Recall cards are made from your family photos, your '
-                  'stories and your photos of the day. Add one on Today, '
-                  'and cards will appear here.'
+                  'stories and your photos of the day. Tell a story or take a '
+                  'photo of the day on Today, and cards will appear here.'
             : 'Your cards come back when they are due. See you tomorrow.',
       );
     }
@@ -402,45 +399,84 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
             child: const Text('I did not remember'),
           ),
         ],
-        if (memory != null) ...[
-          const SizedBox(height: 28),
-          TextButton.icon(
-            style: _bigButton,
+        if (memory != null)
+          _StopAsking(
             onPressed: () => _rest(memory),
-            icon: const Icon(Icons.bedtime_outlined),
-            label: const Text('Rest this photo'),
+            icon: Icons.bedtime_outlined,
+            label: 'Stop asking about this photo',
+            undo: _familyUndo,
           ),
-        ],
-        if (card.daily case final daily?) ...[
-          const SizedBox(height: 28),
-          TextButton.icon(
-            style: _bigButton,
+        if (card.daily case final daily?)
+          _StopAsking(
             onPressed: () => _restDaily(daily),
-            icon: const Icon(Icons.bedtime_outlined),
-            label: const Text('Rest this photo'),
+            icon: Icons.bedtime_outlined,
+            label: 'Stop asking about this photo',
+            undo: _dailyUndo,
           ),
-        ],
-        if (card.word case final word?) ...[
-          const SizedBox(height: 28),
-          TextButton.icon(
-            style: _bigButton,
+        if (card.word case final word?)
+          _StopAsking(
             onPressed: () => _restWord(word),
-            icon: const Icon(Icons.bedtime_outlined),
-            label: const Text('Rest this word'),
+            icon: Icons.bedtime_outlined,
+            label: 'Stop asking about this word',
+            undo: _wordUndo,
           ),
-        ],
-        if (card.story case final story?) ...[
-          const SizedBox(height: 28),
-          TextButton.icon(
-            style: _bigButton,
+        if (card.story case final story?)
+          _StopAsking(
             onPressed: () => _skipStory(story),
-            icon: const Icon(Icons.skip_next_rounded),
-            label: const Text('Skip this story'),
+            icon: Icons.skip_next_rounded,
+            label: 'Stop asking about this story',
+            undo: 'Recall cards will leave it out. $_storyUndo',
           ),
-        ],
       ],
     );
   }
+}
+
+/// Where each "Stop asking" can be undone, if it can. Shown under the
+/// button and again once it is tapped.
+const _familyUndo =
+    'You can undo this in Family photos and stories, under Exercises.';
+const _dailyUndo =
+    'You can undo this in Photos of the day, in Family photos and stories.';
+const _storyUndo =
+    'You can undo this in Your stories, in Family photos and stories.';
+// Nothing turns a word back on, so say so rather than suggest a way.
+const _wordUndo = 'This cannot be undone.';
+
+/// The button that stops Kinfold asking about a photo, word or story, with
+/// a line under it saying how to undo it.
+class _StopAsking extends StatelessWidget {
+  const _StopAsking({
+    required this.onPressed,
+    required this.icon,
+    required this.label,
+    required this.undo,
+  });
+
+  final VoidCallback onPressed;
+  final IconData icon;
+  final String label;
+  final String undo;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(top: 28),
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextButton.icon(
+          style: _bigButton,
+          onPressed: onPressed,
+          icon: Icon(icon),
+          label: Text(label),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 12),
+          child: Text(undo, style: Theme.of(context).textTheme.bodyLarge),
+        ),
+      ],
+    ),
+  );
 }
 
 /// What a screen reader says for a family photo on a card: everything but

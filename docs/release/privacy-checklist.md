@@ -16,7 +16,7 @@
 | Weekly habits plan | On the phone | My week |
 | Recall card schedule | On the phone | Spaced reviews |
 | Settings: text size, reduce motion | On the phone | Accessibility |
-| "Learn a new word" choice and rested words | On the phone | Word cards |
+| "Learn a new word" choice and words Kinfold stopped asking about | On the phone | Word cards |
 | Photography course weeks ticked | On the phone | Shows progress through the course |
 
 **Nothing is sent anywhere.** The app makes no network requests: no
@@ -47,15 +47,16 @@ storage permission on current Android versions. Check this on a real device.
   own temporary folder, including subfolders. *Check on a real Android
   and iOS phone* that no copies remain elsewhere.
 - **Rectification:** set-up choices can be changed in Settings → Your
-  plan. In Family, each family photo has **Edit**, which opens the same
-  form used to add it, filled in: who is in it, how they are related,
-  where, the year, the story, who shared it and the kind of moment can all
-  be corrected, and the photo itself can be replaced (the old photo file is
-  deleted once the change is saved, unless another memory uses it). Each
-  family photo also has **Remove memory**, which after a confirmation
-  deletes the memory, its photo file and its recall cards. In Family →
-  Your stories, each story has **Edit** (title, what happened, who and
-  where; it keeps the day it was told) and **Delete**, which after a
+  plan. In Family photos and stories, each family photo has **Edit**,
+  which opens the same form used to add it, filled in: who is in it, how
+  they are related, where, the year, the story, who shared it and the kind
+  of moment can all be corrected, and the photo itself can be replaced (the
+  old photo file is deleted once the change is saved, unless another family
+  photo uses it). Each family photo also has **Remove photo**, which after
+  a confirmation deletes it, its photo file and its recall cards. In Family
+  photos and stories → Your stories, each story has **Edit** (title, what
+  happened, who and where; it keeps the day it was told) and **Delete**,
+  which after a
   confirmation removes the story and its recall card. Edits keep the
   record's id, so recall card progress carries over. Photos of the day can
   be deleted, and their notes edited. The person's name can
