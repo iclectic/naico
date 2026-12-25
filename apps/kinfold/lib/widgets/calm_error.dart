@@ -21,13 +21,24 @@ class CalmError extends StatelessWidget {
     ErrorWidget.builder = (_) => const CalmError();
   }
 
+  /// Background and text colours for [brightness]: fixed, because this may
+  /// be shown where there is no theme yet. Both pairs are above 7:1.
+  static (Color, Color) coloursFor(Brightness brightness) =>
+      brightness == Brightness.dark
+      ? (const Color(0xFF0E1513), const Color(0xFFDDE4E1))
+      : (const Color(0xFFF5F7F6), const Color(0xFF1B1F1E));
+
   @override
   Widget build(BuildContext context) {
-    // May be shown where there is no theme or text direction yet.
+    // May be shown where there is no theme or text direction yet, so this
+    // follows the phone's light or dark setting directly, as the app does.
+    final (background, text) = coloursFor(
+      MediaQuery.maybePlatformBrightnessOf(context) ?? Brightness.light,
+    );
     return Directionality(
       textDirection: TextDirection.ltr,
       child: ColoredBox(
-        color: Color(0xFFF5F7F6),
+        color: background,
         child: Center(
           child: Padding(
             padding: EdgeInsets.all(24),
@@ -39,7 +50,7 @@ class CalmError extends StatelessWidget {
               style: TextStyle(
                 fontSize: 20,
                 height: 1.4,
-                color: Color(0xFF1B1F1E),
+                color: text,
                 decoration: TextDecoration.none,
               ),
             ),

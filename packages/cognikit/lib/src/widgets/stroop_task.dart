@@ -157,12 +157,7 @@ class _StroopTaskState extends State<StroopTask>
                       liveRegion: true,
                       excludeSemantics: true,
 
-                      child: DecoratedBox(
-                        decoration: BoxDecoration(
-                          color: StroopColor.background,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: theme.colorScheme.outline),
-                        ),
+                      child: _Panel(
                         child: Padding(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 24,
@@ -216,7 +211,7 @@ class _AnswerButtons extends StatelessWidget {
         minimumSize: const Size.fromHeight(64),
         padding: const EdgeInsets.symmetric(horizontal: 12),
       ),
-      icon: Icon(Icons.circle, color: c.color, size: 28),
+      icon: StroopSwatch(colour: c),
       label: Text(c.name, style: style),
     );
 
@@ -239,6 +234,70 @@ class _AnswerButtons extends StatelessWidget {
             ),
           ),
       ],
+    );
+  }
+}
+
+/// The white panel the colour words are shown on, in either theme.
+///
+/// In the light theme it is a white card with a thin outline. On a dark
+/// page a thin light outline would barely show against the white, so the
+/// panel sits on a mount of the page's raised colour instead, like a print
+/// in a frame.
+class _Panel extends StatelessWidget {
+  const _Panel({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final dark = theme.brightness == Brightness.dark;
+    final panel = DecoratedBox(
+      decoration: BoxDecoration(
+        color: StroopColor.background,
+        borderRadius: BorderRadius.circular(16),
+        border: dark ? null : Border.all(color: theme.colorScheme.outline),
+      ),
+      child: child,
+    );
+    if (!dark) return panel;
+    return DecoratedBox(
+      key: const ValueKey('stroop-mount'),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surfaceContainerHighest,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Padding(padding: const EdgeInsets.all(8), child: panel),
+    );
+  }
+}
+
+/// The dot of colour on each answer button.
+///
+/// The inks are dark, chosen to read well on the white panel. On a dark page
+/// they would nearly vanish (about 2:1), so in the dark theme each dot sits
+/// on a small white disc, the same white as the panel: the colour the player
+/// matches is exactly the colour of the word.
+class StroopSwatch extends StatelessWidget {
+  const StroopSwatch({super.key, required this.colour});
+
+  final StroopColor colour;
+
+  @override
+  Widget build(BuildContext context) {
+    if (Theme.of(context).brightness == Brightness.light) {
+      return Icon(Icons.circle, color: colour.color, size: 28);
+    }
+    return Container(
+      width: 28,
+      height: 28,
+      decoration: const BoxDecoration(
+        color: StroopColor.background,
+        shape: BoxShape.circle,
+      ),
+      alignment: Alignment.center,
+      child: Icon(Icons.circle, color: colour.color, size: 24),
     );
   }
 }

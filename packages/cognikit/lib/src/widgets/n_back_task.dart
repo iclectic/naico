@@ -183,20 +183,20 @@ class _NBackTaskState extends State<NBackTask>
           ),
           FilledButton(
             onPressed: _visible && _index >= widget.n ? _onSame : null,
+            // The label takes its colour from the button, so while the
+            // button cannot be pressed it keeps the theme's readable
+            // disabled colour rather than a light-on-light one.
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(80),
+              textStyle: theme.textTheme.headlineSmall,
               backgroundColor: _response != null
                   ? theme.colorScheme.tertiary
                   : null,
+              foregroundColor: _response != null
+                  ? theme.colorScheme.onTertiary
+                  : null,
             ),
-            child: Text(
-              _response != null ? 'Got it' : 'Same',
-              style: theme.textTheme.headlineSmall?.copyWith(
-                color: _response != null
-                    ? theme.colorScheme.onTertiary
-                    : theme.colorScheme.onPrimary,
-              ),
-            ),
+            child: Text(_response != null ? 'Got it' : 'Same'),
           ),
           const SizedBox(height: 8),
           Text(
