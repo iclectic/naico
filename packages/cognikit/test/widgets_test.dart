@@ -293,6 +293,33 @@ void main() {
       );
     }
   });
+
+  testWidgets('StroopTask with a screen reader: longer window, trials marked', (
+    tester,
+  ) async {
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(accessibleNavigation: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    TaskSession? result;
+    await tester.pumpWidget(
+      _host(
+        StroopTask(
+          trialCount: 1,
+          random: Random(7),
+          onComplete: (s) => result = s,
+        ),
+      ),
+    );
+    await tester.tap(find.text('Start'));
+    await tester.pump();
+    // Not missed at the usual five seconds.
+    await tester.pump(const Duration(seconds: 7));
+    expect(result, isNull);
+    await tester.pump(const Duration(seconds: 4));
+    await tester.pump(const Duration(seconds: 2));
+    expect(result, isNotNull);
+    expect(result!.trials.single.data?[screenReaderTrialKey], isTrue);
+  });
 }
 
 /// The colour [text] is drawn in, after the button's own colours.

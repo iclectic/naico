@@ -293,6 +293,53 @@ void main() {
       return SwitchingSequence.generate(count: count, random: Random(seed));
     }
 
+    testWidgets('with a screen reader: time to speak, and trials marked', (
+      tester,
+    ) async {
+      tester.platformDispatcher.accessibilityFeaturesTestValue =
+          const FakeAccessibilityFeatures(accessibleNavigation: true);
+      addTearDown(
+        tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+      );
+      TaskSession? done;
+      final s = await start(
+        tester,
+        count: 2,
+        seed: 11,
+        onComplete: (r) => done = r,
+      );
+      // Twice the usual five seconds before a number counts as missed.
+      await tester.pump(const Duration(seconds: 7));
+      expect(find.textContaining('Not this time'), findsNothing);
+      expect(find.text('${s[0].number}'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 4));
+      expect(find.textContaining('Not this time'), findsOneWidget);
+      // The feedback stays long enough to be spoken before the next number.
+      // Still there at 12 s, where the usual 0.8 s would have ended it.
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Not this time'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.textContaining('Not this time'), findsNothing);
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pump(const Duration(seconds: 3));
+      expect(done, isNotNull);
+      expect(
+        done!.trials.every((t) => t.data?[screenReaderTrialKey] == true),
+        isTrue,
+      );
+    });
+
+    testWidgets('without a screen reader, trials are not marked', (
+      tester,
+    ) async {
+      TaskSession? done;
+      await start(tester, count: 1, seed: 11, onComplete: (r) => done = r);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pump(const Duration(seconds: 1));
+      expect(done, isNotNull);
+      expect(done!.trials.single.data, isNot(contains(screenReaderTrialKey)));
+    });
+
     testWidgets('the intro mentions the five seconds calmly', (tester) async {
       await _pump(tester, SwitchingChallenge(onComplete: (_) {}));
       expect(

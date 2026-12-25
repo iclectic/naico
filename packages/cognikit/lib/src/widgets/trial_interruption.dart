@@ -71,3 +71,15 @@ void startWhenShown(Stopwatch stopwatch) {
     ..reset();
   WidgetsBinding.instance.addPostFrameCallback((_) => stopwatch.start());
 }
+
+/// Whether a screen reader (TalkBack, VoiceOver) is guiding the person.
+///
+/// Timed tasks then give time for speech: each one is announced, and the
+/// time it takes to speak would otherwise eat into the response window and
+/// be counted in the reaction time. Their trials are also marked with
+/// [screenReaderTrialKey], so those reaction times can be told apart.
+bool screenReaderOn(BuildContext context) =>
+    MediaQuery.maybeAccessibleNavigationOf(context) ?? false;
+
+/// The key in [Trial.data] set to true for trials run with a screen reader.
+const screenReaderTrialKey = 'screenReader';

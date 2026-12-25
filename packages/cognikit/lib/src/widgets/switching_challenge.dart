@@ -113,7 +113,11 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
       _shownRule = _stimuli[_trials.length].rule;
     });
     startWhenShown(_stopwatch);
-    _timer = Timer(widget.responseWindow, () => _answer(null));
+    // With a screen reader, the number is spoken first: allow for it.
+    final window = screenReaderOn(context)
+        ? widget.responseWindow * 2
+        : widget.responseWindow;
+    _timer = Timer(window, () => _answer(null));
   }
 
   void _answer(SwitchingAnswer? answer) {
@@ -130,7 +134,11 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
         condition: _afterPause
             ? SwitchingCondition.start
             : SwitchingSequence.conditionAt(_stimuli, index),
-        data: {'number': s.number, 'box': s.inTopBox ? 'top' : 'bottom'},
+        data: {
+          'number': s.number,
+          'box': s.inTopBox ? 'top' : 'bottom',
+          if (screenReaderOn(context)) screenReaderTrialKey: true,
+        },
       ),
     );
     _afterPause = false;
@@ -140,8 +148,18 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
           ? 'Right.'
           : 'Not this time. It was ${s.correctLabel.toLowerCase()}.';
     });
-    _timer = Timer(widget.feedbackDuration, _next);
+    // With a screen reader, the feedback is spoken before the next number
+    // appears, instead of the two being announced over each other.
+    final pause = screenReaderOn(context)
+        ? _atLeast(widget.feedbackDuration, _spokenFeedback)
+        : widget.feedbackDuration;
+    _timer = Timer(pause, _next);
   }
+
+  /// Long enough for "Not this time. It was …" to be spoken.
+  static const _spokenFeedback = Duration(milliseconds: 2500);
+
+  static Duration _atLeast(Duration a, Duration b) => a > b ? a : b;
 
   void _next() {
     if (_completed) return;
@@ -267,8 +285,9 @@ class _SwitchingChallengeState extends State<SwitchingChallenge>
           ConstrainedBox(
             constraints: BoxConstraints(minHeight: max(40, feedbackLine * 2)),
             child: Center(
-              // Announced once each time it changes; it is cleared before
-              // the next number, which is announced on its own.
+              // Announced once each time it changes. It is cleared in the
+              // same frame the next number appears, so with a screen reader
+              // the pause before that number is longer (see _answer).
               child: Semantics(
                 container: true,
                 liveRegion: true,

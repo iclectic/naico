@@ -73,6 +73,7 @@ class _StroopTaskState extends State<StroopTask>
   bool _completed = false;
 
   static const _gap = Duration(milliseconds: 400);
+  static const _spokenGap = Duration(milliseconds: 1500);
 
   @override
   bool get trialsRunning => _started && !_completed;
@@ -100,7 +101,11 @@ class _StroopTaskState extends State<StroopTask>
   void _showNext() {
     setState(() => _showingStimulus = true);
     startWhenShown(_stopwatch);
-    _timer = Timer(widget.responseWindow, () => _answer(null));
+    // With a screen reader, the word is spoken first: allow for it.
+    final window = screenReaderOn(context)
+        ? widget.responseWindow * 2
+        : widget.responseWindow;
+    _timer = Timer(window, () => _answer(null));
   }
 
   void _answer(StroopColor? choice) {
@@ -113,10 +118,12 @@ class _StroopTaskState extends State<StroopTask>
         correct: choice?.name == stimulus.ink.name,
         reactionTime: choice == null ? null : _stopwatch.elapsed,
         condition: stimulus.congruent ? 'congruent' : 'incongruent',
+        data: screenReaderOn(context) ? {screenReaderTrialKey: true} : null,
       ),
     );
     setState(() => _showingStimulus = false);
-    _timer = Timer(_gap, _next);
+    // With a screen reader, a longer gap lets the last announcement finish.
+    _timer = Timer(screenReaderOn(context) ? _spokenGap : _gap, _next);
   }
 
   void _next() {
