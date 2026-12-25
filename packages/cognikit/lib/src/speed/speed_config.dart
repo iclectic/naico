@@ -10,6 +10,8 @@ const double msPer60HzFrame = 1000 / 60;
 /// Stages get harder in a fixed order. The picture question is asked at
 /// every stage; the location question only when [outerTarget] is true.
 class SpeedStage {
+  /// Creates a stage. [distractors] has no effect unless [outerTarget] is
+  /// true.
   const SpeedStage({
     required this.outerTarget,
     required this.similarPictures,
@@ -45,6 +47,8 @@ class SpeedStage {
 ///
 /// Call [validate] (or [problems]) on any non-default configuration.
 class SpeedConfig {
+  /// Creates a configuration. Every time is in milliseconds, and the
+  /// defaults are whole numbers of 60 Hz frames (see [msPer60HzFrame]).
   const SpeedConfig({
     this.startMs = 24 * msPer60HzFrame,
     this.minMs = msPer60HzFrame,
@@ -127,6 +131,8 @@ class SpeedConfig {
   /// The stages, easiest first. Stage numbers start at 1.
   final List<SpeedStage> stages;
 
+  /// The four standard stages, from a single centre picture up to a
+  /// picture, a dot on a ring and outline shapes around it.
   static const defaultStages = [
     // 1: centre picture only, two clearly different choices.
     SpeedStage(outerTarget: false, similarPictures: false, distractors: false),
@@ -138,6 +144,7 @@ class SpeedConfig {
     SpeedStage(outerTarget: true, similarPictures: true, distractors: true),
   ];
 
+  /// How many stages there are; the last stage number.
   int get stageCount => stages.length;
 
   /// The nearest whole number of frames, at least one, for showing

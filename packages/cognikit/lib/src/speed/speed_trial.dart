@@ -10,10 +10,17 @@ import 'speed_config.dart';
 /// Every picture has a plain text [label], shown on its answer button so
 /// nobody has to recognise an icon on its own.
 class SpeedPicture {
+  /// Creates a picture with a stable [id], a text [label] and an [icon].
   const SpeedPicture(this.id, this.label, this.icon);
 
+  /// A stable name for the picture, used when trials are saved, such as
+  /// `star_filled`.
   final String id;
+
+  /// The plain text name shown on the answer button, such as "Filled star".
   final String label;
+
+  /// The icon drawn for the picture.
   final IconData icon;
 
   /// Clearly different everyday pictures, for the easier stages.
@@ -48,6 +55,7 @@ class SpeedPicture {
     ],
   ];
 
+  /// Every picture in [distinct] and [similarPairs], keyed by [id].
   static final Map<String, SpeedPicture> byId = {
     for (final p in distinct) p.id: p,
     for (final pair in similarPairs)
@@ -69,6 +77,8 @@ const speedPositionNames = [
 
 /// One presentation of the speed exercise and the person's answers.
 class SpeedTrial {
+  /// Creates a trial. Usually made with [SpeedTrial.generate], or rebuilt
+  /// with [fromJson]. [options] is copied and cannot be changed afterwards.
   SpeedTrial({
     required this.stage,
     required this.centre,
@@ -160,8 +170,11 @@ class SpeedTrial {
   /// The place the person chose, or null at stages without a dot.
   int? positionAnswer;
 
+  /// Whether the chosen picture is the one shown in the middle.
   bool get centreCorrect => centreAnswer?.id == centre.id;
 
+  /// Whether the chosen place matches the dot. Always true at stages
+  /// without a dot.
   bool get positionCorrect =>
       outerPosition == null || positionAnswer == outerPosition;
 
@@ -184,6 +197,8 @@ class SpeedTrial {
   Trial toTrial() =>
       Trial(correct: correct, condition: 'stage_$stage', data: toJson());
 
+  /// The trial as a JSON-encodable map, with durations in milliseconds and
+  /// pictures by [SpeedPicture.id].
   Map<String, Object?> toJson() => {
     'stage': stage,
     'centre': centre.id,

@@ -69,10 +69,13 @@ String numberWord(int n) =>
 /// minutes, level 3 more items, more people and longer times in 12-hour
 /// form. The wrong options are near misses, such as £1 or 10p out.
 class EverydayMathsGenerator implements ChallengeGenerator {
+  /// Creates a generator. Pass a seeded [random] for repeatable questions.
   EverydayMathsGenerator({Random? random}) : _random = random ?? Random();
 
   final Random _random;
 
+  /// The question kinds this generator makes, as stored in
+  /// [ChallengeQuestion.kind].
   static const kinds = ['change', 'total', 'split', 'time'];
 
   @override
