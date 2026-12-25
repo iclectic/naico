@@ -3,7 +3,6 @@ import 'dart:convert';
 import '../../data/persistence.dart';
 import '../challenges/todays_challenge.dart';
 import '../games/game_catalog.dart' show visualOnlyTaskIds;
-import '../memory_lane/memory_lane_game.dart';
 import '../recall_cards/recall_cards_screen.dart';
 import '../speed/quick_look_game.dart';
 
@@ -28,7 +27,9 @@ enum SessionKind {
       RecallCardsScreen.taskId,
       TodaysChallenge.taskId,
       QuickLookGame.taskId,
-      MemoryLaneGame.taskId,
+      // Memory Lane and Story Recall stay in Exercises but not in sessions,
+      // which follow the try-first recall cards instead
+      // (docs/decisions/quizzes-and-cards.md).
       StroopTask.taskId,
     ],
   );

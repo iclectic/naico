@@ -4,9 +4,11 @@ import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/features/challenges/todays_challenge.dart';
 import 'package:kinfold/features/games/game_catalog.dart';
 import 'package:kinfold/features/home/home_screen.dart';
+import 'package:kinfold/features/memory_lane/memory_lane_game.dart';
 import 'package:kinfold/features/recall_cards/recall_cards_screen.dart';
 import 'package:kinfold/features/session/session_plan.dart';
 import 'package:kinfold/features/speed/quick_look_game.dart';
+import 'package:kinfold/features/stories/story_recall_game.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinfold/app.dart';
 import 'package:kinfold/data/memory_repository.dart';
@@ -286,9 +288,24 @@ void main() {
     );
   });
 
-  testWidgets('with no family photos, Memory Lane in a session moves on', (
-    tester,
-  ) async {
+  test('sessions use recall cards, not the multiple-choice quizzes', () {
+    // docs/decisions/quizzes-and-cards.md: the quizzes stay in Exercises.
+    for (final kind in SessionKind.values) {
+      for (final reader in [false, true]) {
+        final ids = kind.taskIdsFor(screenReader: reader);
+        expect(ids, contains(RecallCardsScreen.taskId));
+        expect(ids, isNot(contains(MemoryLaneGame.taskId)));
+        expect(ids, isNot(contains(StoryRecallGame.taskId)));
+      }
+    }
+    final listed = gameCatalog.where((g) => g.inExercises).map((g) => g.taskId);
+    expect(
+      listed,
+      containsAll([MemoryLaneGame.taskId, StoryRecallGame.taskId]),
+    );
+  });
+
+  testWidgets('a standard session ends with Colour Words', (tester) async {
     tester.view.physicalSize = const Size(1080, 2340);
     tester.view.devicePixelRatio = 2.75;
     addTearDown(tester.view.reset);
@@ -308,13 +325,8 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    await tapVisible(tester, 'Carry on with Memory Lane (5 of 6)');
-    expect(find.text('5 of 6: Memory Lane'), findsOneWidget);
-    await tapVisible(tester, 'Continue');
-    expect(
-      find.text('That\'s 5 of 6 done. Next: Colour Words.'),
-      findsOneWidget,
-    );
+    await tapVisible(tester, 'Carry on with Colour Words (5 of 5)');
+    expect(find.text('5 of 5: Colour Words'), findsOneWidget);
   });
 
   test('Progress names each challenge as part of Today\'s challenge', () {
@@ -627,6 +639,12 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
+      // Without the quizzes and sight-only exercises, the standard session
+      // would be the short one again, so only one is offered.
+      expect(
+        find.text('Standard session (about 30 minutes)', skipOffstage: false),
+        findsNothing,
+      );
       await tapVisible(tester, 'Short session (about 12 minutes)');
       expect(find.text('1 of 2: Recall cards'), findsOneWidget);
       await tapVisible(tester, 'Continue');

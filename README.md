@@ -106,7 +106,7 @@ pictures.
 <td width="50%" valign="top">
 <br>
 Pick a <b>short session</b> (about 12 minutes: Quick Look, recall cards, then
-today's challenge) or a <b>standard session</b> (about 30 minutes, six
+today's challenge) or a <b>standard session</b> (about 30 minutes, five
 exercises).<br><br>
 Between exercises you choose <b>Carry on</b> or <b>Stop for now</b>. What you
 have done is saved, and Today offers to carry on later the same day.

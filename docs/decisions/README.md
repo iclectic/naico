@@ -11,6 +11,7 @@ recommendation. Each note starts with what was done.
 |---|---|---|
 | Visual exercises with a screen reader | [colour-words-screen-readers.md](colour-words-screen-readers.md) | Colour Words, Quick Look and Quick Reactions are hidden while one is on, and left out of sessions |
 | Photo-of-the-day card order | [daily-photo-order.md](daily-photo-order.md) | One new-card place a day is kept for a photo of the day |
+| Memory Lane and Story Recall beside recall cards | [quizzes-and-cards.md](quizzes-and-cards.md) | Kept in Exercises; sessions use recall cards instead |
 
 ## Waiting for the owner
 
@@ -26,7 +27,6 @@ the app promises.
 | Copy my data | [export.md](export.md) | Share a file instead of the clipboard |
 | Session lengths | [session-lengths.md](session-lengths.md) | Time them on a phone, then relabel or add exercises |
 | Boosters after the first weeks | [boosters.md](boosters.md) | Set the numbers, then a lighter rhythm on Today |
-| Memory Lane and Story Recall beside recall cards | [quizzes-and-cards.md](quizzes-and-cards.md) | Keep them, but not in sessions |
 | App icon | [app-icon.md](app-icon.md) | A designer's icon once the name is final |
 | Glasses and hearing questions | [sight-and-hearing.md](sight-and-hearing.md) | Keep glasses; drop hearing until there is sound |
 

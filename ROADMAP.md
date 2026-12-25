@@ -123,7 +123,8 @@ simulator.
 - [x] Photos stay on the device; no face analysis, no uploads
 
 Recall cards are built from your family photos and stories. Memory Lane and
-Story Recall stay as quizzes for now.
+Story Recall stay as quizzes in Exercises, but sessions use recall cards
+([decision](docs/decisions/quizzes-and-cards.md)).
 
 ## 🚧 Phase 4: Session and week
 
