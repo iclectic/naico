@@ -22,6 +22,11 @@ class MemoryRepository extends PersistedList<FamilyMemory> {
 
   void remove(String id) => removeWhere((m) => m.id == id);
 
+  /// Puts [memory] in place of the saved memory with the same id, keeping
+  /// its place in the list. Does nothing if no memory has that id.
+  void replace(FamilyMemory memory) =>
+      updateWhere((m) => m.id == memory.id, (_) => memory);
+
   /// Rests a memory (leaves it out of Recall cards) or uses it again.
   void setResting(String id, {required bool resting}) =>
       updateWhere((m) => m.id == id, (m) => m.withResting(resting));

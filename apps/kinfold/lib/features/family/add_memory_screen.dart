@@ -7,14 +7,21 @@ import '../../data/family_memory.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/memory_photo.dart';
 
-/// Form a family member fills in to share a memory.
+/// Form a family member fills in to share a memory, or to correct one
+/// already shared.
 ///
 /// Next step: record the caption as a voice note.
 class AddMemoryScreen extends StatefulWidget {
-  const AddMemoryScreen({super.key, this.photos});
+  const AddMemoryScreen({super.key, this.photos, this.editing});
 
   /// Where photos are kept. Defaults to [PhotoStore.shared].
   final PhotoStore? photos;
+
+  /// The memory being corrected. Null when adding a new one.
+  ///
+  /// When editing, the form starts filled in, and saving keeps the memory's
+  /// id, so its recall cards keep their schedule.
+  final FamilyMemory? editing;
 
   @override
   State<AddMemoryScreen> createState() => _AddMemoryScreenState();
@@ -34,6 +41,33 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
   bool _picking = false;
   bool _saved = false;
 
+  /// The photo the memory had before editing. It is the family's saved
+  /// photo, so it is only deleted once a replacement is saved.
+  String? get _originalPath => widget.editing?.imagePath;
+
+  bool get _editing => widget.editing != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final m = widget.editing;
+    if (m == null) return;
+    _person.text = m.personName;
+    _relationship.text = m.relationship;
+    _place.text = m.place;
+    _year.text = '${m.year}';
+    _caption.text = m.caption;
+    _addedBy.text = m.addedBy;
+    _scene = m.scene;
+    _imagePath = m.imagePath;
+  }
+
+  /// Deletes a copy this screen picked, never the memory's saved photo.
+  Future<void> _deletePicked(String? path) async {
+    if (path == null || path == _originalPath) return;
+    await _photos.delete(path);
+  }
+
   Future<void> _pickPhoto(ImageSource source) async {
     setState(() => _picking = true);
     try {
@@ -44,10 +78,11 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
         await _photos.delete(path);
         return;
       }
-      // The photo being replaced was never saved with a memory.
+      // A photo picked earlier on this screen was never saved with a
+      // memory. The memory's saved photo is kept until Save.
       final replaced = _imagePath;
       setState(() => _imagePath = path);
-      if (replaced != null) await _photos.delete(replaced);
+      await _deletePicked(replaced);
     } on Object catch (error) {
       if (!mounted) return;
       debugPrint('Could not add photo: $error');
@@ -67,7 +102,7 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
   @override
   void dispose() {
     // Leaving without saving: remove the copy made of the picked photo.
-    if (!_saved && _imagePath != null) _photos.delete(_imagePath);
+    if (!_saved) _deletePicked(_imagePath);
     for (final c in [
       _person,
       _relationship,
@@ -95,19 +130,40 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
   void _save() {
     if (!_formKey.currentState!.validate()) return;
     _saved = true;
-    AppScope.of(context).memories.add(
-      FamilyMemory(
-        id: DateTime.now().microsecondsSinceEpoch.toString(),
-        personName: _person.text.trim(),
-        relationship: _relationship.text.trim(),
-        place: _place.text.trim(),
-        year: int.parse(_year.text),
-        caption: _caption.text.trim(),
-        addedBy: _addedBy.text.trim(),
-        scene: _scene,
-        imagePath: _imagePath,
-      ),
+    final scope = AppScope.of(context);
+    final editing = widget.editing;
+    final memory = FamilyMemory(
+      id: editing?.id ?? DateTime.now().microsecondsSinceEpoch.toString(),
+      personName: _person.text.trim(),
+      relationship: _relationship.text.trim(),
+      place: _place.text.trim(),
+      year: int.parse(_year.text),
+      caption: _caption.text.trim(),
+      addedBy: _addedBy.text.trim(),
+      scene: _scene,
+      imagePath: _imagePath,
+      resting: editing?.resting ?? false,
     );
+    if (editing == null) {
+      scope.memories.add(memory);
+    } else {
+      scope.memories.replace(memory);
+      // Same id, so the cards keep their schedule; this only adds or
+      // removes cards whose details were filled in or cleared.
+      scope.recall.sync(
+        scope.memories.memories,
+        scope.stories.stories,
+        dailyPhotos: scope.dailyPhotos.photos,
+      );
+      // The old photo was replaced: free its space, unless another memory
+      // still shares it.
+      final old = _originalPath;
+      if (old != null &&
+          old != _imagePath &&
+          !scope.memories.memories.any((m) => m.imagePath == old)) {
+        _photos.delete(old);
+      }
+    }
     Navigator.of(context).pop();
   }
 
@@ -140,7 +196,9 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
     );
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Add a memory')),
+      appBar: AppBar(
+        title: Text(_editing ? 'Edit this memory' : 'Add a memory'),
+      ),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -225,7 +283,10 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
               ],
             ),
             const SizedBox(height: 24),
-            FilledButton(onPressed: _save, child: const Text('Save memory')),
+            FilledButton(
+              onPressed: _save,
+              child: Text(_editing ? 'Save changes' : 'Save memory'),
+            ),
           ],
         ),
       ),
