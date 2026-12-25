@@ -73,6 +73,10 @@ void main() {
       'shared_preferences',
       'image_picker',
       'path_provider',
+      // Opens the phone's share sheet for "Share a copy of my data".
+      'share_plus',
+      // Makes the zip file for it, in Dart only.
+      'archive',
     });
   });
 }
