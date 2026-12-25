@@ -62,20 +62,21 @@ week count, and buttons and the top bar at 200% text.
 | "Remove photo" for family photos, "Delete" elsewhere | "Delete photo" everywhere |
 | A greyed-out "Choose at least 3" button looked usable | "Save my week" is always tappable and says "Please choose at least 3 things first." |
 
+Changed afterwards (third pass, same day):
+
+| Finding | Change |
+|---|---|
+| A new word was asked before it was taught | The first time a word appears, its card shows the word, its meaning and an example with one "Got it" button; its meaning is asked on later days. The review schedule is unchanged, and reading a word is not scored |
+| Adding a family photo needed six boxes | Only "Who is in the photo?" is needed; the others say "(optional)", and the form says so at the top. "Your name" is now "Who is adding this photo?", filled in with the name from set-up. The Family list, Memory Lane, recall cards and photo descriptions show only what was given, and Memory Lane never asks about a place or year left blank |
+| "Tom, My grandson" | Reads "Tom, your grandson"; names such as "Uncle Bob" are left as typed |
+| No Undo after deleting a family photo | "Family photo deleted." with Undo for 10 seconds, which puts back the photo and its recall cards exactly; the photo file is only removed once Undo has gone |
+| A day counted as practised from recall cards alone, while Today's session card still offered a session as if nothing had been done | The day still counts; the card now says "You have practised today, so today counts towards this week. A session is here if you would like to do more…" |
+
 Not yet changed (need a product decision or more time):
 
-- **A new word is asked before it is taught.** The first card for a word
-  asks what it means. Better: show the meaning on first sight and ask on
-  later days.
-- **Adding a family photo needs six boxes.** Suggested: only the photo and
-  who is in it, the rest optional; "Your name" renamed "Who is adding
-  this photo?" and filled in.
 - In dark mode the Delete button's outline is a light pink rather than
   red (it meets contrast rules, but reads less clearly as a warning).
-- A day counted as practised from recall cards alone, while Today's
-  session card still offers a session.
-- Small points: "Tom, My grandson" capitalisation; a "Take a photo for this" button in the
-  photography course; Undo after removing a family photo.
+- A "Take a photo for this" button in the photography course.
 
 ## Still open
 
