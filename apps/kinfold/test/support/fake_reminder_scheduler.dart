@@ -25,8 +25,13 @@ class FakeReminderScheduler implements ReminderScheduler {
   String? title;
   String? body;
 
+  /// Whether the phone's time zone has changed since it was last read:
+  /// set it as if the person travelled. Reading it sets it back to false.
+  bool zoneChanged = false;
+
   int permissionRequests = 0;
   int allowedChecks = 0;
+  int zoneChecks = 0;
   int replaceCalls = 0;
   int cancelCalls = 0;
 
@@ -41,6 +46,14 @@ class FakeReminderScheduler implements ReminderScheduler {
   Future<bool?> notificationsAllowed() async {
     allowedChecks++;
     return notificationsOn;
+  }
+
+  @override
+  Future<bool> timeZoneChanged() async {
+    zoneChecks++;
+    final changed = zoneChanged;
+    zoneChanged = false;
+    return changed;
   }
 
   @override

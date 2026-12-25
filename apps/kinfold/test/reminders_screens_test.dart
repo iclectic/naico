@@ -257,6 +257,18 @@ void main() {
       expect(find.text(ReminderSetting.blocked), findsNothing);
     });
 
+    testWidgets('back in front after travelling to another time zone, the '
+        'reminders are put on the phone again', (tester) async {
+      final app = await _pump(tester, ignored: true);
+      final scheduled = app.phone.replaceCalls;
+      await _putAwayAndBack(tester);
+      expect(app.phone.replaceCalls, scheduled, reason: 'same zone');
+      app.phone.zoneChanged = true;
+      await _putAwayAndBack(tester);
+      expect(app.phone.replaceCalls, scheduled + 1);
+      expect(app.phone.scheduled, reminderSlots(app.profile.preferences));
+    });
+
     testWidgets('where reminders cannot work, such as the web, the switch '
         'is replaced by a short explanation', (tester) async {
       await _pump(tester, supported: false);
