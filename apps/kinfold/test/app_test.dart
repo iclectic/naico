@@ -39,6 +39,10 @@ Finder get _scrollable => find.byType(Scrollable).last;
 /// Taps [label] after scrolling it into view.
 Future<void> tapVisible(WidgetTester tester, String label) async {
   final finder = find.text(label);
+  // A long list builds only what is near the screen: scroll until built.
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 200, scrollable: _scrollable);
+  }
   await tester.ensureVisible(finder);
   await tester.pumpAndSettle();
   await tester.tap(finder);

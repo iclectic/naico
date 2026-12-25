@@ -208,6 +208,11 @@ void main() {
         preferences: const Preferences(goals: {PractiseGoal.habits}),
       ),
     );
+    await tester.scrollUntilVisible(
+      find.text('Choose a few things to do this week.'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     expect(find.text('Choose a few things to do this week.'), findsOneWidget);
   });
 

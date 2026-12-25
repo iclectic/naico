@@ -14,11 +14,6 @@ import '../../widgets/heading.dart';
 /// then an optional practice. Everything after the name can be skipped, and
 /// nothing is final: Settings, under Your plan, can change it later. The name is
 /// saved last, so leaving part-way starts set-up again next time.
-const _choiceShape = RoundedRectangleBorder(
-  borderRadius: BorderRadius.all(Radius.circular(16)),
-);
-const _choicePadding = EdgeInsets.symmetric(horizontal: 20, vertical: 12);
-
 class WelcomeScreen extends StatefulWidget {
   const WelcomeScreen({super.key});
 
@@ -166,10 +161,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   style: FilledButton.styleFrom(
                     minimumSize: const Size(48, 56),
                     alignment: Alignment.centerLeft,
-                    // Long labels wrap at large text sizes: a pill's round
-                    // ends would cut into the words.
-                    shape: _choiceShape,
-                    padding: _choicePadding,
                   ),
                   onPressed: onTap,
                   icon: const Icon(Icons.check_rounded),
@@ -179,10 +170,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   style: OutlinedButton.styleFrom(
                     minimumSize: const Size(48, 56),
                     alignment: Alignment.centerLeft,
-                    // Long labels wrap at large text sizes: a pill's round
-                    // ends would cut into the words.
-                    shape: _choiceShape,
-                    padding: _choicePadding,
                   ),
                   onPressed: onTap,
                   child: Text(label),

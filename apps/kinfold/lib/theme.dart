@@ -86,6 +86,8 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
         : null,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        shape: wrapSafeShape,
+        padding: wrapSafePadding,
         minimumSize: bigTarget,
         textStyle: textTheme.labelLarge?.copyWith(
           fontSize: 21,
@@ -97,6 +99,8 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        shape: wrapSafeShape,
+        padding: wrapSafePadding,
         minimumSize: bigTarget,
         textStyle: textTheme.labelLarge,
         disabledForegroundColor: disabledText,
@@ -105,6 +109,8 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        shape: wrapSafeShape,
+        padding: wrapSafePadding,
         minimumSize: const Size(48, 48),
         textStyle: textTheme.labelLarge,
         disabledForegroundColor: disabledText,
@@ -164,3 +170,13 @@ class _NoTransitionBuilder extends PageTransitionsBuilder {
     Widget child,
   ) => child;
 }
+
+/// Buttons look rounded on one line, and keep their words clear of the
+/// corners when a label wraps at large text sizes, which a pill's round
+/// ends would cut into.
+const wrapSafeShape = RoundedRectangleBorder(
+  borderRadius: BorderRadius.all(Radius.circular(20)),
+);
+
+/// Room above and below a label that wraps onto two or three lines.
+const wrapSafePadding = EdgeInsets.symmetric(horizontal: 24, vertical: 10);
