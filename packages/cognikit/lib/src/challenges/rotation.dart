@@ -1,8 +1,15 @@
 /// The four rotating challenges.
 enum ChallengeKind {
+  /// Practical sums with money and time.
   maths('challenge_maths', 'Everyday maths'),
+
+  /// "What comes next?" number and picture sequences.
   patterns('challenge_patterns', 'Patterns'),
+
+  /// Word questions: odd one out and word clues.
   words('challenge_words', 'Words'),
+
+  /// Answering about numbers under a rule that changes with the box.
   switching('challenge_switching', 'Switching');
 
   const ChallengeKind(this.taskId, this.title);
@@ -13,6 +20,7 @@ enum ChallengeKind {
   /// A short title for a menu or card.
   final String title;
 
+  /// The challenge saved under [taskId], or null if none matches.
   static ChallengeKind? fromTaskId(String taskId) {
     for (final k in values) {
       if (k.taskId == taskId) return k;

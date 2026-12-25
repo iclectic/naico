@@ -19,6 +19,8 @@ enum RecallRating {
 
 /// The intervals and daily limit, kept in one place.
 class ReviewSchedule {
+  /// Creates a schedule. [newCardsPerDay] must not be negative and
+  /// [reviewsPerDay] must be at least 1.
   const ReviewSchedule({
     this.intervalDays = defaultIntervalDays,
     this.newCardsPerDay = defaultNewCardsPerDay,
@@ -37,11 +39,17 @@ class ReviewSchedule {
   /// long break never ends in a pile of cards. The rest wait for later days.
   static const defaultReviewsPerDay = 20;
 
+  /// Days until the next review at each step, from the first step on.
   /// Must not be empty.
   final List<int> intervalDays;
+
+  /// The usual number of cards seen for the first time each day.
   final int newCardsPerDay;
+
+  /// The most due reviews shown in one day.
   final int reviewsPerDay;
 
+  /// The index of the last, longest step in [intervalDays].
   int get lastStep => intervalDays.length - 1;
 
   /// Midnight local time on the day of [d].
@@ -120,6 +128,7 @@ class ReviewSchedule {
 
 /// Where one card is in its review schedule.
 class CardState {
+  /// Creates a card's state. Use [CardState.fresh] for a card never tried.
   const CardState({
     required this.cardId,
     this.step,
@@ -137,6 +146,7 @@ class CardState {
       firstSeen = null,
       lastSeen = null;
 
+  /// The id of the card this state belongs to.
   final String cardId;
 
   /// Index into [ReviewSchedule.intervalDays]; null until the first try.
@@ -146,6 +156,7 @@ class CardState {
   /// null until the first try.
   final DateTime? dueDate;
 
+  /// The rating given at the last try; null until the first try.
   final RecallRating? lastRating;
 
   /// The day the card was first tried.
@@ -154,12 +165,14 @@ class CardState {
   /// The day the card was last tried.
   final DateTime? lastSeen;
 
+  /// Whether the card has never been tried.
   bool get isNew => step == null;
 
   /// True once the card's due day has arrived.
   bool isDue(DateTime now) =>
       dueDate != null && !dueDate!.isAfter(ReviewSchedule.dayOf(now));
 
+  /// The state as a JSON-encodable map, with days written as `YYYY-MM-DD`.
   Map<String, Object?> toJson() => {
     'cardId': cardId,
     'step': step,
@@ -169,6 +182,8 @@ class CardState {
     'lastSeen': _day(lastSeen),
   };
 
+  /// Reads a state written by [toJson]. Days are read as local midnight,
+  /// and an unknown rating name is read as null.
   factory CardState.fromJson(Map<String, Object?> json) => CardState(
     cardId: json['cardId']! as String,
     step: json['step'] as int?,

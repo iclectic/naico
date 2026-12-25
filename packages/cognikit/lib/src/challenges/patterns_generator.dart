@@ -14,6 +14,7 @@ import 'challenge_util.dart';
 /// arrow turning a quarter each time, or shapes in a repeating cycle; 3, two
 /// rules at once. Every picture also has a text label.
 class PatternsGenerator implements ChallengeGenerator {
+  /// Creates a generator. Pass a seeded [random] for repeatable questions.
   PatternsGenerator({Random? random}) : _random = random ?? Random();
 
   final Random _random;

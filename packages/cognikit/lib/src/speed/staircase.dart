@@ -15,6 +15,9 @@ const _epsilonMs = 1e-6;
 /// [SpeedStaircaseState.fromJson]. States saved by older versions, which
 /// counted display time in 60 Hz frames, still load.
 class SpeedStaircaseState {
+  /// Creates a state. [reversals] is copied and cannot be changed
+  /// afterwards. Use [SpeedStaircaseState.initial] for someone with no
+  /// history.
   SpeedStaircaseState({
     required this.stage,
     required this.displayMs,
@@ -84,6 +87,7 @@ class SpeedStaircaseState {
     );
   }
 
+  /// The state as a JSON-encodable map, with times in milliseconds.
   Map<String, Object?> toJson() => {
     'stage': stage,
     'displayMs': displayMs,
@@ -121,7 +125,24 @@ class SpeedStaircaseState {
 }
 
 /// What changed after one answer.
-enum SpeedStaircaseChange { none, shorter, longer, stageUp, stageDown }
+enum SpeedStaircaseChange {
+  /// Nothing changed yet: a correct answer that did not complete a run.
+  none,
+
+  /// A step towards a shorter display time. At the floor the time stays
+  /// at [SpeedConfig.minMs].
+  shorter,
+
+  /// A step towards a longer display time. At the ceiling the time stays
+  /// at [SpeedConfig.maxMs].
+  longer,
+
+  /// Moved on to the next stage, which starts at [SpeedConfig.startMs].
+  stageUp,
+
+  /// Moved back one stage, which starts at [SpeedConfig.startMs].
+  stageDown,
+}
 
 /// Adaptive "3-down 1-up" staircase on display time, with stages.
 ///
@@ -130,6 +151,12 @@ enum SpeedStaircaseChange { none, shorter, longer, stageUp, stageDown }
 /// is in milliseconds; the task turns it into whole frames of the screen it
 /// runs on. See [SpeedConfig] for the rules and their defaults.
 class SpeedStaircase {
+  /// Creates a staircase, carrying on from [state] if given or else
+  /// starting from [SpeedStaircaseState.initial].
+  ///
+  /// Throws an [ArgumentError] if [config] is invalid (see
+  /// [SpeedConfig.validate]). The stage and display time in [state] are
+  /// kept within the ranges [config] allows.
   SpeedStaircase({
     this.config = const SpeedConfig(),
     SpeedStaircaseState? state,
@@ -146,6 +173,7 @@ class SpeedStaircase {
     _trialCount = s.trialCount;
   }
 
+  /// The rules this staircase follows.
   final SpeedConfig config;
 
   late int _stage;
@@ -157,12 +185,20 @@ class SpeedStaircase {
   late int _ceilingErrors;
   late int _trialCount;
 
+  /// Current stage, from 1 to [SpeedConfig.stageCount].
   int get stage => _stage;
+
+  /// The settings for the current [stage].
   SpeedStage get stageConfig => config.stages[_stage - 1];
 
   /// Display time, in milliseconds, for the next trial.
   double get displayMs => _ms;
+
+  /// Display time, in milliseconds, at each reversal in the current stage,
+  /// oldest first. The list cannot be changed.
   List<double> get reversals => List.unmodifiable(_reversals);
+
+  /// Valid trials recorded so far, across all stages and sessions.
   int get trialCount => _trialCount;
 
   /// See [SpeedStaircaseState.thresholdEstimate]; in milliseconds.
@@ -176,6 +212,7 @@ class SpeedStaircase {
       _advanceReversals >= config.reversalsToAdvance &&
       _stage < config.stageCount;
 
+  /// A snapshot of the staircase, for saving or for carrying on later.
   SpeedStaircaseState get state => SpeedStaircaseState(
     stage: _stage,
     displayMs: _ms,

@@ -23,16 +23,21 @@ enum SwitchingAnswer {
 
 /// One number shown in the switching challenge.
 class SwitchingStimulus {
+  /// Creates a stimulus. [number] must be from 1 to 9 and not 5.
   const SwitchingStimulus({required this.number, required this.rule})
     : assert(number >= 1 && number <= 9 && number != 5);
 
   /// From 1 to 9, never 5.
   final int number;
 
+  /// The rule that applies, which also sets the box the number is shown in.
   final SwitchingRule rule;
 
+  /// Whether the number is shown in the top box, under the odd or even
+  /// rule.
   bool get inTopBox => rule == SwitchingRule.oddEven;
 
+  /// The button that answers correctly for [number] under [rule].
   SwitchingAnswer get correctAnswer => switch (rule) {
     SwitchingRule.oddEven =>
       number.isOdd ? SwitchingAnswer.left : SwitchingAnswer.right,

@@ -179,8 +179,12 @@ abstract final class WordList {
   static bool _pairIn(List<(String, String)> list, String a, String b) =>
       list.any((p) => (p.$1 == a && p.$2 == b) || (p.$1 == b && p.$2 == a));
 
+  /// Whether categories [a] and [b] are listed as a [related] pair, in
+  /// either order.
   static bool isRelated(String a, String b) => _pairIn(related, a, b);
 
+  /// Whether categories [a] and [b] may appear in the same question: they
+  /// differ and are not listed as an [unmixable] pair.
   static bool canMix(String a, String b) => a != b && !_pairIn(unmixable, a, b);
 
   /// Every word in the list.
@@ -206,6 +210,7 @@ abstract final class WordList {
 ///   include a word that could fairly be said to fit the category (see
 ///   [WordList.looseFits]).
 class WordsGenerator implements ChallengeGenerator {
+  /// Creates a generator. Pass a seeded [random] for repeatable questions.
   WordsGenerator({Random? random}) : _random = random ?? Random();
 
   final Random _random;
@@ -236,6 +241,8 @@ class WordsGenerator implements ChallengeGenerator {
       ? 'a kind of ${category.replaceFirst('kind of ', '')}'
       : 'a${'aeiou'.contains(category[0]) ? 'n' : ''} $category';
 
+  /// An `odd_one_out` question at [level]: three words from one category
+  /// and one from another. The explanation names the main category.
   ChallengeQuestion oddOneOut(int level) {
     final names = WordList.categories.keys.toList();
     late String main;
@@ -269,6 +276,8 @@ class WordsGenerator implements ChallengeGenerator {
     );
   }
 
+  /// A `clue` question at [level]: the word in a category that starts
+  /// with a given letter, or at level 3 has a given number of letters.
   ChallengeQuestion clue(int level) {
     final names = WordList.categories.keys.toList();
     while (true) {

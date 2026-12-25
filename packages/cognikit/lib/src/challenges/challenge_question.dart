@@ -1,16 +1,54 @@
 /// The shapes used in picture patterns.
-enum ShapeKind { circle, square, triangle, arrow }
+enum ShapeKind {
+  /// A circle.
+  circle,
+
+  /// A square.
+  square,
+
+  /// A triangle.
+  triangle,
+
+  /// An arrow, the only shape that shows a direction.
+  arrow,
+}
 
 /// The colours used in picture patterns. Each has a plain name, so a
 /// pattern never relies on colour alone.
-enum ShapeColour { blue, orange, purple, green }
+enum ShapeColour {
+  /// Blue.
+  blue,
+
+  /// Orange.
+  orange,
+
+  /// Purple.
+  purple,
+
+  /// Green.
+  green,
+}
 
 /// The sizes used in picture patterns.
-enum ShapeSize { small, medium, large }
+enum ShapeSize {
+  /// The smallest size.
+  small,
+
+  /// The middle size, and the default.
+  medium,
+
+  /// The largest size.
+  large,
+}
 
 /// One picture in a pattern: a shape with a colour, a size and, for arrows,
 /// a direction in quarter turns clockwise from pointing up.
+///
+/// Two figures are equal when their kind, colour and size match and, for
+/// arrows only, their [turns] point the same way.
 class ShapeFigure {
+  /// Creates a figure. [turns] matters only when [kind] is
+  /// [ShapeKind.arrow].
   const ShapeFigure({
     required this.kind,
     required this.colour,
@@ -18,8 +56,13 @@ class ShapeFigure {
     this.turns = 0,
   });
 
+  /// The shape drawn.
   final ShapeKind kind;
+
+  /// The colour of the shape.
   final ShapeColour colour;
+
+  /// How large the shape is drawn.
   final ShapeSize size;
 
   /// Quarter turns clockwise from pointing up, 0 to 3. Only arrows show it.
@@ -35,6 +78,7 @@ class ShapeFigure {
         : base;
   }
 
+  /// A copy of this figure with the given fields replaced.
   ShapeFigure copyWith({
     ShapeKind? kind,
     ShapeColour? colour,
@@ -65,6 +109,12 @@ class ShapeFigure {
 
 /// One multiple-choice question in a challenge.
 class ChallengeQuestion {
+  /// Creates a question.
+  ///
+  /// [answerInSentence] defaults to the option at [correctIndex]. Throws an
+  /// [ArgumentError] if [correctIndex] is not a valid index into [options],
+  /// or if [optionFigures] is given and its length differs from [options].
+  /// The lists are copied and cannot be changed afterwards.
   ChallengeQuestion({
     required this.kind,
     required this.level,
@@ -106,6 +156,7 @@ class ChallengeQuestion {
   /// The answers to choose from, as text. Exactly one is right.
   final List<String> options;
 
+  /// The index in [options] of the right answer.
   final int correctIndex;
 
   /// A short, optional note shown with the answer, such as "The others are
@@ -118,6 +169,7 @@ class ChallengeQuestion {
   /// A picture for each option, for picture patterns.
   final List<ShapeFigure>? optionFigures;
 
+  /// The right answer, as shown in [options].
   String get answer => options[correctIndex];
 
   /// The right answer as it reads in the middle of a sentence, such as
@@ -132,20 +184,27 @@ abstract interface class ChallengeGenerator {
   /// The highest level this generator makes.
   int get maxLevel;
 
+  /// Makes a new question at [level].
+  ///
+  /// The generators in this package clamp [level] to the range 1 to
+  /// [maxLevel].
   ChallengeQuestion next(int level);
 }
 
 /// Simple adaptive difficulty: two right answers in a row move up a level;
 /// a wrong answer moves down one.
 class ChallengeDifficulty {
+  /// Starts at [level], which is kept between 1 and [maxLevel].
   ChallengeDifficulty({int level = 1, this.maxLevel = 3})
     : assert(maxLevel >= 1),
       _level = level.clamp(1, maxLevel);
 
+  /// The highest level, at least 1.
   final int maxLevel;
   int _level;
   int _streak = 0;
 
+  /// The current level, from 1 to [maxLevel].
   int get level => _level;
 
   /// Records an answer and returns the level for the next question.
