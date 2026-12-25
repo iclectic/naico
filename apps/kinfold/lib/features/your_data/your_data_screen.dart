@@ -233,8 +233,8 @@ class ShareCopySection extends StatefulWidget {
         'Nothing was shared. You can make a copy at any time.',
       ShareOutcome.unknown =>
         web
-            ? 'If your browser saved the file, you will find it in your '
-                  'Downloads folder.'
+            ? 'If your browser saved the file rather than sharing it, you '
+                  'will find it in your Downloads folder.'
             : null,
       ShareOutcome.failed =>
         'Could not make the copy. Please try again, or use Copy as text '

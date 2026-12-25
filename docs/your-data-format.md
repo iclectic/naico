@@ -1,11 +1,41 @@
 # What is in "Copy my data"
 
-Today → Your data → **Copy my data** gives everything Kinfold has saved
-about you, as one block of JSON text. This page explains each part, so the person, or
-anyone they choose to share it with, can read it.
+Today → Your data → **Share a copy of my data** makes one zip file with
+everything Kinfold has saved about you, photos included, and opens the
+phone's share sheet so you choose where it goes (on a computer, the
+browser usually saves it to Downloads). This page explains each part, so
+the person, or anyone they choose to share it with, can read it.
 
-Photos themselves are not included: only the name of each photo file on
-the phone (or "photo (web)" in the web version).
+## The zip file
+
+It is named `kinfold-my-data-YYYY-MM-DD.zip`, after the day it was made,
+and holds:
+
+| File | What it is |
+|---|---|
+| `kinfold-data.json` | Everything as JSON text, described part by part below |
+| `photos/family/<n> <name>.<ext>` | Each family photo that has a photo file. `<n>` is its place in `memories` (the first is 1), and `<name>` is who is in it, kept to letters, digits, spaces, hyphens and apostrophes |
+| `photos/photos-of-the-day/<YYYY-MM-DD>.<ext>` | Each photo of the day, named after `takenOn` |
+| `README.txt` | A short explanation in plain English. If a photo file could not be found or read, it is left out and named here |
+
+Photos are exactly the files Kinfold keeps: on phones, its copies in the
+app's own folder; on the web, the photos decoded from where the browser
+keeps them. Family photos shown with a drawing have no file.
+
+The zip is written to a folder of Kinfold's own in the app's temporary
+folder and deleted when the share sheet closes. Any copy left behind (on
+Android the share sheet keeps one until the next share) is removed at the
+next share, when Kinfold starts and it is over an hour old, and by
+**Delete everything**.
+
+**Copy as text**, below it, copies `kinfold-data.json` alone to the
+clipboard, for anyone who cannot share a file. Other apps can read the
+clipboard, which the page says.
+
+## kinfold-data.json
+
+In the JSON, photos are named by their file name on the phone (or
+"photo (web)" in the web version); the files themselves are in the zip.
 
 | Part | What it holds |
 |---|---|
@@ -51,5 +81,6 @@ card whose photo or story was removed no longer appears.
 ## Keeping this page right
 
 When a new part is added to `exportJson` in
-`apps/kinfold/lib/features/your_data/your_data_screen.dart`, add it here.
-A test checks that every top-level part is listed on this page.
+`apps/kinfold/lib/features/your_data/your_data_screen.dart`, add it here
+and to `exportJsonParts` in `data_export.dart` (which the README in the
+zip lists). Tests check both.

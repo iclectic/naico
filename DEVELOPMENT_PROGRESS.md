@@ -76,10 +76,37 @@ photo has no picture yet, which is intended.
 | 10 | Reassess against the brief after 1–9 | Lead | Lead | Done |
 | 11 | Review of the combined changes where the parallel work meets | Review | Agent: review | Done (merged) |
 | 12 | Accessibility checks on the new screens; snack bars with Reduce motion; tab bar scaling; third walkthrough | Accessibility, usability | Agent: accessibility 2 | Done (merged) |
+| 13 | Copy my data as a shared zip with photos (owner approved `docs/decisions/export.md` option 2) | Data, privacy | Agent: export (branch `agent/export`) | Done, awaiting the lead's review and merge; needs a device check |
 
 ## Completed
 
 _(newest first)_
+
+- **Share a copy of my data** (agent, branch `agent/export`; owner
+  approved option 2 with photos):
+  - New dependencies: `share_plus` 13.3.1 and `archive` 4.8.0 (privacy
+    test allowlist and store declarations updated). No native files
+    changed: share_plus needs no set-up on Android (its own provider and
+    receiver, not exported, no permissions) or iOS (Swift Package
+    Manager, iOS 13+; the app targets 15).
+  - `data_export.dart` builds `kinfold-my-data-YYYY-MM-DD.zip` in Dart:
+    `kinfold-data.json` (unchanged `exportJson`), `photos/family/<n>
+    <name>.<ext>`, `photos/photos-of-the-day/<day>.<ext>` and a
+    plain-English `README.txt` that names any photo it could not read.
+  - `share_data.dart` builds it in another isolate, writes it to
+    `kinfold-export` in the temporary folder, shares it (iPad origin set;
+    mailto fallback off), then deletes it. Leftover copies, including
+    share_plus's on Android, go at the next share, at start-up after an
+    hour and in Delete everything.
+  - Your data: "Share a copy of my data" is the main button, with what
+    will happen said first; "Copy as text" is second and says other apps
+    can read the clipboard.
+  - Verified: `tool/check.sh` (cognikit 207, app 618); release web build
+    in Chromium via Playwright: the zip downloads (JSON, photo decoded
+    from its data: URL, README), Web Share and its cancel path work, no
+    console errors, no other origins.
+  - Needs a device: share sheet on Android, iPhone and iPad; open the zip
+    in Files and Gmail; Delete everything leaves no copy.
 
 - **Lead follow-ups:**
   - The "A new word" heading now comes before the word.
@@ -177,6 +204,7 @@ _(newest first)_
 | When | Commit | Result |
 |---|---|---|
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
+| Share a copy of my data | `agent/export` | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 618, all passed. `tool/build_web.sh` release build; Playwright Chromium: download of the zip and Web Share both work, no console errors |
 | Final, lead follow-ups | `2a2db3f` | `tool/check.sh`: format ok, analysis ok (no issues, infos included), cognikit 207 passed, app 594 passed. `tool/build_web.sh` release build with CSP (`main.dart.js` 3.1 MB); Chromium smoke test: set-up, Today, a session, Progress, My week, no console errors. CI does not run on this branch until a pull request is opened. |
 | After review and second accessibility pass | merge of `agent/a11y2` | `tool/check.sh`: cognikit 207, app 594, all passed |
 | After all four first-wave merges | `c9e73df` | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 557, all passed |

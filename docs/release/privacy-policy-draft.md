@@ -54,8 +54,10 @@ docs/decisions/backups.md is made.]
 
 ## Your choices and rights
 
-- **See your data:** Today → Your data → Copy my data copies everything
-  Kinfold has saved, as text.
+- **See your data:** Today → Your data → Share a copy of my data makes
+  one file with everything Kinfold has saved, your photos included, and
+  lets you choose where to send it. Kinfold sends it nowhere else. Copy
+  as text copies the same, without the photos, as text.
 - **Correct it:** you can edit or remove any photo, story or note, and
   change your plan at any time.
 - **Delete it:** Today → Your data → Delete everything removes everything

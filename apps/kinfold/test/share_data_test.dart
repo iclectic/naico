@@ -273,8 +273,8 @@ void main() {
     expect(say(ShareOutcome.unknown), isNull);
     expect(
       say(ShareOutcome.unknown, web: true),
-      'If your browser saved the file, you will find it in your Downloads '
-      'folder.',
+      'If your browser saved the file rather than sharing it, you will '
+      'find it in your Downloads folder.',
     );
     expect(
       say(ShareOutcome.shared, missing: 2),

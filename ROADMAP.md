@@ -140,7 +140,7 @@ Story Recall stay as quizzes for now.
 
 - [x] Eight-week beginner photography course linked to Photo of the day
 - [ ] Booster schedule after the foundation programme
-- [x] Export (copy as text) and **Delete everything**
+- [x] Export (share a zip with the photos, or copy as text) and **Delete everything**
 
 ## ⏳ Phase 6: Release preparation
 

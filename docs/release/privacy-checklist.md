@@ -39,13 +39,20 @@ storage permission on current Android versions. Check this on a real device.
 
 ## The person's rights
 
-- **Access and portability:** Your data → Copy my data (JSON copied to the
-  clipboard), including any saved data Kinfold could not read, kept as it
-  was. *Decision needed:* the clipboard may be read by other apps;
-  consider a file share instead.
+- **Access and portability:** Your data → **Share a copy of my data**
+  makes one zip file (`kinfold-my-data-YYYY-MM-DD.zip`) with the JSON,
+  every photo file Kinfold keeps and a plain-English README, and opens the
+  phone's share sheet so the person chooses where it goes; on the web the
+  browser shares or downloads it. It includes any saved data Kinfold could
+  not read, kept as it was. The zip is deleted from the temporary folder
+  after sharing, and any leftover copy by Delete everything. **Copy as
+  text** (the JSON on the clipboard) remains for anyone who cannot share a
+  file; the page says other apps can read the clipboard. Decided by the
+  owner on 25 December 2026 (`docs/decisions/export.md`).
 - **Erasure:** Your data → Delete everything removes every record, the
-  stored photo files and every image the photo picker left in the app's
-  own temporary folder, including subfolders. *Check on a real Android
+  stored photo files, every image the photo picker left in the app's
+  own temporary folder, including subfolders, and any copy of the data
+  zip left from sharing. *Check on a real Android
   and iOS phone* that no copies remain elsewhere.
 - **Rectification:** set-up choices can be changed in Settings → Your
   plan. In Family photos and stories, each family photo has **Edit**,
@@ -93,7 +100,10 @@ with `tool/build_web.sh` carry a strict Content Security Policy.
 
 - [ ] Legal review of this checklist and a short privacy policy page
 - [ ] Decide on encrypted storage
-- [ ] Decide on backups and the clipboard export
+- [ ] Decide on backups (the export is decided: a shared zip file)
+- [ ] On a real Android phone and iPhone (and an iPad), share a copy of
+  the data to Files and to email, open the zip, and check that the photos
+  and README are there and no copy is left after Delete everything
 - [ ] Confirm no network calls in the release build (proxy test)
 - [ ] Confirm the Android photo picker needs no extra permissions
 - [ ] Check the store listing passes the claims check and human review
