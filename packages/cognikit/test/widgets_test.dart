@@ -1,6 +1,7 @@
 import 'dart:math';
 
 import 'package:cognikit/cognikit.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -243,8 +244,62 @@ void main() {
     await tester.pump();
     final context = tester.element(find.text('Got it'));
     expect(
-      tester.widget<Text>(find.text('Got it')).style?.color,
+      _labelColour(tester, 'Got it'),
       Theme.of(context).colorScheme.onTertiary,
     );
   });
+
+  testWidgets('NBackTask "Same" uses the theme\'s colours when it is off', (
+    tester,
+  ) async {
+    // A host theme that keeps disabled labels readable, as Kinfold's does.
+    const disabled = Color(0xFF424242);
+    for (final brightness in Brightness.values) {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: ThemeData(
+            brightness: brightness,
+            filledButtonTheme: FilledButtonThemeData(
+              style: FilledButton.styleFrom(disabledForegroundColor: disabled),
+            ),
+          ),
+          home: Scaffold(
+            body: NBackTask(
+              key: ValueKey(brightness),
+              length: 4,
+              random: Random(3),
+              onComplete: (_) {},
+            ),
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump(const Duration(milliseconds: 100)); // first letter
+      expect(_labelColour(tester, 'Same'), disabled, reason: brightness.name);
+      // On to a letter that can be a repeat.
+      final same = find.widgetWithText(FilledButton, 'Same');
+      for (var i = 0; i < 50; i++) {
+        if (tester.widget<FilledButton>(same).onPressed != null) break;
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(tester.widget<FilledButton>(same).onPressed, isNotNull);
+      // The label's colour eases over to the new state.
+      await tester.pump(kThemeChangeDuration);
+      final context = tester.element(find.text('Same'));
+      expect(
+        _labelColour(tester, 'Same'),
+        Theme.of(context).colorScheme.onPrimary,
+        reason: brightness.name,
+      );
+    }
+  });
 }
+
+/// The colour [text] is drawn in, after the button's own colours.
+Color? _labelColour(WidgetTester tester, String text) => tester
+    .renderObject<RenderParagraph>(
+      find.descendant(of: find.text(text), matching: find.byType(RichText)),
+    )
+    .text
+    .style
+    ?.color;
