@@ -293,6 +293,47 @@ void main() {
       handle.dispose();
     });
 
+    for (final (name, open) in <(String, Future<void> Function(WidgetTester))>[
+      (
+        'Your plan',
+        (tester) async {
+          await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+          await tester.pumpAndSettle();
+          await tapInList(tester, find.text('What to practise, days and time'));
+        },
+      ),
+      (
+        'Photography course',
+        (tester) async {
+          await tester.tap(find.text('Exercises'));
+          await tester.pumpAndSettle();
+          await tapInList(tester, find.text('Photography course'));
+        },
+      ),
+    ]) {
+      testWidgets('$name meets the same rules', (tester) async {
+        final handle = tester.ensureSemantics();
+        await pumpApp(tester);
+        await open(tester);
+        await tester.pumpAndSettle();
+        await expectLater(tester, meetsGuideline(androidTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(labeledTapTargetGuideline));
+        await expectLater(tester, meetsGuideline(textContrastGuideline));
+        expectNoSmallText(tester, name);
+        handle.dispose();
+      });
+
+      testWidgets('$name fits at 200% text', (tester) async {
+        await pumpApp(tester, textScale: 2);
+        await tester.pumpAndSettle();
+        await open(tester);
+        await tester.pumpAndSettle();
+        expect(tester.takeException(), isNull);
+        await scrollThrough(tester, where: name);
+        expectNoSmallText(tester, name);
+      });
+    }
+
     testWidgets('Photo of the day meets the same rules', (tester) async {
       final handle = tester.ensureSemantics();
       await pumpApp(tester);
