@@ -7,6 +7,7 @@ import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Pumps the app on a phone-sized screen.
@@ -188,7 +189,10 @@ void main() {
       'Who is adding this photo? (optional)': 'Tola',
     };
     for (final MapEntry(key: label, value: value) in values.entries) {
-      final field = find.widgetWithText(TextFormField, label);
+      final field = find.descendant(
+        of: find.widgetWithText(FormTextField, label),
+        matching: find.byType(TextFormField),
+      );
       await tester.scrollUntilVisible(field, 100, scrollable: _scrollable);
       await tester.enterText(field, value);
     }

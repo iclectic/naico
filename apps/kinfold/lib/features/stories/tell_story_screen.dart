@@ -67,7 +67,10 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
       (v == null || v.trim().isEmpty) ? 'Please fill this in' : null;
 
   void _save() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      showFirstError(_formKey);
+      return;
+    }
     final scope = AppScope.of(context);
     // The saved story now, in case it was skipped or deleted meanwhile.
     final editing = widget.editing == null
@@ -129,9 +132,9 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: FormTextField(
+        label: label,
         controller: c,
         decoration: InputDecoration(
-          labelText: label,
           hintText: hint,
           border: const OutlineInputBorder(),
         ),
@@ -150,55 +153,64 @@ class _TellStoryScreenState extends State<TellStoryScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        // A Column, not a lazy list: a form only checks the boxes that are
+        // built, and a lazy list drops those scrolled far out of view.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            // Said before Save, so red boxes are not a surprise. Recall
-            // cards show the title and what happened; questions about who
-            // and where are only asked when they are filled in.
-            Text(
-              TellStoryScreen.whichBoxesNeeded,
-              style: theme.textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 16),
-            if (widget.editing == null) ...[
-              Card(
-                color: theme.colorScheme.tertiaryContainer,
-                child: ListTile(
-                  leading: const Icon(Icons.lightbulb_rounded),
-                  title: const Text('Need an idea?'),
-                  subtitle: Text(prompt, style: theme.textTheme.titleMedium),
-                ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Said before Save, so red boxes are not a surprise. Recall
+              // cards show the title and what happened; questions about who
+              // and where are only asked when they are filled in.
+              Text(
+                TellStoryScreen.whichBoxesNeeded,
+                style: theme.textTheme.bodyLarge,
               ),
               const SizedBox(height: 16),
-            ],
-            field(_title, 'Give it a short title', hint: 'Lunch with Grace'),
-            field(
-              _text,
-              'What happened?',
-              hint: 'Tell it in a few sentences',
-              maxLines: 5,
-              maxLength: 2000,
-            ),
-            field(
-              _who,
-              'Who was there? (optional)',
-              hint: 'Grace',
-              required: false,
-            ),
-            field(
-              _where,
-              'Where was it? (optional)',
-              hint: 'The café on the high street',
-              required: false,
-            ),
-            FilledButton(
-              onPressed: _save,
-              child: Text(
-                widget.editing == null ? 'Save my story' : 'Save changes',
+              if (widget.editing == null) ...[
+                Card(
+                  color: theme.colorScheme.tertiaryContainer,
+                  child: ListTile(
+                    leading: const Icon(Icons.lightbulb_rounded),
+                    title: const Text('Need an idea?'),
+                    subtitle: Text(prompt, style: theme.textTheme.titleMedium),
+                  ),
+                ),
+                const SizedBox(height: 16),
+              ],
+              field(
+                _title,
+                'Give it a short title',
+                hint: 'For example: Lunch with Grace',
               ),
-            ),
-          ],
+              field(
+                _text,
+                'What happened?',
+                hint: 'Tell it in a few sentences',
+                maxLines: 5,
+                maxLength: 2000,
+              ),
+              field(
+                _who,
+                'Who was there? (optional)',
+                hint: 'For example: Grace',
+                required: false,
+              ),
+              field(
+                _where,
+                'Where was it? (optional)',
+                hint: 'For example: the café on the high street',
+                required: false,
+              ),
+              FilledButton(
+                onPressed: _save,
+                child: Text(
+                  widget.editing == null ? 'Save my story' : 'Save changes',
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

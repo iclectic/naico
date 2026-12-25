@@ -225,9 +225,9 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: FormTextField(
+        label: label,
         controller: c,
         decoration: InputDecoration(
-          labelText: label,
           hintText: hint,
           border: const OutlineInputBorder(),
         ),
@@ -304,15 +304,19 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
               field(
                 _person,
                 'Who is in the photo?',
-                hint: 'Amara',
+                hint: 'For example: Amara',
                 validator: _required,
               ),
               field(
                 _relationship,
                 'How are they related? (optional)',
-                hint: 'your granddaughter',
+                hint: 'For example: your granddaughter',
               ),
-              field(_place, 'Where was it? (optional)', hint: 'Brighton beach'),
+              field(
+                _place,
+                'Where was it? (optional)',
+                hint: 'For example: Brighton beach',
+              ),
               field(
                 _year,
                 'What year? (optional)',

@@ -11,6 +11,7 @@ import 'package:material_ui/material_ui.dart';
 class FormTextField extends StatefulWidget {
   const FormTextField({
     super.key,
+    required this.label,
     required this.controller,
     required this.decoration,
     this.validator,
@@ -20,7 +21,11 @@ class FormTextField extends StatefulWidget {
     this.textCapitalization = TextCapitalization.sentences,
   });
 
+  /// The question, shown above the box by [LabelAbove].
+  final String label;
   final TextEditingController controller;
+
+  /// The box's look and hint. Without a label: [label] is shown above.
   final InputDecoration decoration;
   final FormFieldValidator<String>? validator;
   final TextInputType? keyboardType;
@@ -52,16 +57,48 @@ class _FormTextFieldState extends State<FormTextField> {
   }
 
   @override
-  Widget build(BuildContext context) => TextFormField(
-    key: _field,
-    controller: widget.controller,
-    decoration: widget.decoration,
-    validator: (v) => _clearing ? null : widget.validator?.call(v),
-    onChanged: _changed,
-    keyboardType: widget.keyboardType,
-    maxLines: widget.maxLines,
-    inputFormatters: widget.inputFormatters,
-    textCapitalization: widget.textCapitalization,
+  Widget build(BuildContext context) => LabelAbove(
+    label: widget.label,
+    child: TextFormField(
+      key: _field,
+      controller: widget.controller,
+      // Examples wrap rather than being cut off at large text.
+      decoration: widget.decoration.copyWith(
+        hintMaxLines: widget.decoration.hintMaxLines ?? 4,
+      ),
+      validator: (v) => _clearing ? null : widget.validator?.call(v),
+      onChanged: _changed,
+      keyboardType: widget.keyboardType,
+      maxLines: widget.maxLines,
+      inputFormatters: widget.inputFormatters,
+      textCapitalization: widget.textCapitalization,
+    ),
+  );
+}
+
+/// A text box with its question shown above it, where the question can
+/// wrap onto as many lines as large text needs. Material's label inside
+/// the box has one line, so at large text it was cut off ("How are
+/// they…", "What year? (…").
+///
+/// Screen readers hear the question and the box as one: "Who is in the
+/// photo?, text field".
+class LabelAbove extends StatelessWidget {
+  const LabelAbove({super.key, required this.label, required this.child});
+
+  final String label;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => MergeSemantics(
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(label, style: Theme.of(context).textTheme.titleMedium),
+        const SizedBox(height: 8),
+        child,
+      ],
+    ),
   );
 }
 

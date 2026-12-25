@@ -12,6 +12,7 @@ import 'package:kinfold/data/recall_store.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/family/family_screen.dart';
 import 'package:kinfold/features/family/your_stories_screen.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Hands out numbered photos and records which ones are deleted.
@@ -95,7 +96,10 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 /// Replaces the text of the form field labelled [label].
 Future<void> _enter(WidgetTester tester, String label, String text) async {
-  final field = find.widgetWithText(TextFormField, label);
+  final field = find.descendant(
+    of: find.widgetWithText(FormTextField, label),
+    matching: find.byType(TextFormField),
+  );
   await tester.scrollUntilVisible(field, 200, scrollable: _pageList);
   await tester.enterText(field, text);
 }
@@ -113,7 +117,12 @@ Finder get _pageList {
 }
 
 String _value(WidgetTester tester, String label) => tester
-    .widget<TextFormField>(find.widgetWithText(TextFormField, label))
+    .widget<TextFormField>(
+      find.descendant(
+        of: find.widgetWithText(FormTextField, label),
+        matching: find.byType(TextFormField),
+      ),
+    )
     .controller!
     .text;
 

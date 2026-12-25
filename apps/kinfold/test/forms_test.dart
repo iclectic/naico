@@ -21,6 +21,7 @@ import 'package:kinfold/features/session/session_screen.dart';
 import 'package:kinfold/features/stories/tell_story_screen.dart';
 import 'package:kinfold/theme.dart';
 import 'package:kinfold/widgets/confirm_dialog.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'accessibility_test.dart' show contrast;
@@ -100,7 +101,10 @@ void main() {
       );
       await tapVisible(tester, 'Save family photo');
       expect(memories.memories, isEmpty);
-      final who = find.widgetWithText(TextFormField, 'Who is in the photo?');
+      final who = find.descendant(
+        of: find.widgetWithText(FormTextField, 'Who is in the photo?'),
+        matching: find.byType(TextFormField),
+      );
       await tester.scrollUntilVisible(
         who,
         -200,

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../../data/profile.dart';
+import '../../widgets/form_text_field.dart';
 import '../../widgets/heading.dart';
 
 /// The choices from set-up, to change at any time: what to practise, which
@@ -226,18 +227,21 @@ class _NameFieldState extends State<_NameField> {
 
   @override
   Widget build(BuildContext context) {
-    return TextField(
-      controller: _controller,
-      focusNode: _focus,
-      textCapitalization: TextCapitalization.words,
-      // The same limit as at set-up.
-      inputFormatters: [LengthLimitingTextInputFormatter(60)],
-      decoration: InputDecoration(
-        labelText: 'Your first name',
-        errorText: _error,
+    return LabelAbove(
+      label: 'Your first name',
+      child: TextField(
+        controller: _controller,
+        focusNode: _focus,
+        textCapitalization: TextCapitalization.words,
+        // The same limit as at set-up.
+        inputFormatters: [LengthLimitingTextInputFormatter(60)],
+        decoration: InputDecoration(
+          errorText: _error,
+          border: const OutlineInputBorder(),
+        ),
+        onChanged: _changed,
+        onSubmitted: (_) => _save(),
       ),
-      onChanged: _changed,
-      onSubmitted: (_) => _save(),
     );
   }
 }

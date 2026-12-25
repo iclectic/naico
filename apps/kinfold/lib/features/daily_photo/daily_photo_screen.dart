@@ -172,10 +172,11 @@ class _DailyPhotoScreenState extends State<DailyPhotoScreen> {
                 ],
                 const SizedBox(height: 20),
                 FormTextField(
+                  label: 'What is it, and where?',
                   controller: _note,
                   decoration: const InputDecoration(
-                    labelText: 'What is it, and where?',
-                    hintText: 'A robin on the fence in the back garden',
+                    hintText:
+                        'For example: a robin on the fence in the back garden',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) => (v == null || v.trim().isEmpty)

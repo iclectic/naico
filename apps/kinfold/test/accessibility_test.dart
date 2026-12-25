@@ -16,6 +16,7 @@ import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/games/exercise_exit_guard.dart';
 import 'package:kinfold/features/home/home_screen.dart';
 import 'package:kinfold/theme.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:kinfold/widgets/heading.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -1499,6 +1500,55 @@ void main() {
       });
     }
 
+    for (final (page, open) in <(String, Future<void> Function(WidgetTester))>[
+      ('Welcome', (tester) async {}),
+      (
+        'Add a family photo',
+        (tester) async {
+          await openTab(tester, 'Family');
+          await tapInList(tester, find.text('Add a family photo'));
+        },
+      ),
+      (
+        'Tell today\'s story',
+        (tester) async => tapInList(tester, find.text('Tell today\'s story')),
+      ),
+      (
+        'Photo of the day',
+        (tester) async => tapInList(tester, find.text('Photo of the day')),
+      ),
+    ]) {
+      testWidgets('$page: every box\'s question is shown in full at 200% '
+          'text', (tester) async {
+        await pumpApp(
+          tester,
+          textScale: 2,
+          profile: page == 'Welcome' ? Profile() : null,
+        );
+        await open(tester);
+        await tester.pumpAndSettle();
+        final boxes = find.byType(TextField);
+        expect(boxes, findsWidgets);
+        final cutOff = [
+          for (final paragraph in tester.renderObjectList<RenderParagraph>(
+            find.descendant(
+              of: find.byType(InputDecorator),
+              matching: find.byType(RichText),
+            ),
+          ))
+            // Examples ("For example: …") wrap onto up to four lines; the
+            // test font is far wider than a real one, so only the
+            // questions are checked here.
+            if (paragraph.didExceedMaxLines &&
+                !paragraph.text.toPlainText().startsWith('For example'))
+              paragraph.text.toPlainText(),
+        ];
+        expect(cutOff, isEmpty);
+        // Each box has its question, which wraps as it needs to.
+        expect(find.byType(LabelAbove), findsNWidgets(boxes.evaluate().length));
+      });
+    }
+
     testWidgets('screen readers: a new word', (tester) async {
       final handle = tester.ensureSemantics();
       await newWord(tester);
@@ -1550,14 +1600,24 @@ void main() {
         'What\'s the story? (optional)',
         'Who is adding this photo? (optional)',
       ]) {
-        final box = find.widgetWithText(TextField, label);
+        final box = find.widgetWithText(FormTextField, label);
         await tester.ensureVisible(box);
         await tester.pumpAndSettle();
         expect(
           tester.getSemantics(
             find.descendant(of: box, matching: find.byType(EditableText)),
           ),
-          isSemantics(isTextField: true, label: label),
+          isSemantics(isTextField: true),
+          reason: label,
+        );
+        // The question first, then any example.
+        expect(
+          tester
+              .getSemantics(
+                find.descendant(of: box, matching: find.byType(EditableText)),
+              )
+              .label,
+          startsWith(label),
           reason: label,
         );
       }

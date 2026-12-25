@@ -137,7 +137,13 @@ void main() {
     await tester.tap(find.text('Choose photo'));
     await tester.pumpAndSettle();
 
-    final scrollable = find.byType(Scrollable).last;
+    // The form's own scrolling, not a text box's.
+    final scrollable = find
+        .descendant(
+          of: find.byType(SingleChildScrollView).last,
+          matching: find.byType(Scrollable),
+        )
+        .first;
     final fields = find.byType(TextFormField);
     const values = ['Kemi', 'your niece', 'Abuja', '2010', 'A bike.', 'Tola'];
     for (var i = 0; i < values.length; i++) {
@@ -148,8 +154,10 @@ void main() {
       );
       await tester.enterText(fields.at(i), values[i]);
     }
+    // Right to the end, so Save is fully on screen.
     final save = find.text('Save family photo');
-    await tester.scrollUntilVisible(save, 200, scrollable: scrollable);
+    await tester.drag(scrollable, const Offset(0, -2000));
+    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
 

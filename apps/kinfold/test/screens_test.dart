@@ -14,6 +14,7 @@ import 'package:kinfold/features/family/family_screen.dart';
 import 'package:kinfold/features/games/game_catalog.dart';
 import 'package:kinfold/features/games/game_runner_screen.dart';
 import 'package:kinfold/widgets/memory_photo.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Hosts [child] under an [AppScope] on a phone-sized screen.
@@ -210,9 +211,12 @@ void main() {
       expect(
         tester
             .widget<TextFormField>(
-              find.widgetWithText(
-                TextFormField,
-                'Who is adding this photo? (optional)',
+              find.descendant(
+                of: find.widgetWithText(
+                  FormTextField,
+                  'Who is adding this photo? (optional)',
+                ),
+                matching: find.byType(TextFormField),
               ),
             )
             .controller!
