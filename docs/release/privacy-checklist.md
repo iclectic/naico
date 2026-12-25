@@ -8,7 +8,7 @@
 | Data | Where | Why |
 |---|---|---|
 | First name | On the phone (app settings storage) | To greet the person |
-| Set-up choices: goals, days, time of day, glasses, hearing aid | On the phone | To order suggestions and set the weekly goal |
+| Set-up choices: goals, days, time of day, reading glasses (and a hearing aid answer, only if given to an earlier version) | On the phone | To order suggestions, set the weekly goal and adjust advice |
 | Family photos the person adds, with names, places and years they type | Photos in the app's own folder; details in app storage | To make recall questions and cards |
 | Stories the person types | On the phone | Story questions and cards |
 | Photos of the day and their notes | On the phone | Recall cards a few days later |
@@ -73,13 +73,19 @@ storage permission on current Android versions. Check this on a real device.
 ## Backups
 
 Phone backups (iCloud, Google) may include Kinfold's data, as the Your data
-page explains. *Decision needed:* whether to exclude the app from backups.
+page explains. **Decided:** backups stay allowed, so a new phone restores
+family photos' details and progress; the copy goes only to the person's own
+backup account ([decision](../decisions/backups.md)). Revisit together
+with encrypted storage.
 
 ## Special category data
 
-The app does not ask about health conditions. Glasses and hearing aid
-answers are optional, stay on the phone and are only used to adjust advice.
-*Decision needed:* whether to keep asking them at all.
+The app does not ask about health conditions. The reading glasses answer
+is optional, stays on the phone and is only used to adjust advice.
+Set-up and Your plan no longer ask about hearing aids
+([decision](../decisions/sight-and-hearing.md)); an answer given to an
+earlier version is kept as it was, appears in Copy my data, and is removed
+by Delete everything.
 
 ## Store data declarations
 
@@ -100,7 +106,7 @@ with `tool/build_web.sh` carry a strict Content Security Policy.
 
 - [ ] Legal review of this checklist and a short privacy policy page
 - [ ] Decide on encrypted storage
-- [ ] Decide on backups (the export is decided: a shared zip file)
+- [x] Decide on backups (allowed, see `docs/decisions/backups.md`)
 - [ ] On a real Android phone and iPhone (and an iPad), share a copy of
   the data to Files and to email, open the zip, and check that the photos
   and README are there and no copy is left after Delete everything

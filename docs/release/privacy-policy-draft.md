@@ -22,7 +22,9 @@ anyone else. We cannot see them.
 - The first name you give.
 - The choices you make at set-up and in Your plan: what you want to
   practise, which days and time of day suit you, whether you use reading
-  glasses or a hearing aid, and whether you want to learn new words.
+  glasses, and whether you want to learn new words. If you used an
+  earlier version, it may also keep your answer about a hearing aid,
+  which Kinfold no longer asks.
 - Family photos you add, and the names, places, years and captions you
   type for them.
 - Stories you write, and photos of the day with their notes.
@@ -48,9 +50,10 @@ photo. It keeps its own copy of the photo inside the app.
 ## Backups
 
 Your phone may include Kinfold's data in its own backups (for example
-iCloud or Google backup), depending on your phone's settings. Kinfold does
-not control those backups. [Update once the backups decision in
-docs/decisions/backups.md is made.]
+iCloud or Google backup), depending on your phone's settings, as it does
+for most apps. This lets a new phone bring back your family photos'
+details and your progress. The backup goes to your own Google or iCloud
+account, not to us, and your phone's settings can turn backups off.
 
 ## Your choices and rights
 

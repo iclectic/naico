@@ -1,3 +1,5 @@
+import 'package:cognikit/cognikit.dart' show screenReaderOn;
+import 'package:flutter/foundation.dart' show listEquals;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
@@ -100,6 +102,7 @@ class HomeScreen extends StatelessWidget {
             for (final game in suggestedGames(
               scope.profile.preferences.goals,
               empty: emptyExercises(scope),
+              screenReader: screenReaderOn(context),
             ))
               GameCard(game: game, playedToday: playedToday(progress, game)),
             const SizedBox(height: 24),
@@ -123,6 +126,13 @@ class SessionCard extends StatefulWidget {
       'session is here if you would like to do more: speed first, then '
       'recall, then a challenge.';
 
+  /// [practisedText] with a screen reader on, when sessions have no speed
+  /// exercise.
+  static const practisedTextScreenReader =
+      'You have practised today, so today counts towards this week. A '
+      'session is here if you would like to do more: recall, then a '
+      'challenge.';
+
   @override
   State<SessionCard> createState() => _SessionCardState();
 }
@@ -130,8 +140,17 @@ class SessionCard extends StatefulWidget {
 class _SessionCardState extends State<SessionCard> {
   /// Opens a session, then refreshes: stopping part-way changes what this
   /// card offers even when no exercise was saved.
-  Future<void> _open(SessionKind kind, {int startAt = 0}) async {
-    await SessionScreen.open(context, kind, startAt: startAt);
+  Future<void> _open(
+    SessionKind kind, {
+    int startAt = 0,
+    required bool screenReader,
+  }) async {
+    await SessionScreen.open(
+      context,
+      kind,
+      startAt: startAt,
+      screenReader: screenReader,
+    );
     if (mounted) setState(() {});
   }
 
@@ -147,7 +166,22 @@ class _SessionCardState extends State<SessionCard> {
 
   Widget _build(BuildContext context, AppScope scope) {
     final theme = Theme.of(context);
-    final unfinished = SessionProgress.unfinishedToday(scope.store);
+    final reader = screenReaderOn(context);
+    final unfinished = SessionProgress.unfinishedToday(
+      scope.store,
+      screenReader: reader,
+    );
+    // With a screen reader, two kinds of session can end up with the same
+    // exercises: only the first is offered.
+    final kinds = <SessionKind>[];
+    for (final kind in SessionKind.values) {
+      final ids = kind.taskIdsFor(screenReader: reader);
+      if (!kinds.any(
+        (k) => listEquals(k.taskIdsFor(screenReader: reader), ids),
+      )) {
+        kinds.add(kind);
+      }
+    }
     final finished = unfinished == null
         ? SessionProgress.finishedToday(scope.store)
         : null;
@@ -196,11 +230,19 @@ class _SessionCardState extends State<SessionCard> {
                 ],
               )
             else if (unfinished == null && scope.progress.practisedToday())
-              Text(SessionCard.practisedText, style: theme.textTheme.bodyLarge)
+              Text(
+                reader
+                    ? SessionCard.practisedTextScreenReader
+                    : SessionCard.practisedText,
+                style: theme.textTheme.bodyLarge,
+              )
             else
               Text(
-                'Speed first, then recall, then a challenge. You can stop '
-                'between exercises.',
+                reader
+                    ? 'Recall first, then a challenge. You can stop between '
+                          'exercises.'
+                    : 'Speed first, then recall, then a challenge. You can '
+                          'stop between exercises.',
                 style: theme.textTheme.bodyLarge,
               ),
             if (unfinished != null)
@@ -208,16 +250,20 @@ class _SessionCardState extends State<SessionCard> {
                 // Says what comes next rather than how many are "done":
                 // an exercise stopped part-way is not.
                 'Carry on with '
-                '${gameById(unfinished.kind.taskIds[unfinished.nextIndex])?.title ?? 'the session'} '
+                '${gameById(unfinished.taskIds[unfinished.nextIndex])?.title ?? 'the session'} '
                 '(${unfinished.nextIndex + 1} of '
-                '${unfinished.kind.taskIds.length})',
-                () => _open(unfinished.kind, startAt: unfinished.nextIndex),
+                '${unfinished.taskIds.length})',
+                () => _open(
+                  unfinished.kind,
+                  startAt: unfinished.nextIndex,
+                  screenReader: unfinished.screenReader,
+                ),
                 main: true,
               ),
-            for (final kind in SessionKind.values)
+            for (final kind in kinds)
               button(
                 '${kind.title} (about ${kind.minutes} minutes)',
-                () => _open(kind),
+                () => _open(kind, screenReader: reader),
                 main:
                     unfinished == null &&
                     finished == null &&
@@ -235,15 +281,21 @@ class _SessionCardState extends State<SessionCard> {
 ///
 /// Exercises in [empty] (nothing to show yet, such as Memory Lane before
 /// any photos are added) move to the end.
+///
+/// With [screenReader] on, exercises that can only be followed by sight
+/// are left out.
 List<GameInfo> suggestedGames(
   Set<PractiseGoal> goals, {
   Set<String> empty = const {},
+  bool screenReader = false,
 }) {
   const byGoal = {
     PractiseGoal.speed: ['speed', 'challenge_today'],
     PractiseGoal.memory: ['recall_cards', 'memory_lane', 'story_recall'],
   };
-  final listed = gameCatalog.where((g) => g.inExercises).toList();
+  final listed = gameCatalog
+      .where((g) => g.inExercises && !(screenReader && g.visualOnly))
+      .toList();
   final first = goals.any(byGoal.containsKey)
       ? [
           for (final goal in PractiseGoal.values)
@@ -252,7 +304,8 @@ List<GameInfo> suggestedGames(
       // As the brief puts it: speed leads, then recall.
       : ['speed', 'recall_cards', 'memory_lane'];
   final ordered = [
-    for (final id in first) ?gameById(id),
+    for (final id in first)
+      if (gameById(id) case final g? when listed.contains(g)) g,
     for (final g in listed)
       if (!first.contains(g.taskId)) g,
   ];

@@ -11,7 +11,7 @@ import '../../widgets/heading.dart';
 
 /// First launch: a short set-up, meant to take under three minutes.
 ///
-/// Name, text size, what to practise, which days suit, glasses and hearing,
+/// Name, text size, what to practise, which days suit, reading glasses,
 /// then an optional practice. Everything after the name can be skipped, and
 /// nothing is final: Settings, under Your plan, can change it later. The name is
 /// saved last, so leaving part-way starts set-up again next time.
@@ -22,7 +22,7 @@ class WelcomeScreen extends StatefulWidget {
   State<WelcomeScreen> createState() => _WelcomeScreenState();
 }
 
-enum _Step { name, textSize, goals, days, sightAndHearing, practice }
+enum _Step { name, textSize, goals, days, glasses, practice }
 
 class _WelcomeScreenState extends State<WelcomeScreen> {
   final _name = TextEditingController();
@@ -324,9 +324,9 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
                   setState(() => _prefs = _prefs.copyWith(timeOfDay: t)),
             ),
         ];
-      case _Step.sightAndHearing:
+      case _Step.glasses:
         return [
-          heading('Glasses and hearing'),
+          heading('Glasses'),
           body('Optional. You can change this later in Settings.'),
           Heading(
             'Do you use glasses for reading?',
@@ -347,27 +347,6 @@ class _WelcomeScreenState extends State<WelcomeScreen> {
           ),
           if (_prefs.readingGlasses == true)
             body('Keep them nearby: the exercises use small pictures.'),
-          const SizedBox(height: 12),
-          Heading(
-            'Do you use a hearing aid?',
-            style: theme.textTheme.titleLarge,
-          ),
-
-          const SizedBox(height: 8),
-          choice(
-            label: 'Yes',
-            selected: _prefs.hearingAid == true,
-            onTap: () =>
-                setState(() => _prefs = _prefs.copyWith(hearingAid: true)),
-          ),
-          choice(
-            label: 'No',
-            selected: _prefs.hearingAid == false,
-            onTap: () =>
-                setState(() => _prefs = _prefs.copyWith(hearingAid: false)),
-          ),
-          if (_prefs.hearingAid == true)
-            body('Kinfold makes no sounds yet, so nothing needs adjusting.'),
         ];
       case _Step.practice:
         return [

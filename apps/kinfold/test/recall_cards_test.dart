@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:cognikit/cognikit.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app_scope.dart';
+import 'package:kinfold/data/daily_photo.dart';
 import 'package:kinfold/data/family_memory.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/persistence.dart';
@@ -189,6 +190,43 @@ void main() {
       recall.sync([for (var i = 0; i < 6; i++) _memory('m$i')], const []);
       expect(recall.cards, hasLength(12));
       expect(recall.today(_today), hasLength(5));
+    });
+
+    test('one new-card place a day is kept for a photo of the day', () {
+      final recall = RecallStore();
+      final photos = [
+        for (var i = 1; i <= 2; i++)
+          DailyPhoto(
+            id: 'p$i',
+            takenOn: DateTime(2026, 6, i),
+            imagePath: 'photo_p$i.jpg',
+            note: 'A robin',
+          ),
+      ];
+      // Twenty family photos added first fill many days of new cards.
+      recall.sync(
+        [for (var i = 0; i < 20; i++) _memory('m$i')],
+        const [],
+        dailyPhotos: photos,
+        now: _today,
+      );
+      List<String> ids(DateTime now) => [
+        for (final c in recall.today(now)) c.cardId,
+      ];
+      final first = ids(_today);
+      expect(first, hasLength(5));
+      expect(first.first, 'daily:p1:what');
+      expect(first.where((id) => id.startsWith('daily:')), hasLength(1));
+      expect(first.skip(1), everyElement(startsWith('memory:')));
+
+      // Seeing it uses up the kept place for today: the next photo of the
+      // day waits until tomorrow.
+      recall.rate('daily:p1:what', RecallRating.gotIt, _today);
+      final later = ids(_today);
+      expect(later, hasLength(4));
+      expect(later, isNot(contains('daily:p2:what')));
+      final tomorrow = ids(_today.add(const Duration(days: 1)));
+      expect(tomorrow, contains('daily:p2:what'));
     });
 
     test('removeMemory drops only that photo\'s cards', () {

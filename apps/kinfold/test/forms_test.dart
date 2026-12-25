@@ -490,7 +490,7 @@ void main() {
         ),
       );
       await tester.pumpAndSettle();
-      expect(find.textContaining('3 of 6'), findsOneWidget);
+      expect(find.textContaining('3 of 5'), findsOneWidget);
       await tester.tap(find.text('Start'));
       await tester.pumpAndSettle();
       await tester.pageBack();
@@ -513,7 +513,7 @@ void main() {
       expect(progress.sessions, isEmpty);
       await tester.tap(find.text('Carry on'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('4 of 6'), findsOneWidget);
+      expect(find.textContaining('4 of 5'), findsOneWidget);
     });
   });
 }

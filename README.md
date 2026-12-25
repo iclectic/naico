@@ -106,7 +106,7 @@ pictures.
 <td width="50%" valign="top">
 <br>
 Pick a <b>short session</b> (about 12 minutes: Quick Look, recall cards, then
-today's challenge) or a <b>standard session</b> (about 30 minutes, six
+today's challenge) or a <b>standard session</b> (about 30 minutes, five
 exercises).<br><br>
 Between exercises you choose <b>Carry on</b> or <b>Stop for now</b>. What you
 have done is saved, and Today offers to carry on later the same day.
@@ -196,7 +196,7 @@ to try.
 <br>
 The first time you open Kinfold, a few short steps ask your name, the text
 size you like, what you want to practise, which days suit you, and whether
-you use reading glasses or a hearing aid. You can try a short practice of
+you use reading glasses. You can try a short practice of
 Quick Look. Every step can be changed later.<br><br>
 <b>Settings</b> (top right) changes the text size up to double, turns on
 <b>Reduce motion</b>, opens <b>Your plan</b>, and has <b>About Kinfold</b>
@@ -237,7 +237,7 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 |---|---|
 | **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet; on Android, the app does not even ask for internet access. |
 | **Are there adverts or trackers?** | No. |
-| **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
+| **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps, so a new phone can bring back your family photos' details and your progress. The backup goes only to your own Google or iCloud account, and your phone's settings can turn backups off. Kinfold itself sends nothing anywhere. |
 | **Can I see or delete my data?** | Yes. **Today → Your data** has **Share a copy of my data** (one zip file with everything, photos included, sent wherever you choose; [what each part means](docs/your-data-format.md)), **Copy as text** (the same without the photos, for anyone who cannot share a file) and **Delete everything**. A single photo of the day can be deleted from its list. |
 | **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
 | **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**, including your name. |
@@ -424,8 +424,10 @@ It is designed to be:
        alt="Today in the dark look: light text on a near-black background, with the session buttons in mint green.">
 </p>
 - Screen readers (TalkBack, VoiceOver) can jump between headings, hear
-  photos described, and hear feedback in exercises. This still needs
-  checking on real phones with people who use them.
+  photos described, and hear feedback in exercises. Quick Look, Quick
+  Reactions and Colour Words, which are about what you see, are hidden
+  while a screen reader is on. This still needs checking on real phones
+  with people who use them.
 - On a tablet, Kinfold keeps to a comfortable column.
 
 </details>

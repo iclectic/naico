@@ -1,5 +1,11 @@
 # Glasses and hearing questions
 
+**Decided (25 December 2026):** keep the reading glasses question and
+remove the hearing aid question from set-up and Settings → Your plan. An
+answer saved by an earlier version still loads, is kept as it was, and
+appears in Copy my data (`docs/your-data-format.md`); new answers are
+not collected.
+
 **Question:** should set-up keep asking about reading glasses and hearing
 aids?
 

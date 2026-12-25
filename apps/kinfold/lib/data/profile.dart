@@ -45,6 +45,10 @@ class Preferences {
   final Set<int> days;
   final TimeOfDayChoice? timeOfDay;
   final bool? readingGlasses;
+
+  /// An answer given in set-up by earlier versions, which asked about
+  /// hearing aids. No longer asked (docs/decisions/sight-and-hearing.md),
+  /// but kept as saved so older data loads and Copy my data shows it.
   final bool? hearingAid;
 
   /// Whether "Learn a new word" recall cards are on. Off unless chosen.
@@ -82,7 +86,7 @@ class Preferences {
     'days': days.toList()..sort(),
     'timeOfDay': timeOfDay?.name,
     'readingGlasses': readingGlasses,
-    'hearingAid': hearingAid,
+    if (hearingAid != null) 'hearingAid': hearingAid,
     'learnWords': learnWords,
     'restedWords': restedWords.toList()..sort(),
   };

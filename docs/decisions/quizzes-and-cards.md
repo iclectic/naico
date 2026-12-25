@@ -1,5 +1,13 @@
 # Memory Lane and Story Recall beside recall cards
 
+**Decided (25 December 2026):** option 2. Memory Lane and Story Recall
+stay in Exercises (and in Today's suggestions for people who chose
+memory), with their progress kept, but the standard session no longer
+includes Memory Lane: sessions now use recall cards only, so they follow
+the try-first approach. The standard session is Quick Look, recall
+cards, today's challenge, Quick Look and Colour Words. Revisit after
+testing with people aged 55 and over.
+
 **Question:** should the original quizzes stay now that recall cards
 exist?
 

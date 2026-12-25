@@ -82,7 +82,7 @@ time in the app.
       (versioned data and migrations done; encryption waits for a
       [decision](docs/decisions/encrypted-storage.md))
 - [x] Onboarding in under three minutes: welcome, text size, goals, days and
-      time, glasses or hearing aids (optional), a two-minute practice
+      time, reading glasses (optional), a two-minute practice
 
 **Milestone 🎯** Someone aged 70 can finish onboarding without help.
 
@@ -123,7 +123,8 @@ simulator.
 - [x] Photos stay on the device; no face analysis, no uploads
 
 Recall cards are built from your family photos and stories. Memory Lane and
-Story Recall stay as quizzes for now.
+Story Recall stay as quizzes in Exercises, but sessions use recall cards
+([decision](docs/decisions/quizzes-and-cards.md)).
 
 ## 🚧 Phase 4: Session and week
 
@@ -177,9 +178,15 @@ more languages, a formal university study.
 | Which devices to target | Web cannot guarantee exact frame timing for the speed exercise |
 | Encrypted storage library | A larger dependency, which needs approval |
 | Source of the licensed new-learning images | Licensing must be clear before release |
-| Backups | Android and iOS back up app data by default; choose whether to allow it |
 | Human review of `claims.md` and the memory concerns page | Needed before release |
-| Reminders, data export format, session lengths, sight and hearing questions | Written up with options in [docs/decisions](docs/decisions/README.md) |
+| Reminders, data export format, session lengths, boosters, app icon | Written up with options in [docs/decisions](docs/decisions/README.md) |
+
+**Decided on 25 December 2026** (delegated to engineering, recommendation
+adopted; see [docs/decisions](docs/decisions/README.md#decided)): visual
+exercises are hidden while a screen reader is on; one new recall card a
+day is kept for a photo of the day; Memory Lane and Story Recall stay in
+Exercises but not in sessions; set-up asks about reading glasses but no
+longer about hearing aids; phone backups stay allowed.
 
 ---
 

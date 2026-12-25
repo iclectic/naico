@@ -346,6 +346,9 @@ void main() {
 
       await tapText(tester, 'Got it');
       expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
+      // Only a new word was read, which does not count yet: the end page
+      // says so, so "Not tried yet" on Progress is no surprise.
+      expect(find.text(RecallCardsScreen.onlyNewWordsText), findsOneWidget);
       // Into the usual schedule: back tomorrow.
       final card = recall.cards.single;
       expect(card.cardId, _id(0));
@@ -379,6 +382,9 @@ void main() {
       expect(byId[_id(0)]!.step, 1);
       expect(byId[_id(1)]!.step, 0);
       expect(byId[_id(1)]!.dueDate, DateTime(2026, 6, 12));
+      // A word was recalled, so the day counts and the note is not shown.
+      expect(find.text('Done. That\'s today\'s cards.'), findsOneWidget);
+      expect(find.text(RecallCardsScreen.onlyNewWordsText), findsNothing);
       // Only the recalled word is scored.
       final trials = progress.sessions.single.trials;
       expect(trials, hasLength(1));
@@ -436,6 +442,26 @@ void main() {
   });
 
   group('Your plan', () {
+    testWidgets('asks about reading glasses, not hearing aids', (tester) async {
+      final profile = Profile(name: 'Ada');
+      await tester.pumpWidget(
+        AppScope(
+          memories: MemoryRepository(),
+          progress: ProgressStore(),
+          stories: StoryRepository(),
+          profile: profile,
+          child: const MaterialApp(home: YourPlanScreen()),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.text('I use glasses for reading'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Glasses'), findsOneWidget);
+      expect(find.textContaining('hearing', skipOffstage: false), findsNothing);
+    });
+
     testWidgets('Learn a new word is off by default and can be turned on', (
       tester,
     ) async {
@@ -456,6 +482,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      // The whole switch, not only its title, must be on screen to tap.
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
 
       await tester.tap(toggle);
