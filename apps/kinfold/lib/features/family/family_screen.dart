@@ -96,22 +96,20 @@ class FamilyScreen extends StatelessWidget {
                       // Who, where and when are read from the text below.
                       MemoryPhoto(memory: m, height: 140, label: 'Photo'),
                       const SizedBox(height: 12),
-                      Heading(
-                        '${m.personName}, ${m.relationship}',
-
-                        style: theme.textTheme.titleLarge,
-                      ),
-                      Text(
-                        '${m.place} · ${m.year}',
-                        style: theme.textTheme.titleSmall,
-                      ),
-                      const SizedBox(height: 8),
-                      Text(m.caption, style: theme.textTheme.bodyLarge),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Shared by ${m.addedBy}',
-                        style: theme.textTheme.bodyMedium,
-                      ),
+                      Heading(m.whoLine, style: theme.textTheme.titleLarge),
+                      // Only what was filled in: everything but who is in
+                      // the photo is optional.
+                      if (m.whereAndWhen(separator: ' · ') case final whereWhen
+                          when whereWhen.isNotEmpty)
+                        Text(whereWhen, style: theme.textTheme.titleSmall),
+                      if (m.caption.trim().isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(m.caption, style: theme.textTheme.bodyLarge),
+                      ],
+                      if (m.sharedBy case final sharedBy?) ...[
+                        const SizedBox(height: 8),
+                        Text(sharedBy, style: theme.textTheme.bodyMedium),
+                      ],
                       if (m.resting) _RestingRow(memory: m),
                       const SizedBox(height: 4),
                       // Words beside the icons: icons alone are easy to
@@ -164,8 +162,8 @@ class FamilyScreen extends StatelessWidget {
       context,
       title: 'Delete this family photo?',
       content:
-          '"${m.caption}" will be deleted from Kinfold, with its recall '
-          'cards.',
+          'This photo of ${m.personName} will be deleted from Kinfold, '
+          'with its recall cards.',
       keepLabel: 'Keep it',
       actionLabel: 'Delete',
     );

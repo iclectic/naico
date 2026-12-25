@@ -113,8 +113,8 @@ void main() {
       await tester.enterText(who, 'Amara');
       await tester.pump();
       expect(whoError(), findsNothing);
-      // The other boxes still say so.
-      expect(find.text('Please fill this in'), findsWidgets);
+      // It was the only box needed.
+      expect(find.text('Please fill this in'), findsNothing);
     });
   });
 

@@ -184,26 +184,54 @@ void main() {
     String yearError() =>
         'Enter a year between 1900 and ${DateTime.now().year}';
 
-    testWidgets('an empty form is rejected and nothing is saved', (
-      tester,
-    ) async {
+    testWidgets('an empty form asks only who is in the photo', (tester) async {
       final memories = await open(tester);
+      expect(find.text(AddMemoryScreen.whichBoxesNeeded), findsOneWidget);
       await save(tester);
       expect(memories.memories, isEmpty);
       expect(find.text('Add a family photo'), findsOneWidget); // still open
-      expect(find.text('Please fill this in'), findsNWidgets(5));
-      expect(find.text(yearError()), findsOneWidget);
+      expect(find.text('Please fill this in'), findsOneWidget);
+      expect(find.text(yearError()), findsNothing);
     });
 
-    testWidgets('whitespace-only answers are rejected', (tester) async {
+    testWidgets('a whitespace-only name is rejected', (tester) async {
       final memories = await open(tester);
       await fill(tester, ['   ', ' ', 'Abuja', '2010', '  ', 'Tola']);
       await save(tester);
       expect(memories.memories, isEmpty);
-      expect(find.text('Please fill this in'), findsNWidgets(3));
+      expect(find.text('Please fill this in'), findsOneWidget);
     });
 
-    for (final year in ['1899', '${DateTime.now().year + 1}', 'nineteen', '']) {
+    testWidgets('only who is in the photo is needed; the rest is optional', (
+      tester,
+    ) async {
+      final memories = await open(tester);
+      // Filled in from the profile, under the plainer label.
+      expect(
+        tester
+            .widget<TextFormField>(
+              find.widgetWithText(
+                TextFormField,
+                'Who is adding this photo? (optional)',
+              ),
+            )
+            .controller!
+            .text,
+        'Ada',
+      );
+      await fill(tester, ['Kemi', '', '', '', '', '']);
+      await save(tester);
+      final m = memories.memories.single;
+      expect(m.personName, 'Kemi');
+      expect(m.relationship, isEmpty);
+      expect(m.place, isEmpty);
+      expect(m.year, 0);
+      expect(m.caption, isEmpty);
+      expect(m.addedBy, isEmpty);
+      expect(find.text('open'), findsOneWidget); // popped back
+    });
+
+    for (final year in ['1899', '${DateTime.now().year + 1}', 'nineteen']) {
       testWidgets('year "$year" is rejected', (tester) async {
         final memories = await open(tester);
         await fill(tester, ['Kemi', 'niece', 'Abuja', year, 'Bike.', 'Tola']);
@@ -264,7 +292,12 @@ void main() {
       await tester.tap(find.byTooltip('Delete this family photo').first);
       await tester.pumpAndSettle();
       expect(find.text('Delete this family photo?'), findsOneWidget);
-      expect(find.textContaining(demoMemories[1].caption), findsNWidgets(2));
+      expect(
+        find.textContaining(
+          'This photo of ${demoMemories[1].personName} will be deleted',
+        ),
+        findsOneWidget,
+      );
       return memories;
     }
 

@@ -39,15 +39,22 @@ class MemoryQuizGenerator {
     String kind,
     List<FamilyMemory> all,
   ) {
+    // Only the person's name is needed when a photo is added: never ask
+    // about a place or year that was left blank.
+    final place = memory.place.trim();
+    if (kind == 'where' && place.isEmpty) return null;
+    if (kind == 'when' && memory.year <= 0) return null;
     final (prompt, answer, candidates) = switch (kind) {
       'who' => (
-        'Who is in this photo from ${memory.place}?',
+        place.isEmpty
+            ? 'Who is in this photo?'
+            : 'Who is in this photo from $place?',
         memory.personName,
         all.map((m) => m.personName),
       ),
       'where' => (
         'Where was this photo of ${memory.personName} taken?',
-        memory.place,
+        place,
         all.map((m) => m.place),
       ),
       _ => (

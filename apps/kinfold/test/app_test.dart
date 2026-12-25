@@ -181,11 +181,11 @@ void main() {
     // positions in the list of fields change as it scrolls.
     const values = {
       'Who is in the photo?': 'Kemi',
-      'How are they related?': 'your niece',
-      'Where was it?': 'Abuja',
-      'What year?': '2010',
+      'How are they related? (optional)': 'your niece',
+      'Where was it? (optional)': 'Abuja',
+      'What year? (optional)': '2010',
       'What happened that day?': 'Her first bike.',
-      'Your name': 'Tola',
+      'Who is adding this photo? (optional)': 'Tola',
     };
     for (final MapEntry(key: label, value: value) in values.entries) {
       final field = find.widgetWithText(TextFormField, label);

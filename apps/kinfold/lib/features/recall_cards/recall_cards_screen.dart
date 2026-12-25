@@ -549,15 +549,11 @@ String _answerText(_Card card) {
   if (card.daily case final daily?) return (daily.note, '', null);
   if (card.word case final word?) return (word.meaning, word.example, null);
   return switch (card.kind) {
-    RecallCardKind.who => (
-      '${memory!.personName}, ${memory.relationship}',
-      memory.caption,
-      'Shared by ${memory.addedBy}',
-    ),
+    RecallCardKind.who => (memory!.whoLine, memory.caption, memory.sharedBy),
     RecallCardKind.where => (
-      '${memory!.place}, ${memory.year}',
+      memory!.whereAndWhen(),
       memory.caption,
-      'Shared by ${memory.addedBy}',
+      memory.sharedBy,
     ),
     RecallCardKind.meaning => ('', '', null),
     RecallCardKind.what => (
@@ -606,7 +602,7 @@ class _Answer extends StatelessWidget {
               const SizedBox(height: 16),
             ],
             Text(headline, style: theme.textTheme.headlineSmall),
-            if (body.isNotEmpty) ...[
+            if (body.trim().isNotEmpty) ...[
               const SizedBox(height: 12),
               Text(body, style: theme.textTheme.titleMedium),
             ],

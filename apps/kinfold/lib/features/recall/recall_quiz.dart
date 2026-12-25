@@ -258,8 +258,10 @@ class RevealCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(headline, style: theme.textTheme.titleLarge),
-                const SizedBox(height: 8),
-                Text(body, style: theme.textTheme.bodyLarge),
+                if (body.trim().isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Text(body, style: theme.textTheme.bodyLarge),
+                ],
                 if (footer != null) ...[
                   const SizedBox(height: 8),
                   Text(footer!, style: theme.textTheme.bodyMedium),
