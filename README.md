@@ -466,9 +466,11 @@ source, and get it reviewed.
 flowchart TB
     subgraph App["apps/kinfold"]
         UI["Screens<br/>(features/*)"] --> Scope["AppScope<br/>(InheritedWidget)"]
-        Scope --> Repos["Profile · MemoryRepository<br/>StoryRepository · ProgressStore"]
+        Scope --> Repos["Profile · MemoryRepository · StoryRepository<br/>ProgressStore · HabitStore · RecallStore<br/>DailyPhotoStore · AppSettings"]
         Repos --> KV["KeyValueStore<br/>(shared_preferences / in-memory)"]
         Mig["migrate()<br/>schema version"] --> KV
+        Photos["PhotoStore<br/>(app's own photo copies)"]
+        UI --> Photos
     end
     subgraph Kit["packages/cognikit"]
         Tasks["Exercise widgets<br/>Quick Look · challenges<br/>Reaction · Stroop · N-back"]
@@ -488,8 +490,16 @@ flowchart TB
 - **Sessions:** `exercise_builder.dart` builds any exercise, so single
   exercises and Today's session share one code path.
 - **Material:** Flutter 3.47+ moved Material into `package:material_ui`.
-- **Testability:** random choices take an injected `Random`; storage is an
-  interface with an in-memory implementation.
+- **Testability:** random choices take an injected `Random`; screens that
+  depend on the date take a `clock`; storage is an interface with an
+  in-memory implementation.
+- **Robustness:** tests open the app with every saved value damaged, and
+  with data dated in the future (`test/damaged_data_test.dart`); release
+  builds show a calm message if part of a page fails (`CalmError`).
+- **Layout:** `ReadableWidth` keeps the app in a centred column on tablets;
+  light and dark themes both meet the contrast rules.
+- **Accessibility helpers:** `Heading` marks headings for screen readers;
+  `MemoryPhoto` describes photos without giving away a quiz answer.
 
 </details>
 
