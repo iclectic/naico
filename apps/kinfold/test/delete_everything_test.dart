@@ -225,6 +225,8 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(find.text('Your data'), 200);
+    await tester.ensureVisible(find.text('Your data'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Your data'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
