@@ -67,9 +67,11 @@ void main() {
     final memories = MemoryRepository(initial: [_memory]);
     await _pump(tester, Scaffold(body: FamilyScreen(photos: photos)), memories);
 
-    await tester.tap(find.byTooltip('Remove this memory'));
+    await tester.ensureVisible(find.byTooltip('Delete this family photo'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Remove'));
+    await tester.tap(find.byTooltip('Delete this family photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Delete'));
     await tester.pumpAndSettle();
 
     expect(memories.memories, isEmpty);
@@ -81,7 +83,9 @@ void main() {
     final memories = MemoryRepository(initial: [_memory]);
     await _pump(tester, Scaffold(body: FamilyScreen(photos: photos)), memories);
 
-    await tester.tap(find.byTooltip('Remove this memory'));
+    await tester.ensureVisible(find.byTooltip('Delete this family photo'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Delete this family photo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Keep it'));
     await tester.pumpAndSettle();
@@ -124,7 +128,7 @@ void main() {
     final photos = _FakePhotos();
     final memories = MemoryRepository();
     await _pump(tester, Scaffold(body: FamilyScreen(photos: photos)), memories);
-    await tester.tap(find.text('Add a memory'));
+    await tester.tap(find.text('Add a family photo'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Choose photo'));
     await tester.pumpAndSettle();
@@ -140,7 +144,7 @@ void main() {
       );
       await tester.enterText(fields.at(i), values[i]);
     }
-    final save = find.text('Save memory');
+    final save = find.text('Save family photo');
     await tester.scrollUntilVisible(save, 200, scrollable: scrollable);
     await tester.tap(save);
     await tester.pumpAndSettle();

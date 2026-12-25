@@ -3,7 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app_scope.dart';
 import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/family_memory.dart';
+import 'package:kinfold/data/habit_store.dart';
 import 'package:kinfold/data/memory_repository.dart';
+import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/story.dart';
@@ -169,7 +171,7 @@ void main() {
     }
 
     Future<void> save(WidgetTester tester) async {
-      final button = find.text('Save memory');
+      final button = find.text('Save family photo');
       await tester.scrollUntilVisible(
         button,
         200,
@@ -188,7 +190,7 @@ void main() {
       final memories = await open(tester);
       await save(tester);
       expect(memories.memories, isEmpty);
-      expect(find.text('Add a memory'), findsOneWidget); // still open
+      expect(find.text('Add a family photo'), findsOneWidget); // still open
       expect(find.text('Please fill this in'), findsNWidgets(5));
       expect(find.text(yearError()), findsOneWidget);
     });
@@ -255,9 +257,13 @@ void main() {
       final memories = MemoryRepository(initial: demoMemories.take(2));
       await _pump(tester, const FamilyScreen(), memories: memories);
       // Newest is listed first, so the first delete button is for m2.
-      await tester.tap(find.byTooltip('Remove this memory').first);
+      await tester.ensureVisible(
+        find.byTooltip('Delete this family photo').first,
+      );
       await tester.pumpAndSettle();
-      expect(find.text('Remove this memory?'), findsOneWidget);
+      await tester.tap(find.byTooltip('Delete this family photo').first);
+      await tester.pumpAndSettle();
+      expect(find.text('Delete this family photo?'), findsOneWidget);
       expect(find.textContaining(demoMemories[1].caption), findsNWidgets(2));
       return memories;
     }
@@ -266,7 +272,7 @@ void main() {
       final memories = await open(tester);
       await tester.tap(find.text('Keep it'));
       await tester.pumpAndSettle();
-      expect(find.text('Remove this memory?'), findsNothing);
+      expect(find.text('Delete this family photo?'), findsNothing);
       expect(memories.memories, hasLength(2));
     });
 
@@ -274,13 +280,13 @@ void main() {
       final memories = await open(tester);
       await tester.tapAt(const Offset(5, 5));
       await tester.pumpAndSettle();
-      expect(find.text('Remove this memory?'), findsNothing);
+      expect(find.text('Delete this family photo?'), findsNothing);
       expect(memories.memories, hasLength(2));
     });
 
     testWidgets('"Remove" removes only that memory', (tester) async {
       final memories = await open(tester);
-      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
       await tester.pumpAndSettle();
       expect(memories.memories.map((m) => m.id), ['m1']);
       expect(find.text('Tunde, your son'), findsNothing);
@@ -292,11 +298,13 @@ void main() {
     ) async {
       final memories = MemoryRepository(initial: demoMemories.take(1));
       await _pump(tester, const FamilyScreen(), memories: memories);
-      await tester.tap(find.byTooltip('Remove this memory'));
+      await tester.ensureVisible(find.byTooltip('Delete this family photo'));
       await tester.pumpAndSettle();
-      await tester.tap(find.widgetWithText(FilledButton, 'Remove'));
+      await tester.tap(find.byTooltip('Delete this family photo'));
       await tester.pumpAndSettle();
-      expect(find.text('No memories yet'), findsOneWidget);
+      await tester.tap(find.widgetWithText(OutlinedButton, 'Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('No family photos yet'), findsOneWidget);
     });
   });
 
@@ -372,12 +380,16 @@ void main() {
     final progress = ProgressStore();
     final stories = StoryRepository();
     final profile = Profile(name: 'Ada');
+    final habits = HabitStore();
+    final store = InMemoryStore();
     _ScopeDependent.builds = 0;
     Widget scope({MemoryRepository? m}) => AppScope(
       memories: m ?? memories,
       progress: progress,
       stories: stories,
       profile: profile,
+      habits: habits,
+      store: store,
       child: const _ScopeDependent(),
     );
     await tester.pumpWidget(scope());

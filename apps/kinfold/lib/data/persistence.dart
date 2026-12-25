@@ -8,6 +8,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 abstract interface class KeyValueStore {
   String? read(String key);
   Future<void> write(String key, String value);
+
+  /// Removes every saved value.
+  Future<void> clear();
 }
 
 /// Keeps everything in memory. Used in tests and for demo mode, where
@@ -22,6 +25,9 @@ class InMemoryStore implements KeyValueStore {
 
   @override
   Future<void> write(String key, String value) async => _values[key] = value;
+
+  @override
+  Future<void> clear() async => _values.clear();
 }
 
 /// On-device storage backed by shared_preferences.
@@ -44,9 +50,16 @@ class PrefsStore implements KeyValueStore {
 
   @override
   Future<void> write(String key, String value) => _prefs.setString(key, value);
+
+  @override
+  Future<void> clear() => _prefs.clear();
 }
 
 /// A list that saves itself as JSON whenever it changes.
+///
+/// Items must not change once added (replace them instead, as
+/// [updateWhere] does): each item's JSON is worked out once and reused by
+/// later saves, so a small change does not encode the whole list again.
 ///
 /// Saves run one after another, newest last, and a failed save is logged
 /// rather than lost as an unhandled error. Records that cannot be read are
@@ -74,7 +87,14 @@ class PersistedList<T> extends ChangeNotifier {
   bool _writing = false;
   Future<void> _lastSave = Future.value();
 
-  List<T> get items => List.unmodifiable(_items);
+  /// Every item, in order. The same list is returned until the next
+  /// change, so reading it often costs nothing; after a change a new list
+  /// is returned, and lists handed out earlier keep what they had.
+  List<T> get items => _snapshot ??= List.unmodifiable(_items);
+  List<T>? _snapshot;
+
+  /// Each item's JSON text, worked out the first time it is saved.
+  final _encoded = Expando<String>();
 
   /// Completes when every change so far has been written (or has failed and
   /// been logged).
@@ -121,14 +141,69 @@ class PersistedList<T> extends ChangeNotifier {
     _changed();
   }
 
-  void removeWhere(bool Function(T) test) {
+  /// Removes the items matching [test] and inserts [replacements] where the
+  /// first removed item was (or at the end), as one change.
+  void replaceWhere(bool Function(T) test, Iterable<T> replacements) {
+    final at = _items.indexWhere(test);
     _items.removeWhere(test);
+    _items.insertAll(at == -1 ? _items.length : at, replacements);
     _changed();
   }
 
+  /// Removes every item.
+  void clear() {
+    _items.clear();
+    _changed();
+  }
+
+  /// Replaces every item matching [test] with [update] of it, keeping its
+  /// place in the list. Saves and notifies only if something matched.
+  void updateWhere(bool Function(T) test, T Function(T) update) {
+    var changed = false;
+    for (var i = 0; i < _items.length; i++) {
+      if (test(_items[i])) {
+        _items[i] = update(_items[i]);
+        changed = true;
+      }
+    }
+    if (changed) _changed();
+  }
+
+  void removeWhere(bool Function(T) test) {
+    final before = _items.length;
+    _items.removeWhere(test);
+    // Nothing matched: nothing to save or tell listeners.
+    if (_items.length != before) _changed();
+  }
+
   void _changed() {
-    _save(storageKey, jsonEncode([for (final i in _items) _toJson(i)]));
+    _snapshot = null;
+    _save(storageKey, _encodeAll());
     notifyListeners();
+  }
+
+  /// The same text as `jsonEncode` of every item's JSON, reusing each
+  /// item's text from earlier saves.
+  String _encodeAll() {
+    final out = StringBuffer('[');
+    for (var i = 0; i < _items.length; i++) {
+      if (i > 0) out.write(',');
+      out.write(_encodedItem(_items[i]));
+    }
+    out.write(']');
+    return out.toString();
+  }
+
+  String _encodedItem(T item) {
+    // An Expando cannot hold strings, numbers, booleans, null or records.
+    if (item == null ||
+        item is String ||
+        item is num ||
+        item is bool ||
+        item is Record) {
+      return jsonEncode(_toJson(item));
+    }
+    return _encoded[item] ??= jsonEncode(_toJson(item));
   }
 
   /// Queues [value] for [key]. Writes run one at a time, so a slow write
@@ -159,5 +234,11 @@ Future<void> safeWrite(KeyValueStore store, String key, String value) async {
     await store.write(key, value);
   } on Object catch (error) {
     debugPrint('Could not save $key: $error');
+    saveFailures.value++;
   }
 }
+
+/// How many saves have failed since the app started, for example because
+/// the phone, or the browser's storage, is full. The app tells the person,
+/// rather than letting changes be lost without a word.
+final saveFailures = ValueNotifier<int>(0);

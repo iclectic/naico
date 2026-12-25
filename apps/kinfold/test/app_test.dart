@@ -1,9 +1,11 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app.dart';
+import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
+import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -14,6 +16,8 @@ Future<void> pumpApp(
   MemoryRepository? memories,
   StoryRepository? stories,
   ProgressStore? progress,
+  AppSettings? settings,
+  KeyValueStore? store,
 }) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 2.75;
@@ -24,16 +28,53 @@ Future<void> pumpApp(
       memories: memories ?? MemoryRepository(initial: demoMemories),
       stories: stories ?? StoryRepository(initial: demoStories()),
       progress: progress ?? ProgressStore(),
+      settings: settings ?? AppSettings(),
+      store: store,
     ),
   );
 }
 
 Finder get _scrollable => find.byType(Scrollable).last;
 
+/// Taps [label] after scrolling it into view.
+Future<void> tapVisible(WidgetTester tester, String label) async {
+  final finder = find.text(label);
+  // A long list builds only what is near the screen: scroll until built.
+  if (finder.evaluate().isEmpty) {
+    await tester.scrollUntilVisible(finder, 200, scrollable: _scrollable);
+  }
+  await tester.ensureVisible(finder);
+  await tester.pumpAndSettle();
+  await tester.tap(finder);
+  await tester.pumpAndSettle();
+}
+
+/// Goes through set-up with the default choices after the name.
+Future<void> completeSetUp(WidgetTester tester, String name) async {
+  await tester.enterText(find.byType(TextField), name);
+  await tapVisible(tester, 'Let\'s begin');
+  while (find.text('Next').evaluate().isNotEmpty) {
+    await tapVisible(tester, 'Next');
+  }
+  await tapVisible(tester, 'Start using Kinfold');
+}
+
+/// Family photos and stories are reached from the Exercises tab.
+Future<void> openFamily(WidgetTester tester) async {
+  await tester.tap(find.widgetWithText(NavigationDestination, 'Exercises'));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Family photos and stories'));
+  await tester.pumpAndSettle();
+}
+
 Future<void> openGame(WidgetTester tester, String title) async {
   await tester.tap(find.widgetWithText(NavigationDestination, 'Exercises'));
   await tester.pumpAndSettle();
-  await tester.tap(find.text(title));
+  final card = find.text(title);
+  await tester.scrollUntilVisible(card, 200, scrollable: _scrollable);
+  await tester.ensureVisible(card);
+  await tester.pumpAndSettle();
+  await tester.tap(card);
   await tester.pumpAndSettle();
 }
 
@@ -59,9 +100,7 @@ void main() {
     await pumpApp(tester, profile: profile);
     expect(find.text('Welcome to Kinfold'), findsOneWidget);
 
-    await tester.enterText(find.byType(TextField), 'Ada');
-    await tester.tap(find.text('Let\'s begin'));
-    await tester.pumpAndSettle();
+    await completeSetUp(tester, 'Ada');
 
     expect(profile.name, 'Ada');
     expect(find.text('Hello, Ada'), findsOneWidget);
@@ -72,9 +111,15 @@ void main() {
       tester,
       progress: ProgressStore(initial: demoHistory(), isDemo: true),
     );
+    expect(find.text('Today\'s session'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('Today\'s exercises'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
     expect(find.text('Today\'s exercises'), findsOneWidget);
 
-    for (final tab in ['Exercises', 'Family', 'Progress']) {
+    for (final tab in ['Exercises', 'My week', 'Progress']) {
       await tester.tap(find.widgetWithText(NavigationDestination, tab));
       await tester.pumpAndSettle();
     }
@@ -108,7 +153,7 @@ void main() {
     final stories = StoryRepository();
     await pumpApp(tester, stories: stories);
 
-    await tester.tap(find.text('Tell today\'s story'));
+    await tapVisible(tester, 'Tell today\'s story');
     await tester.pumpAndSettle();
     final fields = find.byType(TextFormField);
     const values = ['Market day', 'Bought okra.', 'Grace', 'the market'];
@@ -117,8 +162,7 @@ void main() {
     }
     final save = find.text('Save my story');
     await tester.scrollUntilVisible(save, 200, scrollable: _scrollable);
-    await tester.tap(save);
-    await tester.pumpAndSettle();
+    await tapVisible(tester, 'Save my story');
 
     expect(stories.stories.single.title, 'Market day');
     expect(find.text('Story told today'), findsOneWidget);
@@ -127,32 +171,32 @@ void main() {
   testWidgets('adding a memory shows it in the family list', (tester) async {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Family'));
-    await tester.pumpAndSettle();
-    expect(find.text('No memories yet'), findsOneWidget);
+    await openFamily(tester);
+    expect(find.text('No family photos yet'), findsOneWidget);
 
-    await tester.tap(find.text('Add a memory'));
+    await tester.tap(find.text('Add a family photo'));
     await tester.pumpAndSettle();
 
-    final fields = find.byType(TextFormField);
-    const values = [
-      'Kemi',
-      'your niece',
-      'Abuja',
-      '2010',
-      'Her first bike.',
-      'Tola',
-    ];
-    for (var i = 0; i < values.length; i++) {
-      await tester.scrollUntilVisible(
-        fields.at(i),
-        100,
-        scrollable: _scrollable,
-      );
-      await tester.enterText(fields.at(i), values[i]);
+    // By label: a long form builds only the fields near the screen, so
+    // positions in the list of fields change as it scrolls.
+    const values = {
+      'Who is in the photo?': 'Kemi',
+      'How are they related?': 'your niece',
+      'Where was it?': 'Abuja',
+      'What year?': '2010',
+      'What happened that day?': 'Her first bike.',
+      'Your name': 'Tola',
+    };
+    for (final MapEntry(key: label, value: value) in values.entries) {
+      final field = find.widgetWithText(TextFormField, label);
+      await tester.scrollUntilVisible(field, 100, scrollable: _scrollable);
+      await tester.enterText(field, value);
     }
-    final save = find.text('Save memory');
+    final save = find.text('Save family photo');
     await tester.scrollUntilVisible(save, 200, scrollable: _scrollable);
+    // Right to the end, so the button is fully on screen.
+    await tester.drag(_scrollable, const Offset(0, -400));
+    await tester.pumpAndSettle();
     await tester.tap(save);
     await tester.pumpAndSettle();
 
@@ -165,7 +209,8 @@ void main() {
   ) async {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
-    await tester.tap(find.widgetWithText(NavigationDestination, 'Family'));
+    await openFamily(tester);
+    await tester.ensureVisible(find.text('Try a sample family'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a sample family'));
     await tester.pumpAndSettle();
@@ -197,7 +242,7 @@ void main() {
 
   testWidgets('weekly goal replaces the daily streak', (tester) async {
     await pumpApp(tester);
-    expect(find.text('This week: 0 of 3 sessions.'), findsOneWidget);
+    expect(find.text('Days practised this week: 0 of 3.'), findsOneWidget);
     expect(find.textContaining('in a row'), findsNothing);
   });
 }

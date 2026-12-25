@@ -3,10 +3,10 @@
     "short_name": "Kinfold",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#F5FAF7",
+    "theme_color": "#2E6B5E",
     "description": "Practise attention, speed and memory with exercises built from your own photos and stories.",
-    "orientation": "portrait-primary",
+    "orientation": "any",
     "prefer_related_applications": false,
     "icons": [
         {

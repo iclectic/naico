@@ -67,8 +67,8 @@
 		<string>UIInterfaceOrientationLandscapeRight</string>
 	</array>
 	<key>NSPhotoLibraryUsageDescription</key>
-	<string>Kinfold uses your photos to make memory games from your family's moments.</string>
+	<string>Kinfold uses the photos you choose to make recall exercises. Kinfold does not upload them.</string>
 	<key>NSCameraUsageDescription</key>
-	<string>Kinfold uses the camera so you can photograph old prints for memory games.</string>
+	<string>Kinfold uses the camera when you photograph a family print or take a photo of the day. Kinfold does not upload your photos.</string>
 </dict>
 </plist>

@@ -3,6 +3,9 @@ import 'dart:math';
 import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../widgets/heading.dart';
+import '../games/exercise_exit_guard.dart';
+
 /// One multiple-choice recall question about a [source] item (a photo
 /// memory, a story, ...).
 class RecallQuestion<T> {
@@ -38,7 +41,11 @@ class RecallQuizView<T> extends StatefulWidget {
     required this.revealBuilder,
     this.headerBuilder,
     this.emptyMessage = 'There is nothing to ask about yet.',
+    this.onSkip,
   });
+
+  /// With nothing to ask, a Continue button calls this (in a session).
+  final VoidCallback? onSkip;
 
   final String taskId;
   final CognitiveDomain domain;
@@ -54,12 +61,17 @@ class RecallQuizView<T> extends StatefulWidget {
 }
 
 class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
-    with WidgetsBindingObserver {
+    with WidgetsBindingObserver
+    implements ExerciseInProgress {
   final _stopwatch = Stopwatch()..start();
   final _trials = <Trial>[];
   final DateTime _startedAt = DateTime.now();
   String? _chosen;
   bool _finished = false;
+
+  /// Asked about before back leaves part-way: answers are saved at the end.
+  @override
+  bool get inProgress => _questions.isNotEmpty && !_finished;
 
   @override
   void initState() {
@@ -79,9 +91,25 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state != AppLifecycleState.resumed) {
       _stopwatch.stop();
-    } else if (_chosen == null) {
+    } else if (_chosen == null && !_held) {
       _stopwatch.start();
     }
+  }
+
+  /// True while "Stop this exercise?" is asked: that time is not part of
+  /// the answer either.
+  var _held = false;
+
+  @override
+  void hold() {
+    _held = true;
+    _stopwatch.stop();
+  }
+
+  @override
+  void release() {
+    _held = false;
+    if (_chosen == null) _stopwatch.start();
   }
 
   List<RecallQuestion<T>> get _questions => widget.questions;
@@ -129,10 +157,25 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Text(
-            widget.emptyMessage,
-            style: theme.textTheme.titleLarge,
-            textAlign: TextAlign.center,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                widget.emptyMessage,
+                style: theme.textTheme.titleLarge,
+                textAlign: TextAlign.center,
+              ),
+              if (widget.onSkip case final skip?) ...[
+                const SizedBox(height: 24),
+                FilledButton(
+                  onPressed: skip,
+                  style: FilledButton.styleFrom(
+                    minimumSize: const Size(160, 56),
+                  ),
+                  child: const Text('Continue'),
+                ),
+              ],
+            ],
           ),
         ),
       );
@@ -152,7 +195,8 @@ class _RecallQuizViewState<T> extends State<RecallQuizView<T>>
           header(context, question),
           const SizedBox(height: 20),
         ],
-        Text(question.prompt, style: theme.textTheme.headlineSmall),
+        Heading(question.prompt, style: theme.textTheme.headlineSmall),
+
         const SizedBox(height: 16),
         for (final option in question.options)
           Padding(
@@ -200,23 +244,28 @@ class RevealCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    return Semantics(
-      liveRegion: true,
-      child: Card(
-        color: theme.colorScheme.secondaryContainer,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(headline, style: theme.textTheme.titleLarge),
-              const SizedBox(height: 8),
-              Text(body, style: theme.textTheme.bodyLarge),
-              if (footer != null) ...[
+    // One node, announced as a whole when it appears.
+    return MergeSemantics(
+      child: Semantics(
+        liveRegion: true,
+        child: Card(
+          semanticContainer: false,
+          color: theme.colorScheme.secondaryContainer,
+
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(headline, style: theme.textTheme.titleLarge),
                 const SizedBox(height: 8),
-                Text(footer!, style: theme.textTheme.bodyMedium),
+                Text(body, style: theme.textTheme.bodyLarge),
+                if (footer != null) ...[
+                  const SizedBox(height: 8),
+                  Text(footer!, style: theme.textTheme.bodyMedium),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

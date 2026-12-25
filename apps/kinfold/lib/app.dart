@@ -1,30 +1,110 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app_scope.dart';
+import 'data/daily_photo.dart';
+import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
+import 'data/persistence.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/recall_store.dart';
+import 'data/settings.dart';
 import 'data/story.dart';
-import 'features/family/family_screen.dart';
 import 'features/games/games_screen.dart';
 import 'features/home/home_screen.dart';
 import 'features/home/welcome_screen.dart';
+import 'features/my_week/my_week_screen.dart';
+import 'features/settings/settings_scope.dart';
+import 'features/settings/settings_screen.dart';
 import 'features/trends/trends_screen.dart';
 import 'theme.dart';
 
+/// Shows save problems wherever the person is in the app.
+final _messenger = GlobalKey<ScaffoldMessengerState>();
+
+/// Tells the person, calmly, when Kinfold could not save a change.
+class SaveProblemNotice extends StatefulWidget {
+  const SaveProblemNotice({
+    super.key,
+    required this.messenger,
+    required this.child,
+  });
+
+  final GlobalKey<ScaffoldMessengerState> messenger;
+  final Widget child;
+
+  static const message =
+      'Kinfold could not save your last change. The phone, or the '
+      'browser, may be running out of space.';
+
+  @override
+  State<SaveProblemNotice> createState() => _SaveProblemNoticeState();
+}
+
+class _SaveProblemNoticeState extends State<SaveProblemNotice> {
+  DateTime? _lastShown;
+
+  @override
+  void initState() {
+    super.initState();
+    saveFailures.addListener(_tell);
+  }
+
+  @override
+  void dispose() {
+    saveFailures.removeListener(_tell);
+    super.dispose();
+  }
+
+  void _tell() {
+    // Once in a while is enough: one failure often brings others.
+    final now = DateTime.now();
+    if (_lastShown != null &&
+        now.difference(_lastShown!) < const Duration(seconds: 30)) {
+      return;
+    }
+    _lastShown = now;
+    widget.messenger.currentState?.showSnackBar(
+      const SnackBar(
+        content: Text(SaveProblemNotice.message),
+        duration: Duration(seconds: 10),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.child;
+}
+
 class KinfoldApp extends StatelessWidget {
-  const KinfoldApp({
+  KinfoldApp({
     super.key,
     required this.memories,
     required this.progress,
     required this.stories,
     required this.profile,
-  });
+    HabitStore? habits,
+    KeyValueStore? store,
+    this.recall,
+    this.dailyPhotos,
+    AppSettings? settings,
+  }) : habits = habits ?? HabitStore(),
+       store = store ?? InMemoryStore(),
+       settings = settings ?? AppSettings();
 
   final MemoryRepository memories;
   final ProgressStore progress;
   final StoryRepository stories;
   final Profile profile;
+  final HabitStore habits;
+  final KeyValueStore store;
+
+  /// Recall card progress. Kept in memory only when not given.
+  final RecallStore? recall;
+
+  /// Photos of the day. Kept in memory only when not given.
+  final DailyPhotoStore? dailyPhotos;
+  final AppSettings settings;
 
   @override
   Widget build(BuildContext context) {
@@ -33,16 +113,49 @@ class KinfoldApp extends StatelessWidget {
       progress: progress,
       stories: stories,
       profile: profile,
-      child: MaterialApp(
-        title: 'Kinfold',
-        debugShowCheckedModeBanner: false,
-        theme: kinfoldTheme(Brightness.light),
-        darkTheme: kinfoldTheme(Brightness.dark),
-        // Ask for the player's name once, then go straight to the app.
-        home: ListenableBuilder(
-          listenable: profile,
-          builder: (context, _) =>
-              profile.name == null ? const WelcomeScreen() : const HomeShell(),
+      habits: habits,
+      store: store,
+      recall: recall,
+      dailyPhotos: dailyPhotos,
+      child: SettingsScope(
+        settings: settings,
+        child: ListenableBuilder(
+          listenable: settings,
+          builder: (context, _) {
+            // Kinfold's own switch, or the phone's "remove animations".
+            final reduceMotion =
+                settings.reduceMotion ||
+                (MediaQuery.maybeDisableAnimationsOf(context) ?? false);
+            return SaveProblemNotice(
+              messenger: _messenger,
+              child: MaterialApp(
+                scaffoldMessengerKey: _messenger,
+                title: 'Kinfold',
+                debugShowCheckedModeBanner: false,
+                theme: kinfoldTheme(
+                  Brightness.light,
+                  reduceMotion: reduceMotion,
+                ),
+                darkTheme: kinfoldTheme(
+                  Brightness.dark,
+                  reduceMotion: reduceMotion,
+                ),
+                themeAnimationDuration: reduceMotion
+                    ? Duration.zero
+                    : kThemeAnimationDuration,
+                builder: (context, child) => ReadableWidth(
+                  child: ApplySettings(settings: settings, child: child!),
+                ),
+                // Ask for the player's name once, then go straight to the app.
+                home: ListenableBuilder(
+                  listenable: profile,
+                  builder: (context, _) => profile.name == null
+                      ? const WelcomeScreen()
+                      : const HomeShell(),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );
@@ -52,6 +165,10 @@ class KinfoldApp extends StatelessWidget {
 /// Four big, labelled tabs. Labels are always shown: icons alone are hard to
 /// learn for people new to smartphones.
 class HomeShell extends StatefulWidget {
+  /// The time now. Tests change it to move to another day.
+  @visibleForTesting
+  static DateTime Function() clock = DateTime.now;
+
   const HomeShell({super.key});
 
   @override
@@ -61,25 +178,73 @@ class HomeShell extends StatefulWidget {
 class _HomeShellState extends State<HomeShell> {
   int _index = 0;
 
+  /// The day the tabs were built for. When Kinfold comes back on a later
+  /// day (left open overnight), the tabs are built afresh, so ticks,
+  /// suggestions and today's session belong to the new day.
+  late String _day = _today();
+  late final _lifecycle = AppLifecycleListener(onResume: _checkDay);
+
+  static String _today() =>
+      HomeShell.clock().toIso8601String().substring(0, 10);
+
+  void _checkDay() {
+    final today = _today();
+    if (today != _day) setState(() => _day = today);
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle; // Starts listening.
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
   static const _tabs = [
     (title: 'Kinfold', label: 'Today', icon: Icons.wb_sunny_rounded),
     (title: 'Exercises', label: 'Exercises', icon: Icons.extension_rounded),
-    (title: 'Family', label: 'Family', icon: Icons.family_restroom_rounded),
+    (title: 'My week', label: 'My week', icon: Icons.event_available_rounded),
     (title: 'Your progress', label: 'Progress', icon: Icons.insights_rounded),
   ];
+
+  /// The app bar has room for 150% text at most beside the Settings button.
+  /// That is still well above the 18 pt minimum, and the page below grows
+  /// to the full 200%.
+  static Widget _clampText(Widget child) =>
+      MediaQuery.withClampedTextScaling(maxScaleFactor: 1.5, child: child);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: Text(_tabs[_index].title)),
+      appBar: AppBar(
+        title: _clampText(Text(_tabs[_index].title)),
+        actions: [
+          // Labelled, not just a cog: icons alone are hard to recognise.
+          if (_index == 0)
+            Padding(
+              padding: const EdgeInsets.only(right: 8),
+              child: _clampText(
+                TextButton.icon(
+                  onPressed: () => SettingsScreen.open(context),
+                  icon: const Icon(Icons.settings_rounded),
+                  label: const Text('Settings'),
+                ),
+              ),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: IndexedStack(
           index: _index,
-          children: const [
-            HomeScreen(),
-            GamesScreen(),
-            FamilyScreen(),
-            TrendsScreen(),
+          children: [
+            HomeScreen(key: ValueKey('today-$_day')),
+            GamesScreen(key: ValueKey('exercises-$_day')),
+            MyWeekScreen(key: ValueKey('week-$_day')),
+            TrendsScreen(key: ValueKey('progress-$_day')),
           ],
         ),
       ),
@@ -91,6 +256,45 @@ class _HomeShellState extends State<HomeShell> {
           for (final t in _tabs)
             NavigationDestination(icon: Icon(t.icon), label: t.label),
         ],
+      ),
+    );
+  }
+}
+
+/// On a tablet or a wide browser window, keeps the app in a centred
+/// column so lines of text stay a comfortable length. Inside it, the screen
+/// size reported to widgets is the column's.
+class ReadableWidth extends StatelessWidget {
+  const ReadableWidth({super.key, required this.child});
+
+  static const maxWidth = 720.0;
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final media = MediaQuery.of(context);
+    // Tablets and wide windows only: a phone on its side keeps the full
+    // width.
+    if (media.size.width <= maxWidth || media.size.shortestSide < 600) {
+      return child;
+    }
+    // The column is well clear of any notch or rounded corner at the sides.
+    EdgeInsets noSides(EdgeInsets e) => e.copyWith(left: 0, right: 0);
+    return ColoredBox(
+      color: Theme.of(context).colorScheme.surfaceContainerHighest,
+      child: Center(
+        child: SizedBox(
+          width: maxWidth,
+          child: MediaQuery(
+            data: media.copyWith(
+              size: Size(maxWidth, media.size.height),
+              padding: noSides(media.padding),
+              viewPadding: noSides(media.viewPadding),
+            ),
+            child: child,
+          ),
+        ),
       ),
     );
   }

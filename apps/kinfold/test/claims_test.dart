@@ -53,11 +53,15 @@ void main() {
     expect(violations(texts), isEmpty);
   });
 
-  test('web and iOS store-facing text has no restricted words', () {
+  test('store-facing text and release drafts have no restricted words', () {
     final files = [
       'web/index.html',
       'web/manifest.json',
       'ios/Runner/Info.plist',
+      'android/app/src/main/AndroidManifest.xml',
+      '../../docs/release/store-listing.md',
+      '../../docs/release/privacy-policy-draft.md',
+      '../../docs/release/store-data-declarations.md',
     ];
     final texts = [
       for (final f in files)

@@ -2,8 +2,8 @@ import 'package:cognikit/cognikit.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
-import '../memory_lane/memory_lane_game.dart';
-import '../stories/story_recall_game.dart';
+import 'exercise_builder.dart';
+import 'exercise_exit_guard.dart';
 import 'game_catalog.dart';
 
 /// Hosts one game full screen, saves the result and shows a kind summary.
@@ -29,25 +29,11 @@ class GameRunnerScreen extends StatelessWidget {
       );
     }
 
-    final Widget body = switch (game.taskId) {
-      MemoryLaneGame.taskId => MemoryLaneGame(
-        memories: scope.memories.memories,
-        onComplete: finish,
-      ),
-      StoryRecallGame.taskId => StoryRecallGame(
-        stories: scope.stories.stories,
-        memories: scope.memories.memories,
-        onComplete: finish,
-      ),
-      ReactionTimeTask.taskId => ReactionTimeTask(onComplete: finish),
-      StroopTask.taskId => StroopTask(onComplete: finish),
-      NBackTask.taskId => NBackTask(onComplete: finish),
-      _ => Center(child: Text('Unknown game ${game.taskId}')),
-    };
+    final body = buildExercise(context, game, onComplete: finish);
 
     return Scaffold(
       appBar: AppBar(title: Text(game.title)),
-      body: SafeArea(child: body),
+      body: SafeArea(child: ExerciseExitGuard(child: body)),
     );
   }
 }
@@ -91,7 +77,7 @@ class _ResultScreen extends StatelessWidget {
               const SizedBox(height: 32),
               FilledButton(
                 onPressed: () => Navigator.of(context).pop(),
-                child: const Text('Back to Today'),
+                child: const Text('Back'),
               ),
             ],
           ),

@@ -17,18 +17,22 @@ class ProgressStore extends PersistedList<TaskSession> {
 
   List<TaskSession> get sessions => items;
 
-  List<TaskSession> sessionsFor(String taskId) =>
-      items.where((s) => s.taskId == taskId).toList();
+  List<TaskSession> sessionsFor(String taskId) => [...?_index.byTask[taskId]];
 
-  bool playedToday(String taskId, {DateTime? now}) {
-    final today = _dateOnly(now ?? DateTime.now());
-    return items.any(
-      (s) => s.taskId == taskId && _dateOnly(s.startedAt) == today,
-    );
+  bool playedToday(String taskId, {DateTime? now}) =>
+      _index.daysByTask[taskId]?.contains(_dateOnly(now ?? DateTime.now())) ??
+      false;
+
+  /// Sessions by task, and the days each task was played on, worked out
+  /// once per change rather than on every look-up.
+  _SessionIndex get _index {
+    final all = items;
+    final index = _indexCache;
+    if (index != null && identical(index.of, all)) return index;
+    return _indexCache = _SessionIndex(all);
   }
 
-  /// Weekly goal: aim for sessions on this many days a week.
-  static const weeklyGoalDays = 3;
+  _SessionIndex? _indexCache;
 
   /// Days this week (Monday to Sunday) with at least one session.
   int daysPlayedThisWeek({DateTime? now}) =>
@@ -53,19 +57,20 @@ class ProgressStore extends PersistedList<TaskSession> {
 
   static DateTime _weekStart(DateTime now) =>
       DateTime(now.year, now.month, now.day - (now.weekday - 1));
-
-  /// Consecutive days, ending today or yesterday, with at least one session.
-  int streakDays({DateTime? now}) {
-    final days = {for (final s in items) _dateOnly(s.startedAt)};
-    var day = _dateOnly(now ?? DateTime.now());
-    if (!days.contains(day)) day = DateTime(day.year, day.month, day.day - 1);
-    var streak = 0;
-    while (days.contains(day)) {
-      streak++;
-      day = DateTime(day.year, day.month, day.day - 1);
-    }
-    return streak;
-  }
 }
 
 DateTime _dateOnly(DateTime d) => DateTime(d.year, d.month, d.day);
+
+class _SessionIndex {
+  _SessionIndex(this.of) {
+    for (final s in of) {
+      (byTask[s.taskId] ??= []).add(s);
+      (daysByTask[s.taskId] ??= {}).add(_dateOnly(s.startedAt));
+    }
+  }
+
+  /// The [ProgressStore.items] this was made from.
+  final List<TaskSession> of;
+  final byTask = <String, List<TaskSession>>{};
+  final daysByTask = <String, Set<DateTime>>{};
+}

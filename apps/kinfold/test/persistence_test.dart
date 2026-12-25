@@ -21,6 +21,9 @@ class _FailingStore implements KeyValueStore {
     attempts++;
     throw StateError('disk full');
   }
+
+  @override
+  Future<void> clear() async {}
 }
 
 /// Storage whose writes finish in reverse order, to check saves stay ordered.
@@ -88,7 +91,7 @@ void main() {
     expect(store.read('memories.v1.unreadable'), 'not json');
   });
 
-  test('streak counts consecutive days', () {
+  test('days played are counted per week, Monday to Sunday', () {
     TaskSession on(DateTime d) => TaskSession(
       taskId: 't',
       domain: CognitiveDomain.attention,
@@ -104,10 +107,10 @@ void main() {
         on(DateTime(2026, 12, 24, 8)),
       ],
     );
-    expect(progress.streakDays(now: now), 3);
-    // A day not yet played does not break yesterday's streak.
-    expect(progress.streakDays(now: DateTime(2026, 12, 25, 9)), 3);
-    expect(progress.streakDays(now: DateTime(2026, 12, 27)), 0);
+    // Kinfold counts days in the week, never a run of days in a row.
+    expect(progress.daysPlayedThisWeek(now: now), 3);
+    expect(progress.daysPlayedLastWeek(now: now), 1);
+    expect(progress.daysPlayedThisWeek(now: DateTime(2026, 12, 28)), 0);
   });
 
   test('a failed save is logged, not thrown', () async {
@@ -174,5 +177,15 @@ void main() {
     });
     final sessions = ProgressStore(store: store).sessions;
     expect(sessions.first.startedAt, DateTime(2026, 12, 20));
+  });
+
+  test('removing nothing does not save or notify', () async {
+    final store = InMemoryStore();
+    final repo = MemoryRepository(store: store, initial: demoMemories);
+    await repo.saved;
+    var notified = 0;
+    repo.addListener(() => notified++);
+    repo.remove('no-such-id');
+    expect(notified, 0);
   });
 }

@@ -16,6 +16,7 @@ class MemoryLaneGame extends StatefulWidget {
     required this.onComplete,
     this.questionCount = 5,
     this.random,
+    this.onSkip,
   });
 
   static const taskId = 'memory_lane';
@@ -24,6 +25,9 @@ class MemoryLaneGame extends StatefulWidget {
   final ValueChanged<TaskSession> onComplete;
   final int questionCount;
   final Random? random;
+
+  /// See [RecallQuizView.onSkip].
+  final VoidCallback? onSkip;
 
   @override
   State<MemoryLaneGame> createState() => _MemoryLaneGameState();
@@ -36,14 +40,19 @@ class _MemoryLaneGameState extends State<MemoryLaneGame> {
 
   @override
   Widget build(BuildContext context) => RecallQuizView<FamilyMemory>(
+    onSkip: widget.onSkip,
     taskId: MemoryLaneGame.taskId,
     domain: CognitiveDomain.episodicMemory,
     questions: _questions,
     onComplete: widget.onComplete,
     emptyMessage:
-        'Ask a family member to add a memory in the Family tab to start '
+        'Ask a family member to add a family photo in Family photos and stories, '
+        'under Exercises, to start '
         'playing Memory Lane.',
-    headerBuilder: (context, q) => MemoryPhoto(memory: q.source),
+    // The question says what is known; the label must not give the answer.
+    headerBuilder: (context, q) =>
+        MemoryPhoto(memory: q.source, label: 'The photo for this question'),
+
     revealBuilder: (context, q, correct) => RevealCard(
       headline: correct
           ? 'Yes! That\'s ${q.source.personName}, ${q.source.relationship}.'

@@ -1,15 +1,30 @@
 /// The broad cognitive ability a task mainly exercises.
 enum CognitiveDomain {
+  /// How quickly things are noticed and responded to.
   processingSpeed,
+
+  /// Keeping focus on what matters and ignoring distractions.
   attention,
+
+  /// Holding and updating information for a few seconds.
   workingMemory,
+
+  /// Remembering things seen or heard earlier.
   episodicMemory,
+
+  /// Planning, switching between rules and holding back habits.
   executiveFunction,
 }
 
 /// One response (or missed response) within a task.
 class Trial {
-  const Trial({required this.correct, this.reactionTime, this.condition});
+  /// Creates a trial. Leave [reactionTime] null when there was no response.
+  const Trial({
+    required this.correct,
+    this.reactionTime,
+    this.condition,
+    this.data,
+  });
 
   /// Whether the person responded correctly. A missed response or a false
   /// start counts as incorrect.
@@ -22,6 +37,13 @@ class Trial {
   /// Stroop or `target` / `nontarget` for n-back.
   final String? condition;
 
+  /// Optional task-specific details, such as the display time of a speed
+  /// exercise trial. Must be JSON-encodable. Left out of [toJson] when null,
+  /// so sessions without it serialise exactly as before.
+  final Map<String, Object?>? data;
+
+  /// The trial as a JSON-encodable map, with the reaction time stored in
+  /// milliseconds under `rtMs`.
   Map<String, Object?> toJson() => {
     'correct': correct,
     'rtMs': switch (reactionTime) {
@@ -29,8 +51,10 @@ class Trial {
       null => null,
     },
     'condition': condition,
+    if (data != null) 'data': data,
   };
 
+  /// Reads a trial written by [toJson].
   factory Trial.fromJson(Map<String, Object?> json) {
     final rtMs = json['rtMs'] as num?;
     return Trial(
@@ -39,12 +63,15 @@ class Trial {
           ? null
           : Duration(microseconds: (rtMs * 1000).round()),
       condition: json['condition'] as String?,
+      data: (json['data'] as Map?)?.cast<String, Object?>(),
     );
   }
 }
 
 /// A completed run of one task: the unit that gets stored and trended.
 class TaskSession {
+  /// Creates a session. [trials] is copied and cannot be changed
+  /// afterwards.
   TaskSession({
     required this.taskId,
     required this.domain,
@@ -52,16 +79,26 @@ class TaskSession {
     required List<Trial> trials,
   }) : trials = List.unmodifiable(trials);
 
+  /// Which task was run, such as `challenge_maths`. Sessions are grouped
+  /// by this id.
   final String taskId;
+
+  /// The broad area the task mainly exercises.
   final CognitiveDomain domain;
+
+  /// When the session began.
   final DateTime startedAt;
+
+  /// Every trial in the order it happened.
   final List<Trial> trials;
 
+  /// How many trials were answered correctly.
   int get correctCount => trials.where((t) => t.correct).length;
 
   /// Proportion of trials answered correctly, from 0 to 1.
   double get accuracy => trials.isEmpty ? 0 : correctCount / trials.length;
 
+  /// The session as a JSON-encodable map, including every trial.
   Map<String, Object?> toJson() => {
     'taskId': taskId,
     'domain': domain.name,
@@ -69,6 +106,10 @@ class TaskSession {
     'trials': [for (final t in trials) t.toJson()],
   };
 
+  /// Reads a session written by [toJson].
+  ///
+  /// An unknown domain name, such as one saved by a newer version, is read
+  /// as [CognitiveDomain.attention] so the session is kept.
   factory TaskSession.fromJson(Map<String, Object?> json) => TaskSession(
     taskId: json['taskId']! as String,
     // A domain this version does not know (say, saved by a newer version)

@@ -89,9 +89,11 @@ class StoryQuizGenerator {
     // A title like "Video call with Amara" would give away "who was there?",
     // and "The church harvest" would hint at "St Peter's church".
     if (kind != 'which' && _sharesKeyWord(story.title, answer)) return null;
+    // "Who was there?" and "Where was it?" can be left empty.
+    if (answer.trim().isEmpty) return null;
     final options = buildOptions(
       answer,
-      candidates,
+      candidates.where((c) => c.trim().isNotEmpty),
       _random,
       count: optionCount,
     );

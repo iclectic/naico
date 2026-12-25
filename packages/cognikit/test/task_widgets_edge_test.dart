@@ -55,7 +55,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: _waitMs - 100));
       await tester.tapAt(const Offset(400, 300));
       await tester.pump();
-      expect(find.text('A little early. Wait for the circle.'), findsOneWidget);
+      expect(find.text('Too soon. Wait for the circle.'), findsOneWidget);
 
       // The pending "go" timer was cancelled: no circle appears.
       await tester.pump(const Duration(milliseconds: 200));
@@ -66,6 +66,36 @@ void main() {
       expect(trial.correct, isFalse);
       expect(trial.condition, 'false_start');
       expect(trial.reactionTime, isNull);
+    });
+
+    testWidgets('an early tap says so for about a second, to screen readers '
+        'too, before the next go', (tester) async {
+      final handle = tester.ensureSemantics();
+      await start(tester, trials: 2);
+      await tester.pump(const Duration(milliseconds: _waitMs - 100));
+      await tester.tapAt(const Offset(400, 300));
+      await tester.pump();
+
+      final message = find.text(ReactionTimeTask.tooSoonMessage);
+      expect(message, findsOneWidget);
+      expect(
+        tester.getSemantics(message),
+        isSemantics(
+          label: 'Too soon. Wait for the circle.',
+          isLiveRegion: true,
+        ),
+      );
+
+      // Still showing just before the second is up, then the next go.
+      await tester.pump(const Duration(milliseconds: 950));
+      expect(message, findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(message, findsNothing);
+      expect(find.text('Wait for it…'), findsOneWidget);
+      expect(find.text('2 of 2'), findsOneWidget);
+
+      await tester.pump(const Duration(seconds: 10));
+      handle.dispose();
     });
 
     testWidgets('no tap within the response window is a miss', (tester) async {
@@ -94,7 +124,9 @@ void main() {
       await tester.pump(const Duration(milliseconds: _waitMs));
       await tester.tapAt(const Offset(400, 300));
       await tester.pump();
-      expect(find.textContaining(' ms'), findsOneWidget);
+      // Shown in seconds in plain words, never in milliseconds.
+      expect(find.textContaining(' second'), findsOneWidget);
+      expect(find.textContaining('ms'), findsNothing);
 
       // Extra taps while feedback shows must not add trials.
       await tester.tapAt(const Offset(400, 300));
@@ -229,7 +261,7 @@ void main() {
       await tester.pump();
       FilledButton button() => tester.widget(find.byType(FilledButton));
 
-      expect(find.text('2 letters to judge'), findsOneWidget);
+      expect(find.text('2 letters to go'), findsOneWidget);
       expect(button().onPressed, isNull); // letter 1
       await tester.pump(const Duration(milliseconds: 2500));
       expect(button().onPressed, isNull); // letter 2
@@ -242,6 +274,34 @@ void main() {
       await tester.pump();
       expect(find.text('Got it'), findsOneWidget);
       await tester.pump(const Duration(seconds: 5));
+    });
+
+    testWidgets('the number of letters left counts down', (tester) async {
+      TaskSession? result;
+      await tester.pumpWidget(
+        _host(
+          NBackTask(
+            length: 4,
+            random: Random(1),
+            onComplete: (s) => result = s,
+          ),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      // The first letter is not judged, so all three are still to go.
+      expect(find.text('3 letters to go'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(find.text('3 letters to go'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2000));
+      expect(find.text('2 letters to go'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(find.text('1 letter to go'), findsOneWidget);
+      await tester.pump(const Duration(milliseconds: 2500));
+      expect(find.text('No letters to go'), findsOneWidget);
+      expect(result, isNull);
+      await tester.pump(const Duration(milliseconds: 500));
+      expect(result!.trials, hasLength(3));
     });
 
     testWidgets('instructions mention how far back to look', (tester) async {

@@ -1,3 +1,7 @@
+import 'dart:typed_data';
+
+import 'package:image_picker/image_picker.dart';
+
 import 'dart:convert';
 import 'dart:io';
 
@@ -52,6 +56,138 @@ void main() {
     await PhotoStore().delete(null);
   });
 
+  group('pick', () {
+    late Directory docs;
+    setUp(() {
+      docs = Directory.systemTemp.createTempSync('kinfold_pick');
+      PhotoStore.documentsPath = docs.path;
+    });
+    tearDown(() {
+      PhotoStore.documentsPath = null;
+      docs.deleteSync(recursive: true);
+    });
+
+    test('saves a copy in the documents folder and returns its name', () async {
+      final store = PhotoStore(
+        picker: _FakePicker(
+          XFile.fromData(
+            Uint8List.fromList([1, 2, 3]),
+            path: '/picker/IMG_1.HEIC',
+          ),
+        ),
+      );
+      final saved = await store.pick(ImageSource.gallery);
+      expect(saved, matches(RegExp(r'^photo_\d+\.HEIC$')));
+      expect(File('${docs.path}/$saved').readAsBytesSync(), [1, 2, 3]);
+      expect(PhotoStore.resolve(saved), '${docs.path}/$saved');
+    });
+
+    test('a name with no extension is saved as .jpg', () async {
+      final store = PhotoStore(
+        picker: _FakePicker(
+          XFile.fromData(Uint8List.fromList([9]), path: '/picker/camera'),
+        ),
+      );
+      expect(await store.pick(ImageSource.camera), endsWith('.jpg'));
+    });
+
+    test('cancelling saves nothing', () async {
+      final store = PhotoStore(picker: _FakePicker(null));
+      expect(await store.pick(ImageSource.gallery), isNull);
+      expect(docs.listSync(), isEmpty);
+    });
+  });
+
+  test('deleteAll removes app copies and picker copies only', () async {
+    final docs = Directory.systemTemp.createTempSync('kinfold_docs');
+    final temp = Directory.systemTemp.createTempSync('kinfold_temp');
+    addTearDown(() {
+      docs.deleteSync(recursive: true);
+      temp.deleteSync(recursive: true);
+    });
+    PhotoStore.documentsPath = docs.path;
+    PhotoStore.temporaryPath = temp.path;
+    final cleans = PhotoStore.cleansTemporaryFolder;
+    PhotoStore.cleansTemporaryFolder = () => true;
+    addTearDown(() {
+      PhotoStore.documentsPath = null;
+      PhotoStore.temporaryPath = null;
+      PhotoStore.cleansTemporaryFolder = cleans;
+    });
+    File make(String path) => File(path)
+      ..createSync(recursive: true)
+      ..writeAsBytesSync([1]);
+    final ours = make('${docs.path}/photo_1.jpg');
+    final otherDoc = make('${docs.path}/notes.jpg');
+    final picker = make('${temp.path}/image_picker_123.jpg');
+    // Newer Android photo picker: original name in a subfolder.
+    final nested = make('${temp.path}/0b7c/IMG_2041.HEIC');
+    final notImage = make('${temp.path}/cache.bin');
+
+    await PhotoStore().deleteAll();
+
+    expect(ours.existsSync(), isFalse);
+    expect(picker.existsSync(), isFalse);
+    expect(nested.existsSync(), isFalse);
+    // Only Kinfold's own photo_ files in documents; non-images stay.
+    expect(otherDoc.existsSync(), isTrue);
+    expect(notImage.existsSync(), isTrue);
+  });
+
+  test('deleteAll never follows links out of the app folders', () async {
+    final docs = Directory.systemTemp.createTempSync('kinfold_docs');
+    final temp = Directory.systemTemp.createTempSync('kinfold_temp');
+    final outside = Directory.systemTemp.createTempSync('kinfold_outside');
+    addTearDown(() {
+      for (final d in [docs, temp, outside]) {
+        d.deleteSync(recursive: true);
+      }
+    });
+    PhotoStore.documentsPath = docs.path;
+    PhotoStore.temporaryPath = temp.path;
+    final cleans = PhotoStore.cleansTemporaryFolder;
+    PhotoStore.cleansTemporaryFolder = () => true;
+    addTearDown(() {
+      PhotoStore.documentsPath = null;
+      PhotoStore.temporaryPath = null;
+      PhotoStore.cleansTemporaryFolder = cleans;
+    });
+    final precious = File('${outside.path}/precious.jpg')
+      ..writeAsBytesSync([1]);
+    final alsoPrecious = File('${outside.path}/photo_9.jpg')
+      ..writeAsBytesSync([1]);
+    Link('${temp.path}/linked').createSync(outside.path);
+    Link('${temp.path}/one.jpg').createSync(precious.path);
+    Link('${docs.path}/photo_9.jpg').createSync(alsoPrecious.path);
+
+    await PhotoStore().deleteAll();
+
+    expect(precious.existsSync(), isTrue);
+    expect(alsoPrecious.existsSync(), isTrue);
+  });
+
+  test('on a computer, the shared temporary folder is left alone', () async {
+    final docs = Directory.systemTemp.createTempSync('kinfold_docs');
+    final temp = Directory.systemTemp.createTempSync('kinfold_temp');
+    addTearDown(() {
+      docs.deleteSync(recursive: true);
+      temp.deleteSync(recursive: true);
+    });
+    PhotoStore.documentsPath = docs.path;
+    PhotoStore.temporaryPath = temp.path;
+    final cleans = PhotoStore.cleansTemporaryFolder;
+    PhotoStore.cleansTemporaryFolder = () => false;
+    addTearDown(() {
+      PhotoStore.documentsPath = null;
+      PhotoStore.temporaryPath = null;
+      PhotoStore.cleansTemporaryFolder = cleans;
+    });
+    final someoneElses = File('${temp.path}/holiday.jpg')
+      ..writeAsBytesSync([1]);
+    await PhotoStore().deleteAll();
+    expect(someoneElses.existsSync(), isTrue);
+  });
+
   group('MemoryPhoto', () {
     FamilyMemory withImage(String? path) => FamilyMemory(
       id: 'm',
@@ -100,4 +236,20 @@ void main() {
       expect(await pump(), await pump());
     });
   });
+}
+
+/// Returns [file] for any pick, as if the person had chosen it.
+class _FakePicker extends ImagePicker {
+  _FakePicker(this.file);
+  final XFile? file;
+
+  @override
+  Future<XFile?> pickImage({
+    required ImageSource source,
+    double? maxWidth,
+    double? maxHeight,
+    int? imageQuality,
+    CameraDevice preferredCameraDevice = CameraDevice.rear,
+    bool requestFullMetadata = true,
+  }) async => file;
 }

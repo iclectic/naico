@@ -4,28 +4,55 @@ import 'dart:math';
 import 'package:material_ui/material_ui.dart';
 
 import '../models.dart';
+import '../plain_duration.dart';
 import 'task_intro.dart';
 import 'trial_interruption.dart';
 
 /// Simple reaction time: tap anywhere as soon as the circle appears.
 ///
-/// Measures processing speed. The whole screen is the tap target, so it works
+/// Practice for reaction speed. The whole screen is the tap target, so it works
 /// for people with limited dexterity.
 class ReactionTimeTask extends StatefulWidget {
+  /// Creates the task. [trialCount] must be at least 1.
   const ReactionTimeTask({
     super.key,
     required this.onComplete,
     this.trialCount = 8,
     this.random,
     this.responseWindow = const Duration(seconds: 3),
+    this.reduceMotion = false,
   }) : assert(trialCount > 0, 'trialCount must be at least 1');
 
+  /// The task id its sessions are saved under.
   static const taskId = 'reaction_time';
 
+  /// Shown, and announced to screen readers, for about a second after a
+  /// tap before the circle appears.
+  static const tooSoonMessage = 'Too soon. Wait for the circle.';
+
+  /// Called once, with the whole session, after the last trial.
+  ///
+  /// A tap in time is a correct [Trial] with its reaction time. A tap
+  /// before the circle appears is incorrect with condition `false_start`,
+  /// and no tap within [responseWindow] is incorrect with no condition.
   final ValueChanged<TaskSession> onComplete;
+
+  /// How many trials make up the session, at least 1.
   final int trialCount;
+
+  /// The source of randomness for the wait before each circle, which is
+  /// between 1.5 and 3.5 seconds; a new [Random] if null.
   final Random? random;
+
+  /// How long the circle waits for a tap before the trial counts as
+  /// missed.
   final Duration responseWindow;
+
+  /// Whether to leave out moving effects, for players who find motion
+  /// uncomfortable or distracting. The task has no animation at present, so
+  /// this changes nothing yet; any animation added later must be skipped
+  /// when it is true.
+  final bool reduceMotion;
 
   @override
   State<ReactionTimeTask> createState() => _ReactionTimeTaskState();
@@ -84,7 +111,7 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
         _timer?.cancel();
         _record(
           const Trial(correct: false, condition: 'false_start'),
-          'A little early. Wait for the circle.',
+          ReactionTimeTask.tooSoonMessage,
         );
       case _Phase.go:
         _timer?.cancel();
@@ -92,7 +119,7 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
         final rt = _stopwatch.elapsed;
         _record(
           Trial(correct: true, reactionTime: rt),
-          '${rt.inMilliseconds} ms',
+          plainSeconds(rt.inMilliseconds, sentenceStart: true),
         );
       case _Phase.intro || _Phase.feedback:
         break;
@@ -160,6 +187,7 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
               child: switch (_phase) {
                 _Phase.go => Semantics(
                   label: 'Tap now',
+                  container: true,
                   liveRegion: true,
                   child: Container(
                     width: 200,
@@ -170,10 +198,16 @@ class _ReactionTimeTaskState extends State<ReactionTimeTask>
                     ),
                   ),
                 ),
-                _Phase.feedback => Text(
-                  _feedback,
-                  style: theme.textTheme.headlineSmall,
-                  textAlign: TextAlign.center,
+                // Announced as it appears, like the circle, so a screen
+                // reader user hears why the next go has started.
+                _Phase.feedback => Semantics(
+                  container: true,
+                  liveRegion: true,
+                  child: Text(
+                    _feedback,
+                    style: theme.textTheme.headlineSmall,
+                    textAlign: TextAlign.center,
+                  ),
                 ),
                 _ => Text('Wait for it…', style: theme.textTheme.headlineSmall),
               },

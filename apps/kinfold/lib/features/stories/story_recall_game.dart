@@ -17,6 +17,7 @@ class StoryRecallGame extends StatefulWidget {
     this.memories = const [],
     this.questionCount = 4,
     this.random,
+    this.onSkip,
   });
 
   static const taskId = 'story_recall';
@@ -28,6 +29,9 @@ class StoryRecallGame extends StatefulWidget {
   final ValueChanged<TaskSession> onComplete;
   final int questionCount;
   final Random? random;
+
+  /// See [RecallQuizView.onSkip].
+  final VoidCallback? onSkip;
 
   @override
   State<StoryRecallGame> createState() => _StoryRecallGameState();
@@ -45,13 +49,22 @@ class _StoryRecallGameState extends State<StoryRecallGame> {
 
   @override
   Widget build(BuildContext context) => RecallQuizView<Story>(
+    onSkip: widget.onSkip,
     taskId: StoryRecallGame.taskId,
     domain: CognitiveDomain.episodicMemory,
     questions: _questions,
     onComplete: widget.onComplete,
     emptyMessage:
-        'Tell a story on the Today screen. Tomorrow, come back here to see '
-        'how much you remember.',
+        widget.stories.any((s) {
+          final now = DateTime.now();
+          return s.toldAt.year == now.year &&
+              s.toldAt.month == now.month &&
+              s.toldAt.day == now.day;
+        })
+        ? 'You told a story today. Come back tomorrow to see how much you '
+              'remember.'
+        : 'Tell a story on the Today screen. Tomorrow, come back here to '
+              'see how much you remember.',
     revealBuilder: (context, q, correct) => RevealCard(
       headline: correct
           ? 'You remembered!'
@@ -59,7 +72,11 @@ class _StoryRecallGameState extends State<StoryRecallGame> {
           ? 'It was "${q.answer}".'
           : 'It was ${q.answer}.',
       body: q.source.text,
-      footer: '"${q.source.title}", ${q.source.who}, ${q.source.where}',
+      footer: [
+        '"${q.source.title}"',
+        q.source.who,
+        q.source.where,
+      ].where((s) => s.trim().isNotEmpty).join(', '),
     ),
   );
 }

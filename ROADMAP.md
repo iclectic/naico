@@ -20,22 +20,25 @@ app can promise to prevent dementia.
 |---|---|
 | Prototype (before the brief) | ✅ Done: exercises, photo questions, stories, saved data |
 | **0. Review against the brief** | ✅ Done |
-| **1. Foundations** | 🚧 Started: claims register and check, evidence page, memory concerns page, weekly goal, calmer progress |
-| 2. Speed exercise | ⏳ Next |
-| 3. Recall | ⏳ Planned |
-| 4. Session and week | ⏳ Planned |
-| 5. Depth | ⏳ Planned |
+| **1. Foundations** | 🚧 Mostly done: claims check, evidence and concerns pages, weekly goal, new tabs, large text and reduce motion, set-up. Encrypted storage waits for a decision |
+| **2. Speed exercise** | 🚧 Built (Quick Look). Needs checking on real phones |
+| **3. Recall** | 🚧 Recall cards with spaced reviews, Stop asking about this photo, Photo of the day and Learn a new word. Licensed picture sets wait for a decision |
+| **4. Session and week** | 🚧 Short and standard sessions, rotating challenges, weekly habits plan. Reminders not started |
+| 5. Depth | 🚧 Copy, correct and delete your data; photography course; versioned saved data. Boosters planned |
 | 6. Release preparation | ⏳ Planned |
+
+> This work is on draft pull requests and has not been merged into `main`
+> yet.
 
 **Key:** ✅ done · 🚧 in progress · ⏳ planned
 
 ```mermaid
 flowchart LR
     P0["0 · Review ✅"] --> P1["1 · Foundations 🚧"]
-    P1 --> P2["2 · Speed exercise"]
-    P2 --> P3["3 · Recall"]
-    P3 --> P4["4 · Session & week"]
-    P4 --> P5["5 · Depth"]
+    P1 --> P2["2 · Speed exercise 🚧"]
+    P2 --> P3["3 · Recall 🚧"]
+    P3 --> P4["4 · Session & week 🚧"]
+    P4 --> P5["5 · Depth 🚧"]
     P5 --> P6["6 · Release prep"]
 ```
 
@@ -70,31 +73,33 @@ time in the app.
       by scores
 - [x] Weekly goal instead of a daily streak; "Welcome back" after a gap
 - [x] Progress per exercise only, with calm wording when results dip
-- [ ] Main tabs: **Today, Exercises, My week, Progress**
-- [ ] Design system: body text at least 18 pt, contrast at least 7:1,
+- [x] Main tabs: **Today, Exercises, My week, Progress** (family photos move under Exercises)
+- [x] Design system: body text at least 18 pt, contrast at least 7:1,
       48 × 48 dp touch targets, labels beside icons
-- [ ] Accessibility settings: text size up to 200%, reduced motion,
-      sounds on or off
+- [x] Accessibility settings: text size up to 200%, reduced motion
+      (no exercise makes sounds yet, so there is no sound setting)
 - [ ] Encrypted local storage with versioned data and migrations
-- [ ] Onboarding in under three minutes: welcome, text size, goals, days and
+      (versioned data and migrations done; encryption waits for a
+      [decision](docs/decisions/encrypted-storage.md))
+- [x] Onboarding in under three minutes: welcome, text size, goals, days and
       time, glasses or hearing aids (optional), a two-minute practice
 
 **Milestone 🎯** Someone aged 70 can finish onboarding without help.
 
-## ⏳ Phase 2: Speed exercise
+## 🚧 Phase 2: Speed exercise
 
 **Goal:** an original speed and divided-attention exercise with
 trustworthy timing.
 
-- [ ] One trial: focus point, then a central picture (and later an outer
+- [x] One trial: focus point, then a central picture (and later an outer
       target) shown briefly, then a mask, then two untimed questions
-- [ ] Four stages, from one picture to similar pictures with distractors
-- [ ] Adaptive difficulty: faster after three correct in a row, slower after
+- [x] Four stages, from one picture to similar pictures with distractors
+- [x] Adaptive difficulty: faster after three correct in a row, slower after
       a mistake, settling at about 79% correct. All numbers in a config file
-- [ ] Timing tied to screen frames; trials with dropped frames are repeated
-- [ ] Photosensitivity notice and a no-flash alternative
-- [ ] Hidden developer screen showing display time, frames and stage
-- [ ] Tests: a simulated player settles near their ability, at 75–83%
+- [x] Timing tied to screen frames; trials with dropped frames are repeated
+- [x] Photosensitivity notice and a no-flash alternative
+- [x] Hidden developer screen showing display time, frames and stage
+- [x] Tests: a simulated player settles near their ability, at 75–83%
       accuracy
 
 **Milestone 🎯** Timing proven on a real phone and tablet, not just a
@@ -102,45 +107,53 @@ simulator.
 
 > **Needs a person to check:** a patent and trademark search before release.
 
-## ⏳ Phase 3: Recall
+## 🚧 Phase 3: Recall
 
 **Goal:** every recall card asks for an attempt before the answer appears.
 
 - [ ] Card types: people (face, then name and a fact), moments (your
       photos), and new learning (licensed faces, plants, birds, landmarks or
       words)
-- [ ] Flow: try to recall, tap **Show me**, then **Got it**, **Partly** or
-      **Not this time**
-- [ ] Review after 1, 3, 7, 14, 30, then 60 days; up to five new cards a day
-- [ ] Optional Photo of the day, asked about a few days later
-- [ ] **Rest this photo** on every card, removing it at once
-- [ ] Photos stay on the device; no face analysis, no uploads
+      (people, moments and words done; picture sets need a licence)
+- [x] Flow: try to recall, tap **Show me**, then **I remembered**, **I
+      partly remembered** or **I did not remember**
+- [x] Review after 1, 3, 7, 14, 30, then 60 days; up to five new cards a day
+- [x] Optional Photo of the day, asked about a few days later
+- [x] **Stop asking about this photo** on every card, removing it at once
+- [x] Photos stay on the device; no face analysis, no uploads
 
-The current Memory Lane and Story Recall games will be rebuilt as recall
-cards.
+Recall cards are built from your family photos and stories. Memory Lane and
+Story Recall stay as quizzes for now.
 
-## ⏳ Phase 4: Session and week
+## 🚧 Phase 4: Session and week
 
-- [ ] Standard session (about 30 minutes, 3 days a week) and short session
+- [x] Standard session (about 30 minutes, 3 days a week) and short session
       (about 12 minutes); switch at any time; pause and resume
-- [ ] Rotating challenge: everyday maths, reasoning, words, switching
-- [ ] Weekly plan of three to five real-world actions: Move, Learn, Connect,
+- [x] Rotating challenge: everyday maths, reasoning, words, switching
+- [x] Weekly plan of three to five real-world actions: Move, Learn, Connect,
       Eat, Check
 - [ ] At most one reminder a day; suggest a quieter schedule after three
       are ignored
-- [ ] Progress for habits shown at least as prominently as exercise results
+- [x] Progress for habits shown at least as prominently as exercise results
 
 ## ⏳ Phase 5: Depth
 
-- [ ] Eight-week beginner photography course linked to Photo of the day
+- [x] Eight-week beginner photography course linked to Photo of the day
 - [ ] Booster schedule after the foundation programme
-- [ ] Export and **Delete everything**
+- [x] Export (copy as text) and **Delete everything**
 
 ## ⏳ Phase 6: Release preparation
 
 - [ ] Full accessibility pass
-- [ ] Store listing that follows the claims rules
+      (automated checks done: 7:1 contrast in light and dark, 18 pt text, 48 dp
+      targets, 200% text, headings, photo labels and live regions for screen
+      readers; still to do: testing with TalkBack and VoiceOver users)
+- [x] Store listing that follows the claims rules (draft in
+      [docs/release/store-listing.md](docs/release/store-listing.md), checked automatically)
 - [ ] UK GDPR checklist, privacy policy, app store data declarations
+      (drafts in docs/release/, waiting for review by a person with legal knowledge)
+      (checklist drafted in [docs/release/privacy-checklist.md](docs/release/privacy-checklist.md);
+      needs legal review)
       (for professional review)
 - [ ] Testing with at least five people aged 55 and over, including one who
       rarely uses apps
@@ -156,11 +169,12 @@ more languages, a formal university study.
 |---|---|
 | App name (currently Kinfold) | "Kin" suggests family, while the brief is broader |
 | Free, one-off payment or subscription | Affects in-app purchases and store setup |
-| Which devices to target | Web cannot guarantee frame-accurate timing for the speed exercise |
+| Which devices to target | Web cannot guarantee exact frame timing for the speed exercise |
 | Encrypted storage library | A larger dependency, which needs approval |
 | Source of the licensed new-learning images | Licensing must be clear before release |
 | Backups | Android and iOS back up app data by default; choose whether to allow it |
 | Human review of `claims.md` and the memory concerns page | Needed before release |
+| Reminders, data export format, session lengths, sight and hearing questions | Written up with options in [docs/decisions](docs/decisions/README.md) |
 
 ---
 
@@ -171,6 +185,6 @@ more languages, a formal university study.
 | Wording that implies a health benefit | `claims.md`, an automated check, and human review |
 | Worrying people when results dip | No alerts, no medical reasons, the same calm sentence every time |
 | Speed exercise timing is inaccurate on some phones | Frame-based timing, dropped-frame detection, real-device testing |
-| Personal photos cause distress | **Rest this photo**, no cheerful effects, no automatic captions |
+| Personal photos cause distress | **Stop asking about this photo**, no cheerful effects, no automatic captions |
 | People stop using it | Weekly goals, short sessions, habits that matter in real life |
 | Privacy | Offline first, data on the device, no trackers, export and delete |

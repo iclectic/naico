@@ -1,13 +1,19 @@
 import 'package:material_ui/material_ui.dart';
 
 import 'app.dart';
+import 'data/daily_photo.dart';
 import 'data/demo_data.dart';
+import 'data/habit_store.dart';
 import 'data/memory_repository.dart';
+import 'data/migrations.dart';
 import 'data/persistence.dart';
 import 'data/photo_store.dart';
 import 'data/profile.dart';
 import 'data/progress_store.dart';
+import 'data/recall_store.dart';
+import 'data/settings.dart';
 import 'data/story.dart';
+import 'widgets/calm_error.dart';
 
 /// `--dart-define=KINFOLD_DEMO=true` starts with a sample family, stories and
 /// three weeks of made-up history. Demo mode keeps everything in memory, so
@@ -16,6 +22,7 @@ const _demo = bool.fromEnvironment('KINFOLD_DEMO');
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  CalmError.install();
   await PhotoStore.init();
 
   if (_demo) {
@@ -25,18 +32,28 @@ Future<void> main() async {
         memories: MemoryRepository(initial: demoMemories),
         stories: StoryRepository(initial: demoStories()),
         progress: ProgressStore(initial: demoHistory(), isDemo: true),
+        habits: HabitStore(initial: demoHabits()),
+        recall: RecallStore(),
+        dailyPhotos: DailyPhotoStore(),
+        settings: AppSettings(),
       ),
     );
     return;
   }
 
   final store = await PrefsStore.open();
+  await migrate(store);
   runApp(
     KinfoldApp(
       profile: Profile(store: store),
       memories: MemoryRepository(store: store),
       stories: StoryRepository(store: store),
       progress: ProgressStore(store: store),
+      habits: HabitStore(store: store),
+      store: store,
+      recall: RecallStore(store: store),
+      dailyPhotos: DailyPhotoStore(store: store),
+      settings: AppSettings(store: store),
     ),
   );
 }

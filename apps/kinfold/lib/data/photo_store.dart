@@ -23,6 +23,10 @@ class PhotoStore {
   /// web and before [init], for example in tests.
   static String? documentsPath;
 
+  /// The app's temporary folder, where the photo picker leaves its copies.
+  /// Set by [init]; looked up again when needed if null.
+  static String? temporaryPath;
+
   /// Shared instance used by screens unless one is passed in.
   static PhotoStore shared = PhotoStore();
 
@@ -31,9 +35,26 @@ class PhotoStore {
     if (kIsWeb) return;
     try {
       documentsPath = (await getApplicationDocumentsDirectory()).path;
+      temporaryPath = (await getTemporaryDirectory()).path;
     } on Object catch (error) {
-      debugPrint('Could not find the documents folder: $error');
+      debugPrint('Could not find the app folders: $error');
     }
+  }
+
+  static const _imageExtensions = {
+    'jpg',
+    'jpeg',
+    'png',
+    'heic',
+    'heif',
+    'webp',
+    'gif',
+  };
+
+  static bool _isImage(String name) {
+    final dot = name.lastIndexOf('.');
+    return dot >= 0 &&
+        _imageExtensions.contains(name.substring(dot + 1).toLowerCase());
   }
 
   /// The file path, or `data:` URL, for a saved photo value. Null when it
@@ -76,6 +97,73 @@ class PhotoStore {
     final fileName = 'photo_${DateTime.now().microsecondsSinceEpoch}$extension';
     await picked.saveTo('$docs/$fileName');
     return fileName;
+  }
+
+  /// Deletes every photo file Kinfold has kept, including copies no memory
+  /// refers to any more, and the photo picker's temporary copies. Never
+  /// throws.
+  Future<void> deleteAll() async {
+    // No folders are known on the web, or before [init] (as in tests).
+    if (kIsWeb || documentsPath == null) return;
+    final docs = documentsPath!;
+    // Kinfold's own copies in the documents folder (not its subfolders).
+    try {
+      final dir = Directory(docs);
+      if (dir.existsSync()) {
+        for (final f in dir.listSync(followLinks: false).whereType<File>()) {
+          if (!f.uri.pathSegments.last.startsWith('photo_')) continue;
+          if (_isInside(f, dir)) await f.delete();
+        }
+      }
+    } on Object catch (error) {
+      debugPrint('Could not delete photos in $docs: $error');
+    }
+    // The photo picker's copies in the app's own temporary folder. Newer
+    // Android versions keep the original name inside a subfolder, so every
+    // image file there is removed. Only on phones: on a computer the
+    // temporary folder is shared with other programs.
+    if (!cleansTemporaryFolder()) return;
+    var temp = temporaryPath;
+    if (temp == null) {
+      try {
+        temp = (await getTemporaryDirectory()).path;
+      } on Object catch (error) {
+        debugPrint('Could not find the temporary folder: $error');
+      }
+    }
+    if (temp == null || temp == docs) return;
+    try {
+      final dir = Directory(temp);
+      if (!dir.existsSync()) return;
+      // Links are never followed, so nothing outside the folder is reached.
+      final files = dir
+          .listSync(recursive: true, followLinks: false)
+          .whereType<File>();
+      for (final f in files) {
+        final name = f.uri.pathSegments.last;
+        if (!name.startsWith('image_picker') && !_isImage(name)) continue;
+        if (_isInside(f, dir)) await f.delete();
+      }
+    } on Object catch (error) {
+      debugPrint('Could not delete photos in $temp: $error');
+    }
+  }
+
+  /// Whether the temporary folder is cleaned. True on phones; tests can
+  /// change it.
+  static bool Function() cleansTemporaryFolder = () =>
+      Platform.isAndroid || Platform.isIOS;
+
+  /// Whether [file], with any links resolved, is inside [folder].
+  static bool _isInside(File file, Directory folder) {
+    try {
+      final root = folder.resolveSymbolicLinksSync();
+      final real = file.resolveSymbolicLinksSync();
+      final sep = Platform.pathSeparator;
+      return real.startsWith(root.endsWith(sep) ? root : '$root$sep');
+    } on Object {
+      return false;
+    }
   }
 
   /// Deletes the app's copy of a photo. Never throws: a photo that cannot be

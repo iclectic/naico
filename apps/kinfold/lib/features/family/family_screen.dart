@@ -5,7 +5,11 @@ import '../../data/demo_data.dart';
 import '../../data/family_memory.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/memory_photo.dart';
+import '../daily_photo/photos_of_the_day_screen.dart';
 import 'add_memory_screen.dart';
+import 'your_stories_screen.dart';
+import '../../widgets/heading.dart';
+import '../../widgets/confirm_dialog.dart';
 
 /// The family's shared memories, and the way to add more.
 class FamilyScreen extends StatelessWidget {
@@ -18,13 +22,17 @@ class FamilyScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final repo = AppScope.of(context).memories;
     final theme = Theme.of(context);
+    final actionStyle = TextButton.styleFrom(
+      minimumSize: const Size(48, 48),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+    );
     return Scaffold(
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => Navigator.of(context).push(
           MaterialPageRoute(builder: (_) => AddMemoryScreen(photos: photos)),
         ),
         icon: const Icon(Icons.add_photo_alternate_rounded),
-        label: const Text('Add a memory'),
+        label: const Text('Add a family photo'),
       ),
       body: ListenableBuilder(
         listenable: repo,
@@ -32,11 +40,24 @@ class FamilyScreen extends StatelessWidget {
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
           children: [
             Text(
-              'Photos and stories shared by your family. Memory Lane '
-              'makes games from them.',
+              'Photos and stories shared by your family. Recall cards, '
+              'Memory Lane and Story Recall ask about them.',
               style: theme.textTheme.titleMedium,
             ),
             const SizedBox(height: 16),
+            _LinkCard(
+              icon: Icons.photo_camera_rounded,
+              title: 'Photos of the day',
+              subtitle: 'See, change or delete the photos you have taken.',
+              builder: (_) => PhotosOfTheDayScreen(photos: photos),
+            ),
+            _LinkCard(
+              icon: Icons.auto_stories_rounded,
+              title: 'Your stories',
+              subtitle: 'Read, change or delete the stories you have told.',
+              builder: (_) => const YourStoriesScreen(),
+            ),
+            const SizedBox(height: 8),
             if (repo.memories.isEmpty)
               Card(
                 child: Padding(
@@ -44,8 +65,8 @@ class FamilyScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'No memories yet',
+                      Heading(
+                        'No family photos yet',
                         style: theme.textTheme.titleLarge,
                       ),
                       const SizedBox(height: 8),
@@ -72,22 +93,13 @@ class FamilyScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      MemoryPhoto(memory: m, height: 140),
+                      // Who, where and when are read from the text below.
+                      MemoryPhoto(memory: m, height: 140, label: 'Photo'),
                       const SizedBox(height: 12),
-                      Row(
-                        children: [
-                          Expanded(
-                            child: Text(
-                              '${m.personName}, ${m.relationship}',
-                              style: theme.textTheme.titleLarge,
-                            ),
-                          ),
-                          IconButton(
-                            tooltip: 'Remove this memory',
-                            icon: const Icon(Icons.delete_outline_rounded),
-                            onPressed: () => _confirmRemove(context, m),
-                          ),
-                        ],
+                      Heading(
+                        '${m.personName}, ${m.relationship}',
+
+                        style: theme.textTheme.titleLarge,
                       ),
                       Text(
                         '${m.place} · ${m.year}',
@@ -99,6 +111,41 @@ class FamilyScreen extends StatelessWidget {
                       Text(
                         'Shared by ${m.addedBy}',
                         style: theme.textTheme.bodyMedium,
+                      ),
+                      if (m.resting) _RestingRow(memory: m),
+                      const SizedBox(height: 4),
+                      // Words beside the icons: icons alone are easy to
+                      // miss. Snug padding keeps both on one line on most
+                      // phones; they wrap when the text is larger.
+                      Wrap(
+                        spacing: 4,
+                        children: [
+                          Tooltip(
+                            message: 'Edit this family photo',
+                            child: TextButton.icon(
+                              style: actionStyle,
+                              onPressed: () => Navigator.of(context).push(
+                                MaterialPageRoute<void>(
+                                  builder: (_) => AddMemoryScreen(
+                                    photos: photos,
+                                    editing: m,
+                                  ),
+                                ),
+                              ),
+                              icon: const Icon(Icons.edit_outlined),
+                              label: const Text('Edit'),
+                            ),
+                          ),
+                          Tooltip(
+                            message: 'Delete this family photo',
+                            child: TextButton.icon(
+                              style: actionStyle,
+                              onPressed: () => _confirmRemove(context, m),
+                              icon: const Icon(Icons.delete_outline_rounded),
+                              label: const Text('Delete photo'),
+                            ),
+                          ),
+                        ],
                       ),
                     ],
                   ),
@@ -112,29 +159,102 @@ class FamilyScreen extends StatelessWidget {
 
   Future<void> _confirmRemove(BuildContext context, FamilyMemory m) async {
     final repo = AppScope.of(context).memories;
-    final remove = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Remove this memory?'),
-        content: Text('"${m.caption}" will no longer appear in Memory Lane.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Keep it'),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Remove'),
-          ),
-        ],
-      ),
+    final recall = AppScope.of(context).recall;
+    final remove = await confirmDialog(
+      context,
+      title: 'Delete this family photo?',
+      content:
+          '"${m.caption}" will be deleted from Kinfold, with its recall '
+          'cards.',
+      keepLabel: 'Keep it',
+      actionLabel: 'Delete',
     );
-    if (!(remove ?? false)) return;
+    if (!remove) return;
     repo.remove(m.id);
+    recall.removeMemory(m.id);
     // Free the space taken by the photo, unless another memory shares it.
     final path = m.imagePath;
     if (path != null && !repo.memories.any((o) => o.imagePath == path)) {
       await (photos ?? PhotoStore.shared).delete(path);
     }
+  }
+}
+
+/// Shown on a resting photo: it is left out of Recall cards until the
+/// family chooses to use it again.
+class _RestingRow extends StatelessWidget {
+  const _RestingRow({required this.memory});
+
+  final FamilyMemory memory;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.only(top: 12),
+      child: Row(
+        children: [
+          Icon(
+            Icons.notifications_off_outlined,
+            color: theme.colorScheme.secondary,
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Kinfold does not ask about this photo',
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+          OutlinedButton(
+            style: OutlinedButton.styleFrom(minimumSize: const Size(48, 48)),
+            onPressed: () {
+              final scope = AppScope.of(context);
+              scope.memories.setResting(memory.id, resting: false);
+              scope.recall.sync(
+                scope.memories.memories,
+                scope.stories.stories,
+                dailyPhotos: scope.dailyPhotos.photos,
+              );
+            },
+            child: const Text('Start asking again'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// A card that opens another page from the Family screen.
+class _LinkCard extends StatelessWidget {
+  const _LinkCard({
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.builder,
+  });
+
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final WidgetBuilder builder;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      clipBehavior: Clip.antiAlias,
+      child: ListTile(
+        minTileHeight: 72,
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+        leading: Icon(icon, size: 32),
+        title: Text(title, style: theme.textTheme.titleLarge),
+        subtitle: Text(subtitle),
+        trailing: const Icon(Icons.chevron_right_rounded),
+        onTap: () =>
+            Navigator.of(context)
+                .push(MaterialPageRoute<void>(builder: builder)),
+      ),
+    );
   }
 }

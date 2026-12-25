@@ -3,10 +3,25 @@ import 'dart:math' as math;
 import 'scoring.dart';
 
 /// Direction of someone's recent performance against their own baseline.
-enum TrendStatus { insufficientData, steady, improving, declining }
+enum TrendStatus {
+  /// Too few sessions to compare yet.
+  insufficientData,
+
+  /// Recent scores are within the threshold of the baseline.
+  steady,
+
+  /// Recent scores are better than the baseline by at least the threshold.
+  improving,
+
+  /// Recent scores are worse than the baseline by at least the threshold
+  /// (lower, or slower for timed scores where lower is better).
+  declining,
+}
 
 /// Result of [TrendAnalyzer.analyze].
 class TrendReport {
+  /// Creates a report. The means and [effectSize] are null when [status] is
+  /// [TrendStatus.insufficientData].
   const TrendReport({
     required this.status,
     required this.sessionsAvailable,
@@ -16,14 +31,27 @@ class TrendReport {
     this.effectSize,
   });
 
+  /// The direction of recent scores against the baseline.
   final TrendStatus status;
+
+  /// How many scores were given to the analysis.
   final int sessionsAvailable;
+
+  /// How many scores a comparison needs: see
+  /// [TrendAnalyzer.sessionsNeeded].
   final int sessionsNeeded;
+
+  /// The mean of the baseline scores, in the scores' own units; null
+  /// without enough data.
   final double? baselineMean;
+
+  /// The mean of the recent scores, in the scores' own units; null without
+  /// enough data.
   final double? recentMean;
 
   /// How far the recent average sits from the baseline, in baseline standard
-  /// deviations, signed so that positive always means "better".
+  /// deviations, signed so that positive always means "better". Null
+  /// without enough data.
   final double? effectSize;
 }
 
@@ -35,6 +63,8 @@ class TrendReport {
 /// This describes practice data only. It is not a diagnosis or a health
 /// measure, and should not be presented as one.
 class TrendAnalyzer {
+  /// Creates an analyser. [baselineSize] must be at least 2, [recentSize]
+  /// at least 1, [threshold] above 0 and [minSpread] not negative.
   const TrendAnalyzer({
     this.baselineSize = 10,
     this.recentSize = 5,
@@ -64,9 +94,15 @@ class TrendAnalyzer {
   /// milliseconds, a few tens. Defaults to 0 (no absolute floor).
   final double minSpread;
 
+  /// The fewest scores needed for a comparison: [baselineSize] plus
+  /// [recentSize].
   int get sessionsNeeded => baselineSize + recentSize;
 
   /// Analyses [scores], ordered oldest first.
+  ///
+  /// The first [baselineSize] scores form the baseline and the last
+  /// [recentSize] the recent set. Set [higherIsBetter] to false for scores
+  /// such as reaction times, where lower is better.
   TrendReport analyze(List<double> scores, {bool higherIsBetter = true}) {
     if (scores.length < sessionsNeeded) {
       return TrendReport(

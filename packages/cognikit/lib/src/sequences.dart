@@ -41,33 +41,53 @@ abstract final class NBackSequence {
 
 /// A named colour used by the Stroop task.
 class StroopColor {
+  /// Creates a colour called [name], drawn as [color].
   const StroopColor(this.name, this.color);
 
+  /// The colour word as shown, such as `RED`. Two colours with the same
+  /// name count as the same colour.
   final String name;
+
+  /// The ink colour used to draw words.
   final Color color;
 
-  /// Red, blue, green and purple: distinct in hue and lightness. Supply your
-  /// own palette if your users include people with colour-vision deficiency.
+  /// Red, blue, green and purple: distinct in hue, and each at least 7:1
+  /// against [background] so the word is easy to read. Supply your own
+  /// palette if your users include people with colour-vision deficiency.
   static const defaults = [
-    StroopColor('RED', Color(0xFFC62828)),
-    StroopColor('BLUE', Color(0xFF1565C0)),
-    StroopColor('GREEN', Color(0xFF2E7D32)),
-    StroopColor('PURPLE', Color(0xFF6A1B9A)),
+    StroopColor('RED', Color(0xFFA31515)),
+    StroopColor('BLUE', Color(0xFF0D47A1)),
+    StroopColor('GREEN', Color(0xFF1B5E20)),
+    StroopColor('PURPLE', Color(0xFF7B1FA2)),
   ];
+
+  /// The panel colour words are shown on, whatever the app's theme. A fixed
+  /// light background keeps the inks readable in dark mode too.
+  static const background = Color(0xFFFFFFFF);
 }
 
 /// One Stroop stimulus: a colour word drawn in an ink colour.
 class StroopStimulus {
+  /// Creates a stimulus showing [word] drawn in [ink].
   const StroopStimulus({required this.word, required this.ink});
 
+  /// The colour whose name is written.
   final StroopColor word;
+
+  /// The colour the word is drawn in, which is the right answer.
   final StroopColor ink;
 
+  /// Whether the word names its own ink colour.
   bool get congruent => word.name == ink.name;
 }
 
 /// Builds Stroop stimulus lists.
 abstract final class StroopSequence {
+  /// Generates [count] stimuli with inks chosen at random from [palette].
+  ///
+  /// Each stimulus is congruent with probability [congruentRate]; otherwise
+  /// its word is a different colour from [palette]. Throws an
+  /// [ArgumentError] if [palette] has fewer than two colours.
   static List<StroopStimulus> generate({
     required int count,
     required Random random,

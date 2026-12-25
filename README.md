@@ -89,16 +89,45 @@ pictures.
 <tr>
 <td width="33%" align="center"><img src="docs/screenshots/1-today.jpg" width="220" alt="Today screen"><br><b>☀️ Today</b></td>
 <td width="33%" align="center"><img src="docs/screenshots/2-games.jpg" width="220" alt="Exercises screen"><br><b>🧩 Exercises</b></td>
-<td width="33%" align="center"><img src="docs/screenshots/7-family.jpg" width="220" alt="Family screen"><br><b>🖼️ Family</b></td>
+<td width="33%" align="center"><img src="docs/screenshots/9-my-week.jpg" width="220" alt="My week screen"><br><b>🌿 My week</b></td>
 </tr>
 <tr>
-<td valign="top">Your weekly goal, a prompt to tell today's story, suggested exercises, and links to <b>What the research says</b> and <b>Worried about your memory?</b></td>
-<td valign="top">All the exercises, with a tick on the ones you have done today.</td>
-<td valign="top">Photos and the stories behind them. Add a photo from your gallery or camera, or try a sample family first.</td>
+<td valign="top">Your weekly goal, <b>Today's session</b>, a prompt to tell today's story, exercises suggested from the goals you chose, and links to <b>What the research says</b>, <b>Worried about your memory?</b> and <b>Your data</b></td>
+<td valign="top">All the exercises, with a tick on the ones you have done today. <b>Family photos and stories</b> at the top is where you add photos from your gallery or camera, or try a sample family.</td>
+<td valign="top">Choose 3 to 5 real-world actions for the week (Move, Learn, Connect, Eat, Check) and tap <b>I did this</b> as you go. Last week's plan can be reused in one tap.</td>
+</tr>
+</table>
+
+### Today's session
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/10-session.jpg" width="220" alt="Today's session card"></td>
+<td width="50%" valign="top">
+<br>
+Pick a <b>short session</b> (about 12 minutes: Quick Look, recall cards, then
+today's challenge) or a <b>standard session</b> (about 30 minutes, six
+exercises).<br><br>
+Between exercises you choose <b>Carry on</b> or <b>Stop for now</b>. What you
+have done is saved, and Today offers to carry on later the same day.
+</td>
 </tr>
 </table>
 
 ### The exercises
+
+<table>
+<tr>
+<td width="33%" align="center"><img src="docs/screenshots/11-quick-look.jpg" width="200" alt="Quick Look start screen"></td>
+<td width="33%" align="center"><img src="docs/screenshots/13-recall-card.jpg" width="200" alt="A recall card"></td>
+<td width="33%" align="center"><img src="docs/screenshots/12-challenge.jpg" width="200" alt="Today's challenge: switching"></td>
+</tr>
+<tr>
+<td valign="top"><b>👁️ Quick Look</b><br>A picture flashes up briefly. Say what it was, and whether a dot appeared at the edge. It adapts so it stays challenging but doable. With <b>Reduce motion</b> on, pictures fade in instead of flashing.</td>
+<td valign="top"><b>🗂️ Recall cards</b><br>Try to remember first, then tap <b>Show me</b>. Cards come back after 1, 3, 7, 14, 30 and 60 days. Tap <b>Stop asking about this photo</b> to leave any photo out; the card says how to undo it.</td>
+<td valign="top"><b>🎲 Today's challenge</b><br>A different puzzle each day: everyday maths, patterns, words, or switching between two rules.</td>
+</tr>
+</table>
 
 <table>
 <tr>
@@ -147,6 +176,38 @@ before it. This practises holding something in mind for a few seconds.
 
 ---
 
+### Photo of the day and the photography course
+
+**Photo of the day** is optional. Take a photo of something you notice and
+add a sentence: *what is it, and where?* Three days later it comes back as
+a recall card: *what did you photograph on Wednesday?* Kinfold can stop
+asking about a past photo, start asking again, or delete it.
+
+The **photography course** (under Exercises) has eight short ideas, one a
+week, such as *notice the light* and *fill the frame*, each with one thing
+to try.
+
+### Set-up and settings
+
+<table>
+<tr>
+<td width="50%" align="center"><img src="docs/screenshots/14-settings.jpg" width="220" alt="Settings: text size, reduce motion, Your plan and About Kinfold"></td>
+<td width="50%" valign="top">
+<br>
+The first time you open Kinfold, a few short steps ask your name, the text
+size you like, what you want to practise, which days suit you, and whether
+you use reading glasses or a hearing aid. You can try a short practice of
+Quick Look. Every step can be changed later.<br><br>
+<b>Settings</b> (top right) changes the text size up to double, turns on
+<b>Reduce motion</b>, opens <b>Your plan</b>, and has <b>About Kinfold</b>
+(the version and the open-source licences). On a tablet, Kinfold keeps to a
+centred column so lines stay easy to read.
+</td>
+</tr>
+</table>
+
+---
+
 ## 📈 How progress works
 
 <img src="docs/screenshots/8-trends.jpg" width="230" align="right" alt="Progress screen">
@@ -174,10 +235,16 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 
 | Question | Answer |
 |---|---|
-| **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet. |
+| **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet; on Android, the app does not even ask for internet access. |
 | **Are there adverts or trackers?** | No. |
 | **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
-| **Can I delete everything?** | Uninstalling removes the app's data from the device. A **Delete everything** button is planned. |
+| **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves; [what each part means](docs/your-data-format.md)) and **Delete everything**. A single photo of the day can be deleted from its list. |
+| **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
+| **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**, including your name. |
+| **Can I correct a photo's details or a story?** | Yes. In **Family photos and stories**, each photo has **Edit** and **Delete photo**; **Your stories** has **Edit** and **Delete**; photos of the day have **Edit note** and **Delete**. |
+
+For a full list of what is kept and why, see the
+[privacy checklist](docs/release/privacy-checklist.md).
 
 ---
 
@@ -247,6 +314,10 @@ cd apps/kinfold
 flutter run -d chrome
 ```
 
+> In a web browser, Kinfold keeps your photos inside the browser's own
+> storage, which has room for roughly 30 photos. If it fills up, Kinfold
+> says that it could not save. On a phone there is no such limit.
+
 <details>
 <summary>🛠️ <b>Something went wrong?</b></summary>
 
@@ -270,11 +341,11 @@ The full plan is in **[ROADMAP.md](ROADMAP.md)**. In short:
 | Phase | What it adds |
 |---|---|
 | ✅ **0. Review** | Checked the prototype against the product brief |
-| 🚧 **1. Foundations** | Claims register and check, research page, memory concerns page, weekly goal ✅ · new tabs, larger text, onboarding, encrypted storage ⏳ |
-| ⏳ **2. Speed exercise** | An original, adaptive speed and attention exercise with frame-accurate timing |
-| ⏳ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Rest this photo** |
-| ⏳ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan |
-| ⏳ **5. Depth** | Photography course, boosters, export and delete |
+| 🚧 **1. Foundations** | Claims register and check, research page, memory concerns page, weekly goal, new tabs, larger text, set-up ✅ · encrypted storage ⏳ |
+| 🚧 **2. Speed exercise** | Quick Look: adaptive, frame-counted timing, reduce-motion mode ✅ · checks on real phones ⏳ |
+| ✅ **3. Recall** | Recall cards: try first, then **Show me**; spaced reviews; **Stop asking about this photo** |
+| ✅ **4. Session and week** | Short and standard sessions, rotating challenges, a weekly habits plan |
+| 🚧 **5. Depth** | Copy and delete your data ✅ · photography course, boosters ⏳ |
 | ⏳ **6. Release** | Accessibility pass, privacy checklist, testing with people aged 55+ |
 
 ---
@@ -330,6 +401,32 @@ No. Everything works on your device.
 
 That's the name of the code repository. The app is called Kinfold for now;
 the final name is still to be decided.
+
+</details>
+
+<details>
+<summary><b>Is Kinfold easy to see and use?</b></summary>
+
+<br>
+
+It is designed to be:
+
+- Text is at least 18 point, and can be made up to twice as large in
+  Settings. Kinfold also follows the phone's own text size.
+- Text contrast is at least 7:1 (the highest WCAG level), in both the light
+  and the dark look. Kinfold follows the phone's dark mode setting.
+- Buttons are at least 48 × 48 points, and icons always have a word beside
+  them.
+- **Reduce motion** turns off sliding pages and ripples.
+
+<p align="center">
+  <img src="docs/screenshots/15-dark-today.jpg" width="240"
+       alt="Today in the dark look: light text on a near-black background, with the session buttons in mint green.">
+</p>
+- Screen readers (TalkBack, VoiceOver) can jump between headings, hear
+  photos described, and hear feedback in exercises. This still needs
+  checking on real phones with people who use them.
+- On a tablet, Kinfold keeps to a comfortable column.
 
 </details>
 
@@ -399,11 +496,15 @@ source, and get it reviewed.
 flowchart TB
     subgraph App["apps/kinfold"]
         UI["Screens<br/>(features/*)"] --> Scope["AppScope<br/>(InheritedWidget)"]
-        Scope --> Repos["Profile · MemoryRepository<br/>StoryRepository · ProgressStore"]
+        Scope --> Repos["Profile · MemoryRepository · StoryRepository<br/>ProgressStore · HabitStore · RecallStore<br/>DailyPhotoStore · AppSettings"]
         Repos --> KV["KeyValueStore<br/>(shared_preferences / in-memory)"]
+        Mig["migrate()<br/>schema version"] --> KV
+        Photos["PhotoStore<br/>(app's own photo copies)"]
+        UI --> Photos
     end
     subgraph Kit["packages/cognikit"]
-        Tasks["Exercise widgets<br/>Reaction · Stroop · N-back"]
+        Tasks["Exercise widgets<br/>Quick Look · challenges<br/>Reaction · Stroop · N-back"]
+        Spaced["ReviewSchedule<br/>spaced recall"]
         Score["Scoring<br/>median RT · inverse efficiency"]
     end
     UI --> Tasks
@@ -411,10 +512,24 @@ flowchart TB
 ```
 
 - **State:** plain `ChangeNotifier`s exposed through an `InheritedWidget`.
-- **Persistence:** `PersistedList<T>` saves itself as JSON on every change.
+- **Persistence:** `PersistedList<T>` saves itself as JSON on every change,
+  one save at a time; unreadable records are kept aside, not lost.
+- **Migrations:** `lib/data/migrations.dart` keeps a schema version. To
+  change how data is saved, add a migration at the end of
+  `kinfoldMigrations`; never edit one that has shipped.
+- **Sessions:** `exercise_builder.dart` builds any exercise, so single
+  exercises and Today's session share one code path.
 - **Material:** Flutter 3.47+ moved Material into `package:material_ui`.
-- **Testability:** random choices take an injected `Random`; storage is an
-  interface with an in-memory implementation.
+- **Testability:** random choices take an injected `Random`; screens that
+  depend on the date take a `clock`; storage is an interface with an
+  in-memory implementation.
+- **Robustness:** tests open the app with every saved value damaged, and
+  with data dated in the future (`test/damaged_data_test.dart`); release
+  builds show a calm message if part of a page fails (`CalmError`).
+- **Layout:** `ReadableWidth` keeps the app in a centred column on tablets;
+  light and dark themes both meet the contrast rules.
+- **Accessibility helpers:** `Heading` marks headings for screen readers;
+  `MemoryPhoto` describes photos without giving away a quiz answer.
 
 </details>
 
@@ -427,9 +542,17 @@ flutter analyze                                   # static analysis
 dart format apps/kinfold packages/cognikit        # formatting
 (cd packages/cognikit && flutter test)            # package tests
 (cd apps/kinfold && flutter test)                 # app tests, incl. claims check
+tool/check.sh                                     # all of the above, as CI does
 ```
 
-GitHub Actions runs all of these on every push and pull request.
+GitHub Actions runs all of these on every push and pull request, and also
+builds the web app in release mode.
+
+What a usability walkthrough found, and what changed, is in
+[docs/usability](docs/usability/2026-12-25-walkthrough.md).
+
+Before contributing, read [CONTRIBUTING.md](CONTRIBUTING.md): the rules on
+wording, health claims, accessibility, privacy and saved data.
 
 </details>
 
