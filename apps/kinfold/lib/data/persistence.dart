@@ -57,6 +57,10 @@ class PrefsStore implements KeyValueStore {
 
 /// A list that saves itself as JSON whenever it changes.
 ///
+/// Items must not change once added (replace them instead, as
+/// [updateWhere] does): each item's JSON is worked out once and reused by
+/// later saves, so a small change does not encode the whole list again.
+///
 /// Saves run one after another, newest last, and a failed save is logged
 /// rather than lost as an unhandled error. Records that cannot be read are
 /// skipped one by one, and the original text is kept aside under
@@ -83,7 +87,14 @@ class PersistedList<T> extends ChangeNotifier {
   bool _writing = false;
   Future<void> _lastSave = Future.value();
 
-  List<T> get items => List.unmodifiable(_items);
+  /// Every item, in order. The same list is returned until the next
+  /// change, so reading it often costs nothing; after a change a new list
+  /// is returned, and lists handed out earlier keep what they had.
+  List<T> get items => _snapshot ??= List.unmodifiable(_items);
+  List<T>? _snapshot;
+
+  /// Each item's JSON text, worked out the first time it is saved.
+  final _encoded = Expando<String>();
 
   /// Completes when every change so far has been written (or has failed and
   /// been logged).
@@ -164,8 +175,33 @@ class PersistedList<T> extends ChangeNotifier {
   }
 
   void _changed() {
-    _save(storageKey, jsonEncode([for (final i in _items) _toJson(i)]));
+    _snapshot = null;
+    _save(storageKey, _encodeAll());
     notifyListeners();
+  }
+
+  /// The same text as `jsonEncode` of every item's JSON, reusing each
+  /// item's text from earlier saves.
+  String _encodeAll() {
+    final out = StringBuffer('[');
+    for (var i = 0; i < _items.length; i++) {
+      if (i > 0) out.write(',');
+      out.write(_encodedItem(_items[i]));
+    }
+    out.write(']');
+    return out.toString();
+  }
+
+  String _encodedItem(T item) {
+    // An Expando cannot hold strings, numbers, booleans, null or records.
+    if (item == null ||
+        item is String ||
+        item is num ||
+        item is bool ||
+        item is Record) {
+      return jsonEncode(_toJson(item));
+    }
+    return _encoded[item] ??= jsonEncode(_toJson(item));
   }
 
   /// Queues [value] for [key]. Writes run one at a time, so a slow write
