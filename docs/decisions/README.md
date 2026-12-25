@@ -1,14 +1,14 @@
 # Decisions waiting for the owner
 
 Each note sets out one question, the options, and a recommendation. None
-of these has been acted on: each needs the owner's approval, usually
-because it adds a dependency, changes what data is kept, or changes what
-the app promises.
+of these has been acted on unless it is marked as decided: each needs the
+owner's approval, usually because it adds a dependency, changes what data
+is kept, or changes what the app promises.
 
 | Decision | Note | Recommendation |
 |---|---|---|
 | Encrypting saved data | [encrypted-storage.md](encrypted-storage.md) | Encrypt the text data with a small, well-maintained package; leave photos to the phone's own encryption |
-| Daily reminders | [reminders.md](reminders.md) | One optional local reminder, off by default |
+| Daily reminders | [reminders.md](reminders.md) | One optional local reminder, off by default. **Decided and built** |
 | Phone backups | [backups.md](backups.md) | Allow backups, say so clearly (as now) |
 | Copy my data | [export.md](export.md) | Share a file instead of the clipboard |
 | Session lengths | [session-lengths.md](session-lengths.md) | Time them on a phone, then relabel or add exercises |

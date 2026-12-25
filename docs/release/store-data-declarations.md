@@ -13,8 +13,21 @@
 | Do you provide a way for users to request that their data is deleted? | Yes, in the app | Today → Your data → Delete everything. |
 | Independent security review | No | |
 
-Check that `image_picker`, `shared_preferences` and `path_provider` add no
+Check that `image_picker`, `shared_preferences`, `path_provider`,
+`flutter_local_notifications`, `timezone` and `flutter_timezone` add no
 network activity or SDK data collection in the versions shipped.
+
+**Reminders** are local notifications, scheduled and shown by the phone
+itself. They are never sent over the internet and use no push service
+(no Firebase Cloud Messaging, no Apple Push Notification service), so
+they are not "collected" or "shared" data. `flutter_timezone` reads the
+phone's time zone name on the phone, only to show the reminder at the
+right local time; it is not sent anywhere.
+
+Permissions the release Android app declares, for the Play Console's
+permissions list: `POST_NOTIFICATIONS` and `VIBRATE` (reminders, from
+the notifications plugin), `RECEIVE_BOOT_COMPLETED` (to put reminders
+back after a restart). No internet, no exact alarms.
 
 ## Apple: App Privacy ("nutrition label")
 

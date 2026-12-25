@@ -22,7 +22,8 @@ anyone else. We cannot see them.
 - The first name you give.
 - The choices you make at set-up and in Your plan: what you want to
   practise, which days and time of day suit you, whether you use reading
-  glasses or a hearing aid, and whether you want to learn new words.
+  glasses or a hearing aid, whether you want to learn new words, and
+  whether the reminder is on.
 - Family photos you add, and the names, places, years and captions you
   type for them.
 - Stories you write, and photos of the day with their notes.
@@ -44,6 +45,15 @@ cards from your own photos and stories, and to show your progress.
 
 Kinfold asks to use your photos or camera only when you choose to add a
 photo. It keeps its own copy of the photo inside the app.
+
+## Reminders and notifications
+
+Kinfold can show one reminder on the days you chose, if you turn it on in
+Settings → Your plan. It is off unless you do, and Kinfold asks your
+phone for permission only then. The reminder is a local notification:
+your phone itself shows it at the time set. It is not sent over the
+internet, and Kinfold has no server. Turning the reminder off, or Delete
+everything, removes it from your phone.
 
 ## Backups
 
