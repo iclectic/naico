@@ -58,17 +58,13 @@ class ExportPhoto {
   final DateTime? day;
 }
 
-/// The finished zip, and what went into it.
-class DataExport {
-  const DataExport({
-    required this.bytes,
+/// What went into a zip.
+class DataExportSummary {
+  const DataExportSummary({
     required this.fileName,
     required this.photosIncluded,
     required this.photosMissing,
   });
-
-  /// The zip file's contents.
-  final Uint8List bytes;
 
   /// `kinfold-my-data-YYYY-MM-DD.zip`.
   final String fileName;
@@ -79,6 +75,19 @@ class DataExport {
   /// Photos that could not be read, and so are not in the zip. Each is
   /// named in the README.
   final List<ExportPhoto> photosMissing;
+}
+
+/// The finished zip, in memory, and what went into it.
+class DataExport extends DataExportSummary {
+  const DataExport({
+    required this.bytes,
+    required super.fileName,
+    required super.photosIncluded,
+    required super.photosMissing,
+  });
+
+  /// The zip file's contents.
+  final Uint8List bytes;
 }
 
 /// The photos to put in the zip: every family photo that has a photo
@@ -116,20 +125,87 @@ const exportJsonName = 'kinfold-data.json';
 /// The README's name inside the zip.
 const exportReadmeName = 'README.txt';
 
-/// Builds the zip.
+/// Builds the zip in memory, for the web, where the photos are already
+/// in memory as `data:` URLs and there is no file to write to.
 ///
 /// [json] is the text of `YourDataScreen.exportJson`. [readFile] reads a
 /// photo file from a path (on phones); it returns null, or throws, when the
 /// file cannot be read. `data:` URLs (the web) are decoded here, without
 /// [readFile]. Photos that cannot be read are left out and named in the
 /// README, so nothing goes missing without a word.
+///
+/// Each photo is decoded only when it is written, so only one photo is
+/// held besides the zip itself. Phones use [writeDataExportFile], which
+/// does not hold the zip either.
 DataExport buildDataExport({
   required String json,
   required List<ExportPhoto> photos,
   required Uint8List? Function(String path) readFile,
   required DateTime madeAt,
 }) {
-  final archive = Archive();
+  // Room for the whole zip from the start, so it is not copied as it
+  // grows: photos are stored as they are, and the text shrinks.
+  var size = 64 * 1024 + json.length ~/ 2;
+  for (final photo in photos) {
+    final saved = photo.saved;
+    if (saved.startsWith('data:')) size += saved.length * 3 ~/ 4 + 256;
+  }
+  final output = OutputMemoryStream(size: size);
+  final summary = writeDataExport(
+    json: json,
+    photos: photos,
+    readFile: readFile,
+    madeAt: madeAt,
+    output: output,
+  );
+  return DataExport(
+    bytes: output.getBytes(),
+    fileName: summary.fileName,
+    photosIncluded: summary.photosIncluded,
+    photosMissing: summary.photosMissing,
+  );
+}
+
+/// Writes the zip to a new file at [path], as [buildDataExport] makes it,
+/// without holding it in memory: each photo is read, written and let go
+/// before the next, so at most one photo and a small buffer are held,
+/// however many photos there are. For phones and tablets.
+///
+/// Throws if the file cannot be written; the caller deletes what was
+/// written.
+DataExportSummary writeDataExportFile({
+  required String json,
+  required List<ExportPhoto> photos,
+  required Uint8List? Function(String path) readFile,
+  required DateTime madeAt,
+  required String path,
+}) {
+  final output = OutputFileStream(path, bufferSize: 256 * 1024);
+  try {
+    return writeDataExport(
+      json: json,
+      photos: photos,
+      readFile: readFile,
+      madeAt: madeAt,
+      output: output,
+    );
+  } finally {
+    output.closeSync();
+  }
+}
+
+/// Writes the zip to [output], one entry at a time: the JSON, each photo
+/// that can be read, then the README. Each photo's bytes are let go once
+/// written. See [buildDataExport] for [json] and [readFile].
+DataExportSummary writeDataExport({
+  required String json,
+  required List<ExportPhoto> photos,
+  required Uint8List? Function(String path) readFile,
+  required DateTime madeAt,
+  required OutputStream output,
+}) {
+  final encoder = ZipEncoder()
+    ..startEncode(output, level: DeflateLevel.bestSpeed);
   final modified = madeAt.millisecondsSinceEpoch ~/ 1000;
 
   void add(String name, List<int> bytes, {required bool compress}) {
@@ -137,7 +213,7 @@ DataExport buildDataExport({
     // Photos are already compressed; storing them as they are is quicker
     // and makes the zip no bigger.
     if (!compress) file.compression = CompressionType.none;
-    archive.add(file);
+    encoder.add(file, autoClose: false);
   }
 
   add(exportJsonName, utf8.encode(json), compress: true);
@@ -168,9 +244,10 @@ DataExport buildDataExport({
     ),
     compress: true,
   );
+  // No archive comment, as `ZipEncoder.encodeBytes` writes.
+  encoder.endEncode(comment: null);
 
-  return DataExport(
-    bytes: ZipEncoder().encodeBytes(archive),
+  return DataExportSummary(
     fileName: exportFileName(madeAt),
     photosIncluded: included,
     photosMissing: missing,

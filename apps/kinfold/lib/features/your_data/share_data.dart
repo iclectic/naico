@@ -79,14 +79,15 @@ Future<ShareReport> shareMyData(
     // Reading every photo and making the zip can take a moment, so on
     // phones it is done away from the screen. (On the web, compute runs it
     // here: the web's photos are already in memory.)
-    final export = await compute(_build, job);
-    if (deleted()) return cancelled;
-    missing = export.photosMissing.length;
+    final String fileName;
     final XFile file;
     if (kIsWeb) {
+      final export = await compute(_build, job);
+      missing = export.photosMissing.length;
+      fileName = export.fileName;
       file = XFile.fromData(
         export.bytes,
-        name: export.fileName,
+        name: fileName,
         mimeType: 'application/zip',
       );
     } else {
@@ -95,15 +96,20 @@ Future<ShareReport> shareMyData(
       await ExportFiles.deleteLeftovers(temp);
       folder = Directory('$temp/${ExportFiles.folderName}');
       await folder.create(recursive: true);
-      final path = '${folder.path}/${export.fileName}';
-      await File(path).writeAsBytes(export.bytes, flush: true);
-      file = XFile(path, name: export.fileName, mimeType: 'application/zip');
+      fileName = exportFileName(madeAt);
+      final path = '${folder.path}/$fileName';
+      // The other isolate writes the zip straight to the file, one photo
+      // at a time, and sends back only what went into it, so neither
+      // isolate ever holds every photo (see writeDataExportFile).
+      final summary = await compute(_write, (job: job, path: path));
+      missing = summary.photosMissing.length;
+      file = XFile(path, name: fileName, mimeType: 'application/zip');
     }
     if (deleted()) return cancelled;
     final result = await share(
       ShareParams(
         files: [file],
-        fileNameOverrides: [export.fileName],
+        fileNameOverrides: [fileName],
         subject: 'My Kinfold data',
         title: 'A copy of my Kinfold data',
         sharePositionOrigin: origin,
@@ -120,6 +126,8 @@ Future<ShareReport> shareMyData(
       photosMissing: missing,
     );
   } on Object catch (error) {
+    // Delete everything may have removed the file while it was written.
+    if (deleted()) return cancelled;
     logProblem('Could not share a copy of the data', error);
     return (outcome: ShareOutcome.failed, photosMissing: missing);
   } finally {
@@ -147,14 +155,26 @@ DataExport _build(_ExportJob job) => buildDataExport(
   json: job.json,
   photos: job.photos,
   madeAt: job.madeAt,
-  readFile: (saved) {
-    if (kIsWeb) return null;
-    final path = PhotoStore.resolve(saved, documents: job.documents);
-    if (path == null) return null;
-    final file = File(path);
-    return file.existsSync() ? file.readAsBytesSync() : null;
-  },
+  // The web has no photo files: its photos are data: URLs.
+  readFile: (_) => null,
 );
+
+DataExportSummary _write(({_ExportJob job, String path}) work) {
+  final job = work.job;
+  return writeDataExportFile(
+    json: job.json,
+    photos: job.photos,
+    madeAt: job.madeAt,
+    path: work.path,
+    // One photo at a time, let go once written.
+    readFile: (saved) {
+      final path = PhotoStore.resolve(saved, documents: job.documents);
+      if (path == null) return null;
+      final file = File(path);
+      return file.existsSync() ? file.readAsBytesSync() : null;
+    },
+  );
+}
 
 /// The copies of the zip left on the phone, and how they are removed.
 ///
