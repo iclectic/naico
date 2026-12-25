@@ -53,8 +53,26 @@ class FamilyMemory {
   /// or just "Amara" when no relationship was given.
   String get whoLine => [
     personName,
-    relationship,
+    relationshipShown,
   ].map((s) => s.trim()).where((s) => s.isNotEmpty).join(', ');
+
+  /// [relationship] as it reads after a name, in the same voice as the
+  /// form's example "your granddaughter": a leading "My" or "Your" becomes
+  /// "your", and "Our", "His", "Her" or "Their" lose their capital, so
+  /// "My grandson" reads "Tom, your grandson". Only that first word
+  /// changes, so names such as "Uncle Bob" are left as they are.
+  String get relationshipShown {
+    final text = relationship.trim();
+    final match = _leadingPossessive.firstMatch(text);
+    if (match == null) return text;
+    final word = match.group(1)!.toLowerCase();
+    return '${word == 'my' ? 'your' : word}${text.substring(match.end)}';
+  }
+
+  static final _leadingPossessive = RegExp(
+    r'^(my|your|our|his|her|their)(?=\s)',
+    caseSensitive: false,
+  );
 
   /// Where and when the photo was taken: "Brighton beach, 2019", or only
   /// the part that is known, or empty when neither is.
