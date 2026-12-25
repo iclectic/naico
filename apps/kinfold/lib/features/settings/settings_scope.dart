@@ -98,3 +98,14 @@ double iconSizeFor(double scale) => 24 + (scale - 1).clamp(0, 1) * 12;
 /// The size of icons beside a button's words for a text [scale]: Material's
 /// 18 at 100%, growing in step with [iconSizeFor] to 27 at 200%.
 double buttonIconSizeFor(double scale) => iconSizeFor(scale) * 18 / 24;
+
+/// [size], an icon size chosen for 100% text, grown with the text as
+/// [iconSizeFor] grows Material's 24: a 28 becomes 42 at 200%. For icons
+/// given their own size, such as the tick beside an answer.
+double scaledIconSize(BuildContext context, double size) =>
+    size * iconSizeFor(MediaQuery.textScalerOf(context).scale(1)) / 24;
+
+/// The size of the tab bar's icons for a text [scale]: as [iconSizeFor] up
+/// to 150% (30), and no larger, so they stay inside the 32-high highlight
+/// behind the chosen tab. Material holds the tab labels at 130% at most.
+double navigationIconSizeFor(double scale) => iconSizeFor(scale.clamp(1, 1.5));

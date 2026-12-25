@@ -250,6 +250,9 @@ class _NoteDialogState extends State<_NoteDialog> {
   Widget build(BuildContext context) => AlertDialog(
     // Announced when the dialog opens, rather than Android's "Alert".
     semanticLabel: 'What is it, and where?',
+    // At large text on a small phone, it scrolls rather than run off the
+    // bottom of the screen.
+    scrollable: true,
     title: const Text('What is it, and where?'),
     content: TextField(
       controller: _controller,

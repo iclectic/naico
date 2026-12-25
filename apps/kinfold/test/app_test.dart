@@ -7,6 +7,7 @@ import 'package:kinfold/data/profile.dart';
 import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Pumps the app on a phone-sized screen.
@@ -172,8 +173,19 @@ void main() {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
     await openFamily(tester);
+    await tester.scrollUntilVisible(
+      find.text('No family photos yet'),
+      200,
+      scrollable: _scrollable,
+    );
     expect(find.text('No family photos yet'), findsOneWidget);
 
+    // Back up to the button at the top.
+    await tester.scrollUntilVisible(
+      find.text('Add a family photo'),
+      -200,
+      scrollable: _scrollable,
+    );
     await tester.tap(find.text('Add a family photo'));
     await tester.pumpAndSettle();
 
@@ -188,7 +200,10 @@ void main() {
       'Who is adding this photo? (optional)': 'Tola',
     };
     for (final MapEntry(key: label, value: value) in values.entries) {
-      final field = find.widgetWithText(TextFormField, label);
+      final field = find.descendant(
+        of: find.widgetWithText(FormTextField, label),
+        matching: find.byType(TextFormField),
+      );
       await tester.scrollUntilVisible(field, 100, scrollable: _scrollable);
       await tester.enterText(field, value);
     }
@@ -201,6 +216,11 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(memories.memories.single.personName, 'Kemi');
+    await tester.scrollUntilVisible(
+      find.text('Kemi, your niece'),
+      200,
+      scrollable: _scrollable,
+    );
     expect(find.text('Kemi, your niece'), findsOneWidget);
   });
 
@@ -210,6 +230,11 @@ void main() {
     final memories = MemoryRepository();
     await pumpApp(tester, memories: memories);
     await openFamily(tester);
+    await tester.scrollUntilVisible(
+      find.text('Try a sample family'),
+      200,
+      scrollable: _scrollable,
+    );
     await tester.ensureVisible(find.text('Try a sample family'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Try a sample family'));

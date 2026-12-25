@@ -23,10 +23,16 @@ const _questions = [
 Future<List<TaskSession>> _pump(
   WidgetTester tester, {
   List<RecallQuestion<String>> questions = _questions,
+  double textScale = 1,
 }) async {
   final sessions = <TaskSession>[];
   await tester.pumpWidget(
     MaterialApp(
+      builder: (context, child) => MediaQuery(
+        data: MediaQuery.of(context)
+            .copyWith(textScaler: TextScaler.linear(textScale)),
+        child: child!,
+      ),
       home: Scaffold(
         body: RecallQuizView<String>(
           taskId: 'recall_test',
@@ -101,6 +107,18 @@ void main() {
       findsOneWidget,
     );
   });
+
+  for (final (scale, size) in [(1.0, 28.0), (2.0, 42.0)]) {
+    testWidgets('the marks beside answers grow with the text: $size at '
+        '${(scale * 100).round()}%', (tester) async {
+      await _pump(tester, textScale: scale);
+      await tester.tap(_option('Grace'));
+      await tester.pump();
+      for (final icon in [Icons.check_circle, Icons.info]) {
+        expect(tester.getSize(find.byIcon(icon)).width, size);
+      }
+    });
+  }
 
   testWidgets('only the first answer to a question counts', (tester) async {
     final sessions = await _pump(tester);

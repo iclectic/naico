@@ -150,7 +150,10 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
   }
 
   void _save() {
-    if (!_formKey.currentState!.validate()) return;
+    if (!_formKey.currentState!.validate()) {
+      showFirstError(_formKey);
+      return;
+    }
     final scope = AppScope.of(context);
     // Read the saved memory now, not when this page opened: it may have
     // been rested, or removed, in the meantime.
@@ -222,9 +225,9 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
     }) => Padding(
       padding: const EdgeInsets.only(bottom: 16),
       child: FormTextField(
+        label: label,
         controller: c,
         decoration: InputDecoration(
-          labelText: label,
           hintText: hint,
           border: const OutlineInputBorder(),
         ),
@@ -242,107 +245,120 @@ class _AddMemoryScreenState extends State<AddMemoryScreen> {
       ),
       body: Form(
         key: _formKey,
-        child: ListView(
+        // A Column, not a lazy list: a form only checks the boxes that are
+        // built, and a lazy list drops those scrolled far out of view, so
+        // at large text an empty name could otherwise be saved.
+        child: SingleChildScrollView(
           padding: const EdgeInsets.all(16),
-          children: [
-            MemoryPhoto(
-              height: 180,
-              label: _imagePath == null
-                  ? 'No photo chosen yet'
-                  : 'The photo you chose',
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              MemoryPhoto(
+                height: 180,
+                label: _imagePath == null
+                    ? 'No photo chosen yet'
+                    : 'The photo you chose',
 
-              memory: FamilyMemory(
-                id: 'preview',
-                personName: '',
-                relationship: '',
-                place: '',
-                year: 0,
-                caption: '',
-                addedBy: '',
-                scene: _scene,
-                imagePath: _imagePath,
+                memory: FamilyMemory(
+                  id: 'preview',
+                  personName: '',
+                  relationship: '',
+                  place: '',
+                  year: 0,
+                  caption: '',
+                  addedBy: '',
+                  scene: _scene,
+                  imagePath: _imagePath,
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _picking
-                        ? null
-                        : () => _pickPhoto(ImageSource.gallery),
-                    icon: const Icon(Icons.photo_library_rounded),
-                    label: const Text('Choose photo'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _picking
+                          ? null
+                          : () => _pickPhoto(ImageSource.gallery),
+                      icon: const Icon(Icons.photo_library_rounded),
+                      label: const Text('Choose photo'),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: OutlinedButton.icon(
-                    onPressed: _picking
-                        ? null
-                        : () => _pickPhoto(ImageSource.camera),
-                    icon: const Icon(Icons.photo_camera_rounded),
-                    label: const Text('Take photo'),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: OutlinedButton.icon(
+                      onPressed: _picking
+                          ? null
+                          : () => _pickPhoto(ImageSource.camera),
+                      icon: const Icon(Icons.photo_camera_rounded),
+                      label: const Text('Take photo'),
+                    ),
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 20),
-            Text(
-              AddMemoryScreen.whichBoxesNeeded,
-              style: Theme.of(context).textTheme.bodyLarge,
-            ),
-            const SizedBox(height: 16),
-            field(
-              _person,
-              'Who is in the photo?',
-              hint: 'Amara',
-              validator: _required,
-            ),
-            field(
-              _relationship,
-              'How are they related? (optional)',
-              hint: 'your granddaughter',
-            ),
-            field(_place, 'Where was it? (optional)', hint: 'Brighton beach'),
-            field(
-              _year,
-              'What year? (optional)',
-              validator: _validYear,
-              keyboard: TextInputType.number,
-              maxLength: 4,
-            ),
-            field(
-              _caption,
-              'What\'s the story? (optional)',
-              hint: 'What happened that day?',
-              maxLines: 3,
-              maxLength: 1000,
-            ),
-            field(_addedBy, 'Who is adding this photo? (optional)'),
-            Text(
-              'Kind of moment',
-              style: Theme.of(context).textTheme.titleMedium,
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final scene in MemoryScene.values)
-                  ChoiceChip(
-                    label: Text(scene.name),
-                    selected: _scene == scene,
-                    onSelected: (_) => setState(() => _scene = scene),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _save,
-              child: Text(_editing ? 'Save changes' : 'Save family photo'),
-            ),
-          ],
+                ],
+              ),
+              const SizedBox(height: 20),
+              Text(
+                AddMemoryScreen.whichBoxesNeeded,
+                style: Theme.of(context).textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 16),
+              field(
+                _person,
+                'Who is in the photo?',
+                hint: 'For example: Amara',
+                validator: _required,
+              ),
+              field(
+                _relationship,
+                'How are they related? (optional)',
+                hint: 'For example: your granddaughter',
+              ),
+              field(
+                _place,
+                'Where was it? (optional)',
+                hint: 'For example: Brighton beach',
+              ),
+              field(
+                _year,
+                'What year? (optional)',
+                validator: _validYear,
+                keyboard: TextInputType.number,
+                maxLength: 4,
+              ),
+              field(
+                _caption,
+                'What\'s the story? (optional)',
+                hint: 'What happened that day?',
+                maxLines: 3,
+                maxLength: 1000,
+              ),
+              field(_addedBy, 'Who is adding this photo? (optional)'),
+              Text(
+                'Kind of moment',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final scene in MemoryScene.values)
+                    ChoiceChip(
+                      // "Beach", not "beach": a label, like the others.
+                      label: Text(
+                        '${scene.name[0].toUpperCase()}${scene.name.substring(1)}',
+                      ),
+                      selected: _scene == scene,
+                      onSelected: (_) => setState(() => _scene = scene),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _save,
+                child: Text(_editing ? 'Save changes' : 'Save family photo'),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../course/photo_course_screen.dart';
 import '../../widgets/heading.dart';
 import 'game_catalog.dart';
 import 'game_runner_screen.dart';
+import '../settings/settings_scope.dart';
 
 class GamesScreen extends StatelessWidget {
   const GamesScreen({super.key});
@@ -24,7 +25,10 @@ class GamesScreen extends StatelessWidget {
             color: Theme.of(context).colorScheme.secondaryContainer,
             child: ListTile(
               minTileHeight: 72,
-              leading: const Icon(Icons.family_restroom_rounded, size: 32),
+              leading: Icon(
+                Icons.family_restroom_rounded,
+                size: scaledIconSize(context, 32),
+              ),
               title: Text(
                 'Family photos and stories',
                 style: Theme.of(context).textTheme.titleMedium,
@@ -48,7 +52,10 @@ class GamesScreen extends StatelessWidget {
             clipBehavior: Clip.antiAlias,
             child: ListTile(
               minTileHeight: 72,
-              leading: const Icon(Icons.photo_camera_rounded, size: 32),
+              leading: Icon(
+                Icons.photo_camera_rounded,
+                size: scaledIconSize(context, 32),
+              ),
               title: Text(
                 'Photography course',
                 style: Theme.of(context).textTheme.titleMedium,
@@ -135,7 +142,7 @@ class GameCard extends StatelessWidget {
                             children: [
                               Icon(
                                 Icons.check_circle_rounded,
-                                size: 28,
+                                size: scaledIconSize(context, 28),
                                 color: theme.colorScheme.primary,
                               ),
                               const SizedBox(width: 8),

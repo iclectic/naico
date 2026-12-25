@@ -11,6 +11,7 @@ import 'add_memory_screen.dart';
 import 'your_stories_screen.dart';
 import '../../widgets/heading.dart';
 import '../../widgets/confirm_dialog.dart';
+import '../settings/settings_scope.dart';
 
 /// The family's shared memories, and the way to add more.
 class FamilyScreen extends StatelessWidget {
@@ -28,18 +29,24 @@ class FamilyScreen extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 8),
     );
     return Scaffold(
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () => Navigator.of(context).push(
-          MaterialPageRoute(builder: (_) => AddMemoryScreen(photos: photos)),
-        ),
-        icon: const Icon(Icons.add_photo_alternate_rounded),
-        label: const Text('Add a family photo'),
-      ),
       body: ListenableBuilder(
         listenable: repo,
         builder: (context, _) => ListView(
-          padding: const EdgeInsets.fromLTRB(16, 16, 16, 96),
+          padding: const EdgeInsets.all(16),
           children: [
+            // A full-width button first, rather than a floating one: a
+            // floating button's words cannot wrap, so at large text it was
+            // wider than a small phone and covered the list.
+            FilledButton.icon(
+              onPressed: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AddMemoryScreen(photos: photos),
+                ),
+              ),
+              icon: const Icon(Icons.add_photo_alternate_rounded),
+              label: const Text('Add a family photo'),
+            ),
+            const SizedBox(height: 16),
             Text(
               'Photos and stories shared by your family. Recall cards, '
               'Memory Lane and Story Recall ask about them.',
@@ -197,7 +204,13 @@ class FamilyScreen extends StatelessWidget {
         )
         .closed;
     await closed;
-    if (undone) return;
+    if (undone) {
+      // Said, as well as seen, so a screen reader user knows Undo worked.
+      messenger.showSnackBar(
+        const SnackBar(content: Text('Family photo put back.')),
+      );
+      return;
+    }
     // The photo file is only removed once Undo has gone, and only if no
     // other memory shares it.
     final path = m.imagePath;
@@ -277,7 +290,7 @@ class _LinkCard extends StatelessWidget {
       child: ListTile(
         minTileHeight: 72,
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        leading: Icon(icon, size: 32),
+        leading: Icon(icon, size: scaledIconSize(context, 32)),
         title: Text(title, style: theme.textTheme.titleLarge),
         subtitle: Text(subtitle),
         trailing: const Icon(Icons.chevron_right_rounded),

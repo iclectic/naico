@@ -12,6 +12,7 @@ import 'package:kinfold/data/recall_store.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/family/family_screen.dart';
 import 'package:kinfold/features/family/your_stories_screen.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 /// Hands out numbered photos and records which ones are deleted.
@@ -95,21 +96,33 @@ Future<void> _tap(WidgetTester tester, Finder finder) async {
 
 /// Replaces the text of the form field labelled [label].
 Future<void> _enter(WidgetTester tester, String label, String text) async {
-  final field = find.widgetWithText(TextFormField, label);
+  final field = find.descendant(
+    of: find.widgetWithText(FormTextField, label),
+    matching: find.byType(TextFormField),
+  );
   await tester.scrollUntilVisible(field, 200, scrollable: _pageList);
   await tester.enterText(field, text);
 }
 
-/// The scrolling list of the page on top (not a text box's own scrolling).
-Finder get _pageList => find
-    .descendant(
-      of: find.byType(ListView).last,
-      matching: find.byType(Scrollable),
-    )
-    .first;
+/// The scrolling list or form of the page on top (not a text box's own
+/// scrolling).
+Finder get _pageList {
+  final form = find.byType(SingleChildScrollView);
+  return find
+      .descendant(
+        of: form.evaluate().isNotEmpty ? form.last : find.byType(ListView).last,
+        matching: find.byType(Scrollable),
+      )
+      .first;
+}
 
 String _value(WidgetTester tester, String label) => tester
-    .widget<TextFormField>(find.widgetWithText(TextFormField, label))
+    .widget<TextFormField>(
+      find.descendant(
+        of: find.widgetWithText(FormTextField, label),
+        matching: find.byType(TextFormField),
+      ),
+    )
     .controller!
     .text;
 
@@ -450,6 +463,8 @@ void main() {
 
       await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
       await tester.pumpAndSettle();
+      // Said as well as seen.
+      expect(find.text('Family photo put back.'), findsOneWidget);
       expect(memories.memories, beforeMemories);
       expect(recall.cards, before);
       expect(find.text('Kemi, your niece'), findsOneWidget);

@@ -21,6 +21,7 @@ import 'package:kinfold/features/session/session_screen.dart';
 import 'package:kinfold/features/stories/tell_story_screen.dart';
 import 'package:kinfold/theme.dart';
 import 'package:kinfold/widgets/confirm_dialog.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'accessibility_test.dart' show contrast;
@@ -100,7 +101,10 @@ void main() {
       );
       await tapVisible(tester, 'Save family photo');
       expect(memories.memories, isEmpty);
-      final who = find.widgetWithText(TextFormField, 'Who is in the photo?');
+      final who = find.descendant(
+        of: find.widgetWithText(FormTextField, 'Who is in the photo?'),
+        matching: find.byType(TextFormField),
+      );
       await tester.scrollUntilVisible(
         who,
         -200,
@@ -115,6 +119,66 @@ void main() {
       expect(whoError(), findsNothing);
       // It was the only box needed.
       expect(find.text('Please fill this in'), findsNothing);
+    });
+  });
+
+  group('on a small phone at 200% text, Save checks every box', () {
+    // A lazy list drops boxes scrolled far out of view, and a form only
+    // checks the boxes that are built, so an empty name could be saved.
+    Future<void> pumpSmall(
+      WidgetTester tester,
+      Widget screen, {
+      StoryRepository? stories,
+      MemoryRepository? memories,
+    }) async {
+      tester.view.physicalSize = const Size(320, 568) * 3;
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        AppScope(
+          memories: memories ?? MemoryRepository(),
+          progress: ProgressStore(),
+          stories: stories ?? StoryRepository(),
+          profile: Profile(name: 'Ada'),
+          child: MaterialApp(
+            theme: kinfoldTheme(Brightness.light),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: const TextScaler.linear(2)),
+              child: child!,
+            ),
+            home: screen,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    /// Scrolls down to [label] and taps it, as a person would.
+    Future<void> scrollAndTap(WidgetTester tester, String label) async {
+      final finder = find.text(label);
+      await tester.scrollUntilVisible(
+        finder,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(finder);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('Add a family photo', (tester) async {
+      final memories = MemoryRepository();
+      await pumpSmall(
+        tester,
+        AddMemoryScreen(photos: _FakePhotos()),
+        memories: memories,
+      );
+      await scrollAndTap(tester, 'Save family photo');
+      expect(memories.memories, isEmpty);
+      expect(find.byType(AddMemoryScreen), findsOneWidget);
+      // The box that needs filling in is brought into view.
+      expect(find.text('Please fill this in').hitTestable(), findsOneWidget);
     });
   });
 
@@ -436,6 +500,14 @@ void main() {
       await tester.pumpAndSettle();
       expect(
         find.text('Today\'s challenge stopped. Next: Quick Look.'),
+        findsOneWidget,
+      );
+      // Not a tick, which reads as "done", and nothing that seems to
+      // contradict "Your answers so far won't be kept".
+      expect(find.byIcon(Icons.check_circle_outline_rounded), findsNothing);
+      expect(find.textContaining('What you have done is saved'), findsNothing);
+      expect(
+        find.textContaining('Exercises you finished are saved'),
         findsOneWidget,
       );
       expect(progress.sessions, isEmpty);

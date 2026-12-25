@@ -14,7 +14,9 @@ import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/games/exercise_exit_guard.dart';
+import 'package:kinfold/features/home/home_screen.dart';
 import 'package:kinfold/theme.dart';
+import 'package:kinfold/widgets/form_text_field.dart';
 import 'package:kinfold/widgets/heading.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -272,6 +274,55 @@ Future<void> scrollThrough(WidgetTester tester, {String? where}) async {
   }
 }
 
+/// Every dialog, with how to open it from the app's first page.
+final dialogs = <(String, Future<void> Function(WidgetTester))>[
+  (
+    'Delete this story?',
+    (tester) async {
+      await openFamilyPage(tester, 'Your stories');
+      await tapFirstInList(tester, find.widgetWithText(TextButton, 'Delete'));
+    },
+  ),
+  (
+    'Delete this photo?',
+    (tester) async {
+      await openFamilyPage(tester, 'Photos of the day');
+      await tapFirstInList(tester, find.widgetWithText(TextButton, 'Delete'));
+    },
+  ),
+  (
+    'Edit note',
+    (tester) async {
+      await openFamilyPage(tester, 'Photos of the day');
+      await tapFirstInList(
+        tester,
+        find.widgetWithText(OutlinedButton, 'Edit note'),
+      );
+    },
+  ),
+  (
+    'Delete family photo',
+    (tester) async {
+      await openTab(tester, 'Family');
+      await tapFirstInList(
+        tester,
+        find.widgetWithText(TextButton, 'Delete photo'),
+      );
+    },
+  ),
+  (
+    'Delete everything?',
+    (tester) async {
+      await tapInList(tester, find.text('Your data'));
+      await tester.pumpAndSettle();
+      await tapInList(
+        tester,
+        find.widgetWithText(FilledButton, 'Delete everything'),
+      );
+    },
+  ),
+];
+
 void main() {
   group('colour contrast is at least 7:1 (WCAG AAA)', () {
     for (final brightness in Brightness.values) {
@@ -479,16 +530,22 @@ void main() {
           find.descendant(of: button, matching: find.byType(Icon));
       final settingsButton = find.widgetWithText(TextButton, 'Settings');
       expect(tester.getSize(iconIn(settingsButton)).width, 27);
+      // Icons given their own size grow in step: 36 becomes 54.
+      final mic = find.byIcon(Icons.mic_rounded);
+      await tester.scrollUntilVisible(
+        mic,
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.getSize(mic).width, 54);
       await openTab(tester, 'Family');
       expect(
         tester
             .getSize(
-              iconIn(
-                find.widgetWithText(FloatingActionButton, 'Add a family photo'),
-              ),
+              iconIn(find.widgetWithText(FilledButton, 'Add a family photo')),
             )
             .width,
-        36,
+        27,
       );
       await tester.pageBack();
       await tester.pumpAndSettle();
@@ -511,6 +568,78 @@ void main() {
         );
       }
     });
+
+    for (final (scale, size, icon) in [
+      (1.0, phone, 24.0),
+      (2.0, const Size(320, 568), 30.0),
+      // A phone on its side, with room for larger words.
+      (2.0, const Size(844, 390), 30.0),
+    ]) {
+      testWidgets('the tab bar at ${(scale * 100).round()}% text on '
+          '${size.width.round()} x ${size.height.round()}: icons of $icon, '
+          'and words that fit', (tester) async {
+        await pumpApp(tester, textScale: scale, size: size);
+        final bar = find.byType(NavigationBar);
+        final barRect = tester.getRect(bar);
+        final tabWidth = size.width / 4;
+        final labelScales = <double>{};
+        for (final tab in ['Today', 'Exercises', 'My week', 'Progress']) {
+          final destination = find.widgetWithText(NavigationDestination, tab);
+          final iconFinder = find
+              .descendant(of: destination, matching: find.byType(Icon))
+              .first;
+          final iconRect = tester.getRect(iconFinder);
+          expect(iconRect.width, icon, reason: tab);
+          // Inside the bar, and inside the highlight behind the chosen tab.
+          expect(iconRect.height, lessThanOrEqualTo(32), reason: tab);
+          expect(
+            barRect.contains(iconRect.topLeft) &&
+                barRect.contains(iconRect.bottomRight - const Offset(1, 1)),
+            isTrue,
+            reason: '$tab: $iconRect is outside the bar $barRect',
+          );
+          final label = tester.renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text(tab),
+              matching: find.byType(RichText),
+            ),
+          );
+          final labelScale = label.textScaler.scale(1);
+          labelScales.add(labelScale);
+          expect(labelScale, inInclusiveRange(1, 1.3), reason: tab);
+          // Larger than 18 pt only while the word fits across its tab.
+          if (labelScale > 1) {
+            expect(
+              label.getMaxIntrinsicWidth(double.infinity),
+              lessThanOrEqualTo(tabWidth),
+              reason: tab,
+            );
+          }
+        }
+        expect(labelScales, hasLength(1));
+        if (size.width > 800) expect(labelScales.single, greaterThan(1));
+        // The bar is tall enough for its words, however many lines they
+        // take (the test font is far wider than a real one).
+        for (final tab in ['Today', 'Exercises', 'My week', 'Progress']) {
+          final rect = tester.getRect(find.text(tab));
+          expect(
+            rect.top >= barRect.top && rect.bottom <= barRect.bottom,
+            isTrue,
+            reason: '$tab: $rect is outside the bar $barRect',
+          );
+        }
+        // The words are always shown, so no tooltip repeats them.
+        expect(
+          find.descendant(
+            of: bar,
+            matching: find.byWidgetPredicate(
+              (w) => w is Tooltip && (w.message ?? '').isNotEmpty,
+            ),
+          ),
+          findsNothing,
+        );
+      });
+    }
 
     testWidgets('button icons keep Material\'s size at 100% text', (
       tester,
@@ -801,60 +930,7 @@ void main() {
         handle.dispose();
       });
 
-      for (final (dialog, open)
-          in <(String, Future<void> Function(WidgetTester))>[
-            (
-              'Delete this story?',
-              (tester) async {
-                await openFamilyPage(tester, 'Your stories');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(TextButton, 'Delete'),
-                );
-              },
-            ),
-            (
-              'Delete this photo?',
-              (tester) async {
-                await openFamilyPage(tester, 'Photos of the day');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(TextButton, 'Delete'),
-                );
-              },
-            ),
-            (
-              'Edit note',
-              (tester) async {
-                await openFamilyPage(tester, 'Photos of the day');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(OutlinedButton, 'Edit note'),
-                );
-              },
-            ),
-            (
-              'Delete family photo',
-              (tester) async {
-                await openTab(tester, 'Family');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(TextButton, 'Delete photo'),
-                );
-              },
-            ),
-            (
-              'Delete everything?',
-              (tester) async {
-                await tapInList(tester, find.text('Your data'));
-                await tester.pumpAndSettle();
-                await tapInList(
-                  tester,
-                  find.widgetWithText(FilledButton, 'Delete everything'),
-                );
-              },
-            ),
-          ]) {
+      for (final (dialog, open) in dialogs) {
         testWidgets('${brightness.name}: the "$dialog" dialog', (tester) async {
           useBrightness(tester, brightness);
           final handle = tester.ensureSemantics();
@@ -1245,6 +1321,345 @@ void main() {
         await tester.pumpAndSettle();
       });
     }
+  });
+
+  group('screens from the product work', () {
+    /// Recall cards with no photos or stories, so the first card teaches
+    /// a new word.
+    Future<void> newWord(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(
+        tester,
+        textScale: textScale,
+        size: size,
+        profile: Profile(
+          name: 'Ngozi',
+          preferences: const Preferences(learnWords: true),
+        ),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+      );
+      await openTab(tester, 'Exercises');
+      await tapInList(tester, find.text('Recall cards'));
+      await tester.pumpAndSettle();
+      expect(find.text('A new word'), findsOneWidget);
+    }
+
+    Future<void> photoDeleted(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(tester, textScale: textScale, size: size);
+      await openTab(tester, 'Family');
+      await tapFirstInList(
+        tester,
+        find.widgetWithText(TextButton, 'Delete photo'),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Family photo deleted.'), findsOneWidget);
+    }
+
+    Future<void> addPhoto(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(tester, textScale: textScale, size: size);
+      await openTab(tester, 'Family');
+      await tapInList(tester, find.text('Add a family photo'));
+      await tester.pumpAndSettle();
+      // Saved with nothing filled in, so the error shows too.
+      await tapInList(tester, find.text('Save family photo'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(find.text('Please fill this in'), findsOneWidget);
+    }
+
+    Future<void> practised(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(
+        tester,
+        textScale: textScale,
+        size: size,
+        progress: ProgressStore(
+          initial: [
+            TaskSession(
+              taskId: 'recall_cards',
+              domain: CognitiveDomain.episodicMemory,
+              startedAt: DateTime.now(),
+              trials: const [Trial(correct: true)],
+            ),
+          ],
+        ),
+      );
+      await tapInList(tester, find.text(SessionCard.practisedText));
+      await tester.pumpAndSettle();
+    }
+
+    final screens =
+        <
+          (
+            String,
+            Future<void> Function(WidgetTester, {double textScale, Size size}),
+          )
+        >[
+          ('A new word', newWord),
+          ('Family photo deleted', photoDeleted),
+          ('Add a family photo', addPhoto),
+          ('Today, practised', practised),
+        ];
+
+    for (final (name, open) in screens) {
+      for (final brightness in Brightness.values) {
+        testWidgets('${brightness.name}: $name meets the guidelines', (
+          tester,
+        ) async {
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final handle = tester.ensureSemantics();
+          await open(tester);
+          expect(
+            Theme.of(tester.element(find.byType(Scaffold).last)).brightness,
+            brightness,
+          );
+          await expectGuidelines(tester);
+          expectNoSmallText(tester, name);
+          handle.dispose();
+          // Lets the Undo time run out.
+          await tester.pump(const Duration(seconds: 11));
+          await tester.pumpAndSettle();
+        });
+      }
+
+      testWidgets('$name fits a small phone at 200% text', (tester) async {
+        await open(tester, textScale: 2, size: const Size(320, 568));
+        expect(tester.takeException(), isNull);
+        expectNoSmallText(tester, name);
+        await scrollThrough(tester, where: name);
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 11));
+        await tester.pumpAndSettle();
+      });
+    }
+
+    for (final (dialog, open) in [
+      ...dialogs,
+      (
+        'Stop this exercise?',
+        (WidgetTester tester) async {
+          await openTab(tester, 'Exercises');
+          await tapInList(tester, find.text('Memory Lane'));
+          await tester.pumpAndSettle();
+          await tester.pageBack();
+        },
+      ),
+    ]) {
+      testWidgets('the "$dialog" dialog fits a small phone at 200% text', (
+        tester,
+      ) async {
+        await pumpApp(
+          tester,
+          textScale: 2,
+          size: const Size(320, 568),
+          stories: sampleStories(),
+          dailyPhotos: samplePhotos(),
+        );
+        await open(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: dialog);
+        // Both buttons can be scrolled to and tapped.
+        final buttons = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        );
+        expect(buttons, findsNWidgets(2));
+        for (final button in buttons.evaluate().toList().reversed) {
+          final finder = find.byWidget(button.widget);
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
+          expect(finder.hitTestable(), findsOneWidget, reason: dialog);
+        }
+        expectNoSmallText(tester, dialog);
+      });
+    }
+
+    for (final (page, open) in <(String, Future<void> Function(WidgetTester))>[
+      ('Welcome', (tester) async {}),
+      (
+        'Add a family photo',
+        (tester) async {
+          await openTab(tester, 'Family');
+          await tapInList(tester, find.text('Add a family photo'));
+        },
+      ),
+      (
+        'Tell today\'s story',
+        (tester) async => tapInList(tester, find.text('Tell today\'s story')),
+      ),
+      (
+        'Photo of the day',
+        (tester) async => tapInList(tester, find.text('Photo of the day')),
+      ),
+    ]) {
+      testWidgets('$page: every box\'s question is shown in full at 200% '
+          'text', (tester) async {
+        await pumpApp(
+          tester,
+          textScale: 2,
+          profile: page == 'Welcome' ? Profile() : null,
+        );
+        await open(tester);
+        await tester.pumpAndSettle();
+        final boxes = find.byType(TextField);
+        expect(boxes, findsWidgets);
+        final cutOff = [
+          for (final paragraph in tester.renderObjectList<RenderParagraph>(
+            find.descendant(
+              of: find.byType(InputDecorator),
+              matching: find.byType(RichText),
+            ),
+          ))
+            // Examples ("For example: …") wrap onto up to four lines; the
+            // test font is far wider than a real one, so only the
+            // questions are checked here.
+            if (paragraph.didExceedMaxLines &&
+                !paragraph.text.toPlainText().startsWith('For example'))
+              paragraph.text.toPlainText(),
+        ];
+        expect(cutOff, isEmpty);
+        // Each box has its question, which wraps as it needs to.
+        expect(find.byType(LabelAbove), findsNWidgets(boxes.evaluate().length));
+      });
+    }
+
+    testWidgets('Add a family photo stays on a small phone at 200% text', (
+      tester,
+    ) async {
+      await pumpApp(tester, textScale: 2, size: const Size(320, 568));
+      await openTab(tester, 'Family');
+      final add = find.ancestor(
+        of: find.text('Add a family photo'),
+        matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+      );
+      final rect = tester.getRect(add);
+      expect(rect.left, greaterThanOrEqualTo(0));
+      expect(rect.right, lessThanOrEqualTo(320));
+      expect(rect.bottom, lessThanOrEqualTo(568));
+      // Its words wrap rather than run off the screen.
+      final words = tester.getRect(find.text('Add a family photo'));
+      expect(rect.contains(words.topLeft), isTrue);
+      expect(rect.contains(words.bottomRight - const Offset(1, 1)), isTrue);
+      await tester.tap(add);
+      await tester.pumpAndSettle();
+      expect(find.text('Who is in the photo?'), findsOneWidget);
+    });
+
+    testWidgets('screen readers: a new word', (tester) async {
+      final handle = tester.ensureSemantics();
+      await newWord(tester);
+      expect(
+        find.ancestor(
+          of: find.text('A new word'),
+          matching: find.byType(Heading),
+        ),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(find.text('Got it'), 300);
+      expect(
+        tester.getSemantics(find.widgetWithText(FilledButton, 'Got it')),
+        isSemantics(isButton: true, label: 'Got it', hasTapAction: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen readers: Family photo deleted, with Undo', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await photoDeleted(tester);
+      // Announced when it appears.
+      expect(
+        tester.getSemantics(find.text('Family photo deleted.')),
+        isSemantics(isLiveRegion: true),
+      );
+      expect(
+        tester.getSemantics(find.widgetWithText(SnackBarAction, 'Undo')),
+        isSemantics(isButton: true, label: 'Undo', hasTapAction: true),
+      );
+      handle.dispose();
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('screen readers: Add a family photo', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      await openTab(tester, 'Family');
+      await tester.tap(find.text('Add a family photo'));
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Who is in the photo?',
+        'How are they related? (optional)',
+        'Where was it? (optional)',
+        'What year? (optional)',
+        'What\'s the story? (optional)',
+        'Who is adding this photo? (optional)',
+      ]) {
+        final box = find.widgetWithText(FormTextField, label);
+        await tester.ensureVisible(box);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(
+            find.descendant(of: box, matching: find.byType(EditableText)),
+          ),
+          isSemantics(isTextField: true),
+          reason: label,
+        );
+        // The question first, then any example.
+        expect(
+          tester
+              .getSemantics(
+                find.descendant(of: box, matching: find.byType(EditableText)),
+              )
+              .label,
+          startsWith(label),
+          reason: label,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen readers: Today, practised', (tester) async {
+      final handle = tester.ensureSemantics();
+      await practised(tester);
+      expect(
+        find.ancestor(
+          of: find.text('Today\'s session'),
+          matching: find.byType(Heading),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.text(SessionCard.practisedText)),
+        isSemantics(label: SessionCard.practisedText),
+      );
+      handle.dispose();
+    });
   });
 
   for (final size in [phone, const Size(320, 568)]) {
