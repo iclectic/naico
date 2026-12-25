@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/features/challenges/todays_challenge.dart';
 import 'package:kinfold/features/games/game_catalog.dart';
+import 'package:kinfold/features/home/home_screen.dart';
 import 'package:kinfold/features/session/session_plan.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:kinfold/app.dart';
@@ -399,6 +400,81 @@ void main() {
       findsNothing,
     );
     expect(tester.takeException(), isNull);
+  });
+
+  group('practised today without a session', () {
+    Future<ProgressStore> pumpToday(
+      WidgetTester tester,
+      List<DateTime> practisedOn,
+    ) async {
+      tester.view.physicalSize = const Size(1080, 2340);
+      tester.view.devicePixelRatio = 2.75;
+      addTearDown(tester.view.reset);
+      final progress = ProgressStore(
+        initial: [
+          for (final at in practisedOn)
+            TaskSession(
+              taskId: 'recall_cards',
+              domain: CognitiveDomain.episodicMemory,
+              startedAt: at,
+              trials: const [Trial(correct: true)],
+            ),
+        ],
+      );
+      await tester.pumpWidget(
+        KinfoldApp(
+          profile: Profile(name: 'Ngozi'),
+          memories: MemoryRepository(),
+          stories: StoryRepository(),
+          progress: progress,
+          store: InMemoryStore(),
+        ),
+      );
+      await tester.pumpAndSettle();
+      return progress;
+    }
+
+    testWidgets('recall cards alone: the session card agrees the day counts', (
+      tester,
+    ) async {
+      await pumpToday(tester, [DateTime.now()]);
+      expect(
+        find.textContaining('Days practised this week: 1'),
+        findsOneWidget,
+      );
+      expect(find.text(SessionCard.practisedText), findsOneWidget);
+      expect(find.textContaining('Speed first, then recall'), findsNothing);
+      // A session is still there for anyone who wants more.
+      expect(find.text('Short session (about 12 minutes)'), findsOneWidget);
+    });
+
+    testWidgets('nothing today: the usual invitation', (tester) async {
+      final now = DateTime.now();
+      await pumpToday(tester, [DateTime(now.year, now.month, now.day - 1, 9)]);
+      expect(find.text(SessionCard.practisedText), findsNothing);
+      expect(
+        find.text(
+          'Speed first, then recall, then a challenge. You can stop '
+          'between exercises.',
+        ),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('updates as soon as an exercise is saved', (tester) async {
+      final progress = await pumpToday(tester, const []);
+      expect(find.text(SessionCard.practisedText), findsNothing);
+      progress.add(
+        TaskSession(
+          taskId: 'recall_cards',
+          domain: CognitiveDomain.episodicMemory,
+          startedAt: DateTime.now(),
+          trials: const [Trial(correct: false)],
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(find.text(SessionCard.practisedText), findsOneWidget);
+    });
   });
 
   test('a session finished on another day is not today\'s', () {
