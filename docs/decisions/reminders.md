@@ -74,8 +74,20 @@ wording. Built as follows:
   chosen clock time. That difference has no summer time of its own: when
   the clocks change, reminders are scheduled again the next time Kinfold
   starts or comes back to the front.
-- **Web.** Not offered: a short explanation replaces the switch, and the
-  web build leaves out the plugin.
+- **Web.** Not offered: a short explanation replaces the switch. The
+  web build never uses the plugin: Kinfold's scheduler and the time zone
+  data are left out of it (`platform_reminder_scheduler.dart` picks a
+  scheduler that does nothing). The plugins' own web parts still come
+  along, because Flutter includes every plugin's web implementation and
+  assets: `flutter_local_notifications_web` and `flutter_timezone` are
+  registered at start (which only sets up their Dart side), and
+  `flutter_local_notifications_web`'s
+  `assets/packages/flutter_local_notifications_web/web/notifications_service_worker.js`
+  is copied into the build. Nothing registers that service worker (only
+  the plugin's `initialize` would, and Kinfold never calls it on the
+  web), so it is an unused file. Leaving it out would need a stand-in
+  package or deleting it after the build, behind Flutter's back; neither
+  is worth it for one unused file.
 - **Delete everything** and turning the reminder off cancel every
   scheduled reminder.
 - **Dependencies:** `flutter_local_notifications` (23.2.0), `timezone`
