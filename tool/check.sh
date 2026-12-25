@@ -8,6 +8,8 @@
 set -o pipefail
 if [ -n "${FLUTTER_ROOT:-}" ]; then export PATH="$FLUTTER_ROOT/bin:$PATH"; fi
 cd "$(dirname "$0")/.." || exit 1
+command -v flutter >/dev/null 2>&1 \
+  || { echo "Flutter not found: put it on PATH or set FLUTTER_ROOT."; exit 1; }
 
 step() { printf '%s… ' "$1"; }
 
