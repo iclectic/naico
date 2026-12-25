@@ -73,13 +73,44 @@ photo has no picture yet, which is intended.
 | 7 | Performance audit and fixes | Performance | Agent: performance | Done (merged) |
 | 8 | Accessibility: dark-mode delete colour, icons in buttons, semantics sweep | Accessibility | Agent: accessibility | Done (merged) |
 | 9 | Architecture review of state and persistence | Architecture | Lead | Done |
-| 10 | Reassess against the brief after 1–9 | Lead | Lead | In progress |
-| 11 | Review of the combined changes where the parallel work meets | Review | Agent: review | In progress |
-| 12 | Accessibility checks on the new screens; snack bars with Reduce motion; tab bar scaling; third walkthrough | Accessibility, usability | Agent: accessibility 2 | In progress |
+| 10 | Reassess against the brief after 1–9 | Lead | Lead | Done |
+| 11 | Review of the combined changes where the parallel work meets | Review | Agent: review | Done (merged) |
+| 12 | Accessibility checks on the new screens; snack bars with Reduce motion; tab bar scaling; third walkthrough | Accessibility, usability | Agent: accessibility 2 | Done (merged) |
 
 ## Completed
 
 _(newest first)_
+
+- **Lead follow-ups:**
+  - The "A new word" heading now comes before the word.
+  - Your plan asks for the name once.
+  - Screenshots retaken.
+  - The README matches the code and links the release reviews.
+  - The cognikit CHANGELOG is updated.
+- **Accessibility and usability, second pass** (agent; "Third walkthrough"
+  in [docs/usability](docs/usability/2026-12-25-walkthrough.md)):
+  - At 200% text on a small phone, a family photo could be saved without
+    a name. The form now checks every box and scrolls to the first error.
+    Tell today's story does the same.
+  - Every dialog scrolls at 200% text, so its buttons can always be
+    reached.
+  - Snack bars obey Reduce motion everywhere.
+  - Tab bar words no longer break mid-word at 200%, and its icons and
+    other fixed-size icons grow with the text.
+  - Form questions sit above their boxes, so they are never cut off.
+  - "Add a family photo" is a full-width button at the top of Family.
+  - After stopping an exercise there is no tick and no mixed message.
+    Today says "Carry on with Recall cards (2 of 3)".
+  - Undo says "Family photo put back."; the "Kind of moment" choices are
+    capitalised.
+  - Guideline, small-phone and screen-reader checks cover the new
+    screens.
+- **Review of the combined work** (agent):
+  - Fixed: Undo after deleting a family photo stayed usable after Delete
+    everything and could restore a photo into the emptied app. Delete
+    everything now closes any snack bar first.
+  - Everything else where the parallel changes meet was checked and found
+    correct.
 
 - **Accessibility** (agent):
   - In dark mode, delete buttons are deep red with white words (over
@@ -146,6 +177,8 @@ _(newest first)_
 | When | Commit | Result |
 |---|---|---|
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
+| Final, lead follow-ups | `2a2db3f` | `tool/check.sh`: format ok, analysis ok (no issues, infos included), cognikit 207 passed, app 594 passed. `tool/build_web.sh` release build with CSP (`main.dart.js` 3.1 MB); Chromium smoke test: set-up, Today, a session, Progress, My week, no console errors. CI does not run on this branch until a pull request is opened. |
+| After review and second accessibility pass | merge of `agent/a11y2` | `tool/check.sh`: cognikit 207, app 594, all passed |
 | After all four first-wave merges | `c9e73df` | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 557, all passed |
 | After performance, product and security merges | merge of `agent/security` | `tool/check.sh`: format ok, analysis ok, cognikit 205, app 526, all passed. `tool/build_web.sh` release build with CSP; Chromium smoke test: no console errors |
 
@@ -164,6 +197,45 @@ options in [docs/decisions](docs/decisions/README.md).
 | Claims, privacy policy and data declarations | Review by a qualified person |
 | Android and iOS builds, Quick Look timing on real phones | This environment has no Android or iOS SDK |
 | Testing with people aged 55 and over, and with screen-reader users | Needs real people |
+
+## Outstanding work
+
+What can be done without the owner is done. What is left:
+
+1. **The blockers below**, in this order for a first store release:
+   - app name and icon (the Android application ID depends on them);
+   - review of the claims, privacy policy and data declarations;
+   - an Android build signed with the upload key;
+   - Quick Look timing on real phones;
+   - testing with people aged 55 and over, including TalkBack and
+     VoiceOver users.
+2. **Product question:** reading a new word does not count as practising,
+   so the day shows 0 practised and Progress shows Recall cards as "Not
+   tried yet". Either count reading as a practised day (not as a score),
+   or say on the Done page that words count once they are asked.
+3. **Small points from the third walkthrough:**
+   - set-up keeps nothing until it is finished;
+   - pages are long at 200% on a small phone; a shorter opening line on
+     Family would help.
+4. **Latent risk:** cognikit's `FitOrScroll` uses `IntrinsicHeight`, so a
+   `LayoutBuilder` placed inside a task built with it would fail. None
+   does today.
+
+## Is it production ready?
+
+**The code is ready for release.**
+
+- Every feature in the brief that does not wait on an owner decision is
+  built.
+- Formatting, analysis and 801 tests pass.
+- The release web build runs with a strict Content Security Policy and no
+  console errors.
+- Security, performance and accessibility have each been reviewed, with
+  the findings fixed or written up.
+
+**The product is not yet ready for release**, because of the blockers
+below. None of them can be done from here: they need decisions, a review
+by a qualified person, real devices or real people.
 
 ## Known issues
 
