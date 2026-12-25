@@ -335,4 +335,54 @@ void main() {
     );
     expect(CardState.fromJson(updated.toJson()).dueDate, updated.dueDate);
   });
+
+  test('a custom schedule uses its own intervals and limits', () {
+    const schedule = ReviewSchedule(
+      intervalDays: [2, 5],
+      newCardsPerDay: 1,
+      reviewsPerDay: 1,
+    );
+    final now = DateTime(2026, 3, 2, 10);
+    final cards = [
+      for (final id in ['a', 'b', 'c']) CardState.fresh(id),
+    ];
+    expect(schedule.pickToday(cards, now).map((c) => c.cardId), ['a']);
+
+    final first = schedule.rate(cards.first, RecallRating.gotIt, now);
+    expect(first.dueDate, DateTime(2026, 3, 4));
+    final second = schedule.rate(
+      first,
+      RecallRating.gotIt,
+      DateTime(2026, 3, 4),
+    );
+    expect(second.dueDate, DateTime(2026, 3, 9));
+    // Past the last interval, the last one repeats.
+    final third = schedule.rate(
+      second,
+      RecallRating.gotIt,
+      DateTime(2026, 3, 9),
+    );
+    expect(third.dueDate, DateTime(2026, 3, 14));
+
+    // One review a day: a second due card waits.
+    final dueA = schedule.rate(CardState.fresh('x'), RecallRating.gotIt, now);
+    final dueB = schedule.rate(CardState.fresh('y'), RecallRating.gotIt, now);
+    final later = DateTime(2026, 3, 10);
+    expect(schedule.pickToday([dueA, dueB], later), hasLength(1));
+  });
+
+  test('cards are equal by value, and print readably', () {
+    final now = DateTime(2026, 3, 2, 10);
+    final a = const ReviewSchedule().rate(
+      CardState.fresh('a'),
+      RecallRating.partly,
+      now,
+    );
+    final copy = CardState.fromJson(a.toJson());
+    expect(copy, a);
+    expect(copy.hashCode, a.hashCode);
+    expect(a, isNot(CardState.fresh('a')));
+    expect(a.toString(), contains('CardState(a, step:'));
+    expect(a.toString(), contains('last: partly'));
+  });
 }
