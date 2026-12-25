@@ -4,6 +4,7 @@ import '../../app_scope.dart';
 import '../../data/demo_data.dart';
 import '../../data/family_memory.dart';
 import '../../data/photo_store.dart';
+import '../../data/recall_store.dart';
 import '../../widgets/memory_photo.dart';
 import '../daily_photo/photos_of_the_day_screen.dart';
 import 'add_memory_screen.dart';
@@ -167,15 +168,46 @@ class FamilyScreen extends StatelessWidget {
       keepLabel: 'Keep it',
       actionLabel: 'Delete',
     );
-    if (!remove) return;
-    repo.remove(m.id);
-    recall.removeMemory(m.id);
-    // Free the space taken by the photo, unless another memory shares it.
+    if (!remove || !context.mounted) return;
+    final takenMemory = repo.takeWhere((o) => o.id == m.id);
+    final takenCards = recall.takeSource(RecallCardSource.memory, m.id);
+    final store = photos ?? PhotoStore.shared;
+    var undone = false;
+    final messenger = ScaffoldMessenger.of(context)..hideCurrentSnackBar();
+    final closed = messenger
+        .showSnackBar(
+          SnackBar(
+            content: const Text('Family photo deleted.'),
+            duration: undoTime,
+            // Gone after [undoTime], as a snack bar with an action would
+            // otherwise stay until tapped. With a screen reader it stays
+            // until dismissed, so there is time to reach Undo.
+            persist: MediaQuery.accessibleNavigationOf(context),
+            action: SnackBarAction(
+              label: 'Undo',
+              onPressed: () {
+                undone = true;
+                // Exactly as it was: same place in the list, and its
+                // recall cards with their progress.
+                repo.restore(takenMemory);
+                recall.restore(takenCards);
+              },
+            ),
+          ),
+        )
+        .closed;
+    await closed;
+    if (undone) return;
+    // The photo file is only removed once Undo has gone, and only if no
+    // other memory shares it.
     final path = m.imagePath;
     if (path != null && !repo.memories.any((o) => o.imagePath == path)) {
-      await (photos ?? PhotoStore.shared).delete(path);
+      await store.delete(path);
     }
   }
+
+  /// How long Undo is offered after a family photo is deleted.
+  static const undoTime = Duration(seconds: 10);
 }
 
 /// Shown on a resting photo: it is left out of Recall cards until the

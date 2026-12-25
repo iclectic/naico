@@ -365,15 +365,100 @@ void main() {
       return (memories, recall, photos);
     }
 
-    testWidgets('removes the file, the memory and its cards', (tester) async {
+    testWidgets('removes the memory and its cards, then the file once Undo '
+        'has gone', (tester) async {
       final (memories, recall, photos) = await open(tester);
       await tester.tap(find.text('Delete'));
       await tester.pumpAndSettle();
 
       expect(memories.memories, isEmpty);
-      expect(photos.deleted, ['photo_kemi.jpg']);
       // Only the story's card is left.
       expect(recall.cards.map((c) => c.cardId), ['story:s1:what']);
+      // The file is kept while Undo is offered.
+      expect(find.text('Family photo deleted.'), findsOneWidget);
+      expect(find.widgetWithText(SnackBarAction, 'Undo'), findsOneWidget);
+      expect(photos.deleted, isEmpty);
+
+      await tester.pump(FamilyScreen.undoTime);
+      await tester.pumpAndSettle();
+      expect(find.text('Family photo deleted.'), findsNothing);
+      expect(photos.deleted, ['photo_kemi.jpg']);
+      expect(memories.memories, isEmpty);
+    });
+
+    testWidgets('Undo puts back the photo and its cards exactly', (
+      tester,
+    ) async {
+      final photos = _FakePhotos();
+      const other = FamilyMemory(
+        id: 'm0',
+        personName: 'Tunde',
+        relationship: 'your son',
+        place: 'Lagos',
+        year: 1995,
+        caption: 'Graduation.',
+        addedBy: 'Tola',
+        imagePath: 'photo_tunde.jpg',
+      );
+      const after = FamilyMemory(
+        id: 'm2',
+        personName: 'Ama',
+        relationship: 'your sister',
+        place: 'Accra',
+        year: 1970,
+        caption: 'A wedding.',
+        addedBy: 'Tola',
+        imagePath: 'photo_ama.jpg',
+      );
+      final memories = MemoryRepository(initial: [other, _memory, after]);
+      final stories = StoryRepository(initial: [_story]);
+      final recall = _recallFor(memories, stories);
+      // Some progress beyond the first step, so a fresh card would differ.
+      recall.rate('memory:m1:who', RecallRating.gotIt, DateTime(2026, 6, 20));
+      final before = [...recall.cards];
+      final beforeMemories = [...memories.memories];
+      await _pump(
+        tester,
+        Scaffold(body: FamilyScreen(photos: photos)),
+        memories: memories,
+        stories: stories,
+        recall: recall,
+      );
+      // Newest is listed first: Ama, then Kemi.
+      await tester.scrollUntilVisible(
+        find.text('Kemi, your niece'),
+        200,
+        scrollable: _pageList,
+      );
+      await _tap(
+        tester,
+        find.descendant(
+          of: find.ancestor(
+            of: find.text('Kemi, your niece'),
+            matching: find.byType(Card),
+          ),
+          matching: find.byTooltip('Delete this family photo'),
+        ),
+      );
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(memories.memories.map((m) => m.id), ['m0', 'm2']);
+      expect(
+        recall.cards.any((c) => c.cardId.startsWith('memory:m1:')),
+        isFalse,
+      );
+
+      await tester.tap(find.widgetWithText(SnackBarAction, 'Undo'));
+      await tester.pumpAndSettle();
+      expect(memories.memories, beforeMemories);
+      expect(recall.cards, before);
+      expect(find.text('Kemi, your niece'), findsOneWidget);
+
+      // Long after: the photo file is still there.
+      await tester.pump(FamilyScreen.undoTime * 2);
+      await tester.pumpAndSettle();
+      expect(photos.deleted, isEmpty);
+      expect(memories.memories, beforeMemories);
     });
 
     testWidgets('"Keep it" changes nothing', (tester) async {
