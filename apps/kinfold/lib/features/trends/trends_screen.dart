@@ -36,13 +36,43 @@ class TrendsScreen extends StatelessWidget {
                 ),
               ),
             ),
-          for (final game in gameCatalog.where((g) => g.inProgress))
+          // Exercises with results first; the rest are named in one card,
+          // so a new user is not shown a long column of empty charts.
+          for (final game in gameCatalog.where(
+            (g) => g.inProgress && progress.sessionsFor(g.taskId).isNotEmpty,
+          ))
             _TrendCard(
               game: game,
               scores: [
                 for (final s in progress.sessionsFor(game.taskId))
                   ?game.metric.scoreOf(s),
               ],
+            ),
+          if ([
+                for (final g in gameCatalog)
+                  if (g.inProgress && progress.sessionsFor(g.taskId).isEmpty)
+                    g.title,
+              ]
+              case final untried when untried.isNotEmpty)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Not tried yet',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${untried.join(', ')}. Results appear here after '
+                      'your first go.',
+                      style: Theme.of(context).textTheme.bodyLarge,
+                    ),
+                  ],
+                ),
+              ),
             ),
           const SizedBox(height: 8),
           Text(
