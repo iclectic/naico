@@ -9,7 +9,7 @@
 ## Who we are
 
 Kinfold is made by [publisher name and address]. You can contact us at
-[contact email]. [If required: our data protection contact is …]
+[contact email]. [If required: who to contact about your data rights …]
 
 ## The short version
 
