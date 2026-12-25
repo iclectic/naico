@@ -6,6 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../../app_scope.dart';
+import '../../clock.dart';
 import '../../data/photo_store.dart';
 import '../../logging.dart';
 import 'data_export.dart';
@@ -13,6 +14,15 @@ import 'your_data_screen.dart';
 
 /// Opens the share sheet for [params]. Tests pass their own.
 typedef ShareSheet = Future<ShareResult> Function(ShareParams params);
+
+/// The share sheet used when none is given: the phone's, through
+/// share_plus. Tests replace it to share a copy through the whole app, as
+/// they replace [PhotoStore.shared].
+@visibleForTesting
+ShareSheet defaultShareSheet = _sharePlus;
+
+Future<ShareResult> _sharePlus(ShareParams params) =>
+    SharePlus.instance.share(params);
 
 /// How sharing a copy ended.
 enum ShareOutcome {
@@ -46,8 +56,8 @@ Future<ShareReport> shareMyData(
   Rect? origin,
   DateTime? now,
 }) async {
-  final share = shareSheet ?? SharePlus.instance.share;
-  final madeAt = now ?? DateTime.now();
+  final share = shareSheet ?? defaultShareSheet;
+  final madeAt = now ?? AppClock.now();
   final job = _ExportJob(
     json: YourDataScreen.exportJson(scope),
     photos: exportPhotos(scope.memories.memories, scope.dailyPhotos.photos),
