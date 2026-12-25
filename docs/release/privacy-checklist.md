@@ -53,8 +53,8 @@ storage permission on current Android versions. Check this on a real device.
   where; it keeps the day it was told) and **Delete**, which after a
   confirmation removes the story and its recall card. Edits keep the
   record's id, so recall card progress carries over. Photos of the day can
-  be deleted but their notes cannot yet be edited; the person's name is
-  not yet editable after set-up except through Delete everything.
+  be deleted but their notes cannot yet be edited. The person's name can
+  be changed in Settings → Your plan.
 
 ## Backups
 

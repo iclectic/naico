@@ -259,4 +259,24 @@ void main() {
     expect(ids.first, 'recall_cards');
     expect(ids, isNot(contains('memory_lane')));
   });
+
+  testWidgets('the name can be changed in Your plan', (tester) async {
+    final profile = Profile(name: 'Ada');
+    await pumpSetUp(tester, profile: profile);
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('What to practise, days and time'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapVisible(tester, 'What to practise, days and time');
+    await tester.enterText(find.byType(TextField), '  ');
+    await tapVisible(tester, 'Save name');
+    expect(find.text('Please tell us your name'), findsOneWidget);
+    expect(profile.name, 'Ada');
+    await tester.enterText(find.byType(TextField), 'Adaeze');
+    await tapVisible(tester, 'Save name');
+    expect(profile.name, 'Adaeze');
+  });
 }
