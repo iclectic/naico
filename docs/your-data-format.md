@@ -13,12 +13,12 @@ the phone (or "photo (web)" in the web version).
 | `memories` | Family photos: `id`, `personName`, `relationship`, `place`, `year`, `caption`, `addedBy`, `scene` (the built-in picture used when there is no photo), `imagePath`, `resting` (true after **Stop asking about this photo**: left out of exercises) |
 | `stories` | Stories: `id`, `toldAt` (date and time), `title`, `text`, `who`, `where`, `skipped` (true after **Stop asking about this story**: left out of recall cards) |
 | `photosOfTheDay` | `id`, `takenOn` (date), `imagePath`, `note`, `resting` (true after **Stop asking about this photo**) |
-| `sessions` | One entry per exercise played: `taskId`, `domain`, `startedAt`, and `trials`. Each trial has `correct`, `rtMs` (time to answer in milliseconds, when timed), `condition`, and `data` (details of what was shown) |
+| `sessions` | One entry per exercise played: `taskId`, `domain`, `startedAt`, and `trials`. Each trial has `correct`, `rtMs` (time to answer in milliseconds, when timed), `condition`, and `data` (details of what was shown and the answer given; for Quick Look this includes how long the picture was on screen and the screen's frame timing, which shows how often the phone's screen refreshes) |
 | `weeklyPlans` | My week: `weekStart` (Monday), `habitId`, `timesDone` |
 | `recallCards` | One per recall card: `cardId`, `step` (how far along the review intervals), `due` (next review date), `lastRating` (gotIt, partly or notThisTime), `firstSeen`, `lastSeen` |
 | `preferences` | Set-up choices: `goals`, `days`, `timeOfDay`, `readingGlasses`, `hearingAid`, `learnWords`, `restedWords` |
 | `quickLookDifficulty` | How long Quick Look shows the picture now, and its recent answers |
-| `challengeLevels` | The level reached in each of Today's challenges (1 to 5) |
+| `challengeLevels` | The level reached in each of Today's challenges (1 to 3) |
 | `photographyCourseWeeksTried` | Weeks of the photography course ticked "I tried week N", as text such as `"1,3"` |
 | `settings` | `textSize` and `reduceMotion` |
 | `unreadable` | Usually empty. If saved data was ever damaged (for example by the phone switching off part-way through saving), the part Kinfold could not read is kept exactly as it was, so nothing is lost without a word. Each entry is named after where it was saved, such as `stories.v1.unreadable`, and holds the original text |
@@ -33,6 +33,13 @@ them too.
   updated.
 - Where an unfinished session stopped today, so it can carry on.
 - The day the last new word was added, so there is at most one a day.
+
+## Ids
+
+The `id` of a family photo, story or photo of the day is the moment it was
+added, counted in millionths of a second since 1 January 1970. It says when
+the item was added, and nothing else; Kinfold uses it to keep track of the
+item, for example to tie a recall card to its photo.
 
 ## Card ids
 
