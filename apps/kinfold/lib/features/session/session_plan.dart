@@ -107,8 +107,11 @@ class SessionProgress {
 
   /// The session finished today, or null when none has been.
   static SessionKind? finishedToday(KeyValueStore store, {DateTime? now}) {
-    final (progress, _) = _read(store) ?? (null, null);
-    if (progress == null) return null;
+    final (progress, json) = _read(store) ?? (null, null);
+    if (progress == null || json == null) return null;
+    // Saved with an exercise still to do: not done, even if an update has
+    // since made the session shorter.
+    if (json['next'] != null) return null;
     final today = dayOf(now ?? DateTime.now());
     return progress.day == today && progress.finished ? progress.kind : null;
   }
