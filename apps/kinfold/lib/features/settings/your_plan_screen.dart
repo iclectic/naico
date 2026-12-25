@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart' show LengthLimitingTextInputFormatter;
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
@@ -178,6 +179,8 @@ class _NameFieldState extends State<_NameField> {
         TextField(
           controller: _controller,
           textCapitalization: TextCapitalization.words,
+          // The same limit as at set-up.
+          inputFormatters: [LengthLimitingTextInputFormatter(60)],
           decoration: InputDecoration(
             labelText: 'Your first name',
             errorText: _error,

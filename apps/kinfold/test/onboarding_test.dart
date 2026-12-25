@@ -279,6 +279,10 @@ void main() {
     await tester.enterText(find.byType(TextField), 'Adaeze');
     await tapVisible(tester, 'Save name');
     expect(profile.name, 'Adaeze');
+    // At most 60 letters, as at set-up.
+    await tester.enterText(find.byType(TextField), 'A' * 100);
+    await tapVisible(tester, 'Save name');
+    expect(profile.name, hasLength(60));
   });
 
   testWidgets('Today\'s suggestions update when a photo is added', (
