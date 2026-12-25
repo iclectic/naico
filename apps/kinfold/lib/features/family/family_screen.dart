@@ -163,7 +163,9 @@ class FamilyScreen extends StatelessWidget {
     final remove = await confirmDialog(
       context,
       title: 'Remove this family photo?',
-      content: '"${m.caption}" will no longer appear in Memory Lane.',
+      content:
+          '"${m.caption}" will be removed from Kinfold, with its recall '
+          'cards.',
       keepLabel: 'Keep it',
       actionLabel: 'Remove',
     );

@@ -53,6 +53,10 @@ class YourPlanScreen extends StatelessWidget {
             return ListView(
               padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
               children: [
+                Text(
+                  'Changes are saved as you go.',
+                  style: theme.textTheme.bodyLarge,
+                ),
                 section('Your name'),
                 const _NameField(),
                 section('What would you like to practise?'),
