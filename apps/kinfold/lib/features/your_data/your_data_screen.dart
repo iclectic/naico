@@ -131,7 +131,13 @@ class YourDataScreen extends StatelessWidget {
               style: OutlinedButton.styleFrom(minimumSize: const Size(48, 52)),
               icon: const Icon(Icons.copy_rounded),
               label: const Text('Copy my data'),
-              onPressed: () => copyText(context, exportJson(scope)),
+              onPressed: () => copyText(
+                context,
+                exportJson(scope),
+                done:
+                    'Copied. Open an email or a document, then choose '
+                    'Paste.',
+              ),
             ),
             const SizedBox(height: 32),
             Heading('Delete everything', style: theme.textTheme.titleLarge),

@@ -4,6 +4,7 @@ import '../../data/settings.dart';
 import 'settings_scope.dart';
 import 'about_screen.dart';
 import 'your_plan_screen.dart';
+import '../your_data/your_data_screen.dart';
 import '../../widgets/heading.dart';
 
 /// Text size and motion, with a preview that changes as you choose.
@@ -119,6 +120,16 @@ class SettingsScreen extends StatelessWidget {
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
                 MaterialPageRoute<void>(builder: (_) => const YourPlanScreen()),
+              ),
+            ),
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              minTileHeight: 56,
+              title: const Text('Your data'),
+              subtitle: const Text('Copy everything, or delete it.'),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const YourDataScreen()),
               ),
             ),
             const SizedBox(height: 24),

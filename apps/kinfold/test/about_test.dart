@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/features/settings/about_screen.dart';
+import 'package:kinfold/features/your_data/your_data_screen.dart';
 import 'package:kinfold/widgets/calm_error.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -35,6 +36,20 @@ void main() {
     );
     await tapVisible(tester, 'Open-source software used');
     expect(find.byType(LicensePage), findsOneWidget);
+  });
+
+  testWidgets('Your data opens from Settings too', (tester) async {
+    await pumpApp(tester);
+    await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('Your data'),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
+    await tapVisible(tester, 'Your data');
+    expect(find.byType(YourDataScreen), findsOneWidget);
+    expect(find.text('Copy my data'), findsWidgets);
   });
 
   testWidgets('the calm error reads well even without a theme', (tester) async {
