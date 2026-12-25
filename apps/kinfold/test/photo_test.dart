@@ -56,6 +56,24 @@ void main() {
     await PhotoStore().delete(null);
   });
 
+  test('a damaged saved value never resolves to the folder itself', () {
+    for (final odd in ['/', '..', '.', 'a/..', 'photos/']) {
+      expect(PhotoStore.resolve(odd, documents: '/docs'), isNull, reason: odd);
+    }
+  });
+
+  test('delete only removes Kinfold\'s own photo copies', () async {
+    final dir = Directory.systemTemp.createTempSync('kinfold_photos');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    PhotoStore.documentsPath = dir.path;
+    addTearDown(() => PhotoStore.documentsPath = null);
+    final other = File('${dir.path}/notes.txt')..writeAsStringSync('x');
+    // A damaged or edited saved value naming another file.
+    await PhotoStore().delete('notes.txt');
+    await PhotoStore().delete('../notes.txt');
+    expect(other.existsSync(), isTrue);
+  });
+
   group('pick', () {
     late Directory docs;
     setUp(() {
@@ -89,6 +107,29 @@ void main() {
         ),
       );
       expect(await store.pick(ImageSource.camera), endsWith('.jpg'));
+    });
+
+    test('a picked name cannot reach outside the documents folder', () async {
+      final store = PhotoStore(
+        picker: _FakePicker(
+          XFile.fromData(
+            Uint8List.fromList([4]),
+            name: 'IMG.jpg/../../escaped',
+            path: '/picker/x',
+          ),
+        ),
+      );
+      final saved = await store.pick(ImageSource.gallery);
+      expect(saved, matches(RegExp(r'^photo_\d+\.jpg$')));
+      expect(docs.listSync().single.path, '${docs.path}/$saved');
+    });
+
+    test('odd extensions are saved as .jpg', () {
+      expect(PhotoStore.fileNameFor('IMG_1.HEIC', 5), 'photo_5.HEIC');
+      expect(PhotoStore.fileNameFor('a.png', 5), 'photo_5.png');
+      for (final odd in ['a.', 'a.j pg', 'a.toolongext', 'a.jpg\u0000', '.']) {
+        expect(PhotoStore.fileNameFor(odd, 5), 'photo_5.jpg', reason: odd);
+      }
     });
 
     test('cancelling saves nothing', () async {
