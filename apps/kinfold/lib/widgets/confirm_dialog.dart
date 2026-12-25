@@ -16,6 +16,7 @@ Future<bool> confirmDialog(
 }) async {
   final sure = await showDialog<bool>(
     context: context,
+    animationStyle: dialogAnimationStyle(context),
     builder: (context) => ConfirmDialog(
       title: title,
       content: content,
@@ -25,6 +26,11 @@ Future<bool> confirmDialog(
   );
   return sure ?? false;
 }
+
+/// No fade in or out for dialogs when motion is reduced (Kinfold's switch
+/// or the phone's).
+AnimationStyle? dialogAnimationStyle(BuildContext context) =>
+    MediaQuery.disableAnimationsOf(context) ? AnimationStyle.noAnimation : null;
 
 /// The dialog shown by [confirmDialog]. Pops true for [actionLabel] and
 /// false for [keepLabel].

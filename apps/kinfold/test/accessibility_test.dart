@@ -1019,6 +1019,46 @@ void main() {
       expect(tester.getTopLeft(find.byType(StroopTask)).dx, 0);
     });
 
+    for (final on in [true, false]) {
+      testWidgets(
+        'dialogs and the tab highlight ${on ? 'appear at once' : 'animate'} '
+        'when it is ${on ? 'on' : 'off'}',
+        (tester) async {
+          final settings = await pumpApp(tester, stories: sampleStories());
+          settings.reduceMotion = on;
+          await tester.pumpAndSettle();
+          expect(
+            tester
+                .widget<NavigationBar>(find.byType(NavigationBar))
+                .animationDuration,
+            on ? Duration.zero : isNot(Duration.zero),
+          );
+          await openFamilyPage(tester, 'Your stories');
+          await tapFirstInList(
+            tester,
+            find.widgetWithText(TextButton, 'Delete'),
+          );
+          // The first frame of the dialog.
+          await tester.pump();
+          final fade = tester.widget<FadeTransition>(
+            find
+                .ancestor(
+                  of: find.byType(AlertDialog),
+                  matching: find.byType(FadeTransition),
+                )
+                .first,
+          );
+          expect(fade.opacity.value, on ? 1 : lessThan(1));
+          await tester.pumpAndSettle();
+          await tester.tap(find.text('Keep it'));
+          await tester.pump();
+          // Gone at once, or still fading out.
+          expect(find.byType(AlertDialog), on ? findsNothing : findsOneWidget);
+          await tester.pumpAndSettle();
+        },
+      );
+    }
+
     testWidgets('pages slide in as usual when it is off', (tester) async {
       await pumpApp(tester);
       await openTab(tester, 'Exercises');

@@ -131,6 +131,7 @@ class _DailyPhotoTile extends StatelessWidget {
     final scope = AppScope.of(context);
     final note = await showDialog<String>(
       context: context,
+      animationStyle: dialogAnimationStyle(context),
       builder: (context) => _NoteDialog(initial: photo.note),
     );
     if (note != null) scope.dailyPhotos.setNote(photo.id, note);
