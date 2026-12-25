@@ -14,6 +14,7 @@ import 'package:kinfold/data/progress_store.dart';
 import 'package:kinfold/data/settings.dart';
 import 'package:kinfold/data/story.dart';
 import 'package:kinfold/features/games/exercise_exit_guard.dart';
+import 'package:kinfold/features/home/home_screen.dart';
 import 'package:kinfold/theme.dart';
 import 'package:kinfold/widgets/heading.dart';
 import 'package:material_ui/material_ui.dart';
@@ -271,6 +272,55 @@ Future<void> scrollThrough(WidgetTester tester, {String? where}) async {
     expect(tester.takeException(), isNull, reason: where);
   }
 }
+
+/// Every dialog, with how to open it from the app's first page.
+final dialogs = <(String, Future<void> Function(WidgetTester))>[
+  (
+    'Delete this story?',
+    (tester) async {
+      await openFamilyPage(tester, 'Your stories');
+      await tapFirstInList(tester, find.widgetWithText(TextButton, 'Delete'));
+    },
+  ),
+  (
+    'Delete this photo?',
+    (tester) async {
+      await openFamilyPage(tester, 'Photos of the day');
+      await tapFirstInList(tester, find.widgetWithText(TextButton, 'Delete'));
+    },
+  ),
+  (
+    'Edit note',
+    (tester) async {
+      await openFamilyPage(tester, 'Photos of the day');
+      await tapFirstInList(
+        tester,
+        find.widgetWithText(OutlinedButton, 'Edit note'),
+      );
+    },
+  ),
+  (
+    'Delete family photo',
+    (tester) async {
+      await openTab(tester, 'Family');
+      await tapFirstInList(
+        tester,
+        find.widgetWithText(TextButton, 'Delete photo'),
+      );
+    },
+  ),
+  (
+    'Delete everything?',
+    (tester) async {
+      await tapInList(tester, find.text('Your data'));
+      await tester.pumpAndSettle();
+      await tapInList(
+        tester,
+        find.widgetWithText(FilledButton, 'Delete everything'),
+      );
+    },
+  ),
+];
 
 void main() {
   group('colour contrast is at least 7:1 (WCAG AAA)', () {
@@ -801,60 +851,7 @@ void main() {
         handle.dispose();
       });
 
-      for (final (dialog, open)
-          in <(String, Future<void> Function(WidgetTester))>[
-            (
-              'Delete this story?',
-              (tester) async {
-                await openFamilyPage(tester, 'Your stories');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(TextButton, 'Delete'),
-                );
-              },
-            ),
-            (
-              'Delete this photo?',
-              (tester) async {
-                await openFamilyPage(tester, 'Photos of the day');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(TextButton, 'Delete'),
-                );
-              },
-            ),
-            (
-              'Edit note',
-              (tester) async {
-                await openFamilyPage(tester, 'Photos of the day');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(OutlinedButton, 'Edit note'),
-                );
-              },
-            ),
-            (
-              'Delete family photo',
-              (tester) async {
-                await openTab(tester, 'Family');
-                await tapFirstInList(
-                  tester,
-                  find.widgetWithText(TextButton, 'Delete photo'),
-                );
-              },
-            ),
-            (
-              'Delete everything?',
-              (tester) async {
-                await tapInList(tester, find.text('Your data'));
-                await tester.pumpAndSettle();
-                await tapInList(
-                  tester,
-                  find.widgetWithText(FilledButton, 'Delete everything'),
-                );
-              },
-            ),
-          ]) {
+      for (final (dialog, open) in dialogs) {
         testWidgets('${brightness.name}: the "$dialog" dialog', (tester) async {
           useBrightness(tester, brightness);
           final handle = tester.ensureSemantics();
@@ -1245,6 +1242,264 @@ void main() {
         await tester.pumpAndSettle();
       });
     }
+  });
+
+  group('screens from the product work', () {
+    /// Recall cards with no photos or stories, so the first card teaches
+    /// a new word.
+    Future<void> newWord(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(
+        tester,
+        textScale: textScale,
+        size: size,
+        profile: Profile(
+          name: 'Ngozi',
+          preferences: const Preferences(learnWords: true),
+        ),
+        memories: MemoryRepository(),
+        stories: StoryRepository(),
+      );
+      await openTab(tester, 'Exercises');
+      await tapInList(tester, find.text('Recall cards'));
+      await tester.pumpAndSettle();
+      expect(find.text('A new word'), findsOneWidget);
+    }
+
+    Future<void> photoDeleted(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(tester, textScale: textScale, size: size);
+      await openTab(tester, 'Family');
+      await tapFirstInList(
+        tester,
+        find.widgetWithText(TextButton, 'Delete photo'),
+      );
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(find.text('Delete'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete'));
+      await tester.pumpAndSettle();
+      expect(find.text('Family photo deleted.'), findsOneWidget);
+    }
+
+    Future<void> addPhoto(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(tester, textScale: textScale, size: size);
+      await openTab(tester, 'Family');
+      await tapInList(tester, find.text('Add a family photo'));
+      await tester.pumpAndSettle();
+      // Saved with nothing filled in, so the error shows too.
+      await tapInList(tester, find.text('Save family photo'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(Scrollable).first, const Offset(0, 3000));
+      await tester.pumpAndSettle();
+      expect(find.text('Please fill this in'), findsOneWidget);
+    }
+
+    Future<void> practised(
+      WidgetTester tester, {
+      double textScale = 1,
+      Size size = phone,
+    }) async {
+      await pumpApp(
+        tester,
+        textScale: textScale,
+        size: size,
+        progress: ProgressStore(
+          initial: [
+            TaskSession(
+              taskId: 'recall_cards',
+              domain: CognitiveDomain.episodicMemory,
+              startedAt: DateTime.now(),
+              trials: const [Trial(correct: true)],
+            ),
+          ],
+        ),
+      );
+      await tapInList(tester, find.text(SessionCard.practisedText));
+      await tester.pumpAndSettle();
+    }
+
+    final screens =
+        <
+          (
+            String,
+            Future<void> Function(WidgetTester, {double textScale, Size size}),
+          )
+        >[
+          ('A new word', newWord),
+          ('Family photo deleted', photoDeleted),
+          ('Add a family photo', addPhoto),
+          ('Today, practised', practised),
+        ];
+
+    for (final (name, open) in screens) {
+      for (final brightness in Brightness.values) {
+        testWidgets('${brightness.name}: $name meets the guidelines', (
+          tester,
+        ) async {
+          tester.platformDispatcher.platformBrightnessTestValue = brightness;
+          addTearDown(
+            tester.platformDispatcher.clearPlatformBrightnessTestValue,
+          );
+          final handle = tester.ensureSemantics();
+          await open(tester);
+          expect(
+            Theme.of(tester.element(find.byType(Scaffold).last)).brightness,
+            brightness,
+          );
+          await expectGuidelines(tester);
+          expectNoSmallText(tester, name);
+          handle.dispose();
+          // Lets the Undo time run out.
+          await tester.pump(const Duration(seconds: 11));
+          await tester.pumpAndSettle();
+        });
+      }
+
+      testWidgets('$name fits a small phone at 200% text', (tester) async {
+        await open(tester, textScale: 2, size: const Size(320, 568));
+        expect(tester.takeException(), isNull);
+        expectNoSmallText(tester, name);
+        await scrollThrough(tester, where: name);
+        expect(tester.takeException(), isNull);
+        await tester.pump(const Duration(seconds: 11));
+        await tester.pumpAndSettle();
+      });
+    }
+
+    for (final (dialog, open) in [
+      ...dialogs,
+      (
+        'Stop this exercise?',
+        (WidgetTester tester) async {
+          await openTab(tester, 'Exercises');
+          await tapInList(tester, find.text('Memory Lane'));
+          await tester.pumpAndSettle();
+          await tester.pageBack();
+        },
+      ),
+    ]) {
+      testWidgets('the "$dialog" dialog fits a small phone at 200% text', (
+        tester,
+      ) async {
+        await pumpApp(
+          tester,
+          textScale: 2,
+          size: const Size(320, 568),
+          stories: sampleStories(),
+          dailyPhotos: samplePhotos(),
+        );
+        await open(tester);
+        await tester.pumpAndSettle();
+        expect(find.byType(AlertDialog), findsOneWidget);
+        expect(tester.takeException(), isNull, reason: dialog);
+        // Both buttons can be scrolled to and tapped.
+        final buttons = find.descendant(
+          of: find.byType(AlertDialog),
+          matching: find.byWidgetPredicate((w) => w is ButtonStyleButton),
+        );
+        expect(buttons, findsNWidgets(2));
+        for (final button in buttons.evaluate().toList().reversed) {
+          final finder = find.byWidget(button.widget);
+          await tester.ensureVisible(finder);
+          await tester.pumpAndSettle();
+          expect(finder.hitTestable(), findsOneWidget, reason: dialog);
+        }
+        expectNoSmallText(tester, dialog);
+      });
+    }
+
+    testWidgets('screen readers: a new word', (tester) async {
+      final handle = tester.ensureSemantics();
+      await newWord(tester);
+      expect(
+        find.ancestor(
+          of: find.text('A new word'),
+          matching: find.byType(Heading),
+        ),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(find.text('Got it'), 300);
+      expect(
+        tester.getSemantics(find.widgetWithText(FilledButton, 'Got it')),
+        isSemantics(isButton: true, label: 'Got it', hasTapAction: true),
+      );
+      handle.dispose();
+    });
+
+    testWidgets('screen readers: Family photo deleted, with Undo', (
+      tester,
+    ) async {
+      final handle = tester.ensureSemantics();
+      await photoDeleted(tester);
+      // Announced when it appears.
+      expect(
+        tester.getSemantics(find.text('Family photo deleted.')),
+        isSemantics(isLiveRegion: true),
+      );
+      expect(
+        tester.getSemantics(find.widgetWithText(SnackBarAction, 'Undo')),
+        isSemantics(isButton: true, label: 'Undo', hasTapAction: true),
+      );
+      handle.dispose();
+      await tester.pump(const Duration(seconds: 11));
+      await tester.pumpAndSettle();
+    });
+
+    testWidgets('screen readers: Add a family photo', (tester) async {
+      final handle = tester.ensureSemantics();
+      await pumpApp(tester);
+      await openTab(tester, 'Family');
+      await tester.tap(find.text('Add a family photo'));
+      await tester.pumpAndSettle();
+      for (final label in [
+        'Who is in the photo?',
+        'How are they related? (optional)',
+        'Where was it? (optional)',
+        'What year? (optional)',
+        'What\'s the story? (optional)',
+        'Who is adding this photo? (optional)',
+      ]) {
+        final box = find.widgetWithText(TextField, label);
+        await tester.ensureVisible(box);
+        await tester.pumpAndSettle();
+        expect(
+          tester.getSemantics(
+            find.descendant(of: box, matching: find.byType(EditableText)),
+          ),
+          isSemantics(isTextField: true, label: label),
+          reason: label,
+        );
+      }
+      handle.dispose();
+    });
+
+    testWidgets('screen readers: Today, practised', (tester) async {
+      final handle = tester.ensureSemantics();
+      await practised(tester);
+      expect(
+        find.ancestor(
+          of: find.text('Today\'s session'),
+          matching: find.byType(Heading),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        tester.getSemantics(find.text(SessionCard.practisedText)),
+        isSemantics(label: SessionCard.practisedText),
+      );
+      handle.dispose();
+    });
   });
 
   for (final size in [phone, const Size(320, 568)]) {

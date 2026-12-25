@@ -153,6 +153,11 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
       textStyle: textTheme.bodySmall?.copyWith(color: scheme.onInverseSurface),
     ),
     cardTheme: const CardThemeData(elevation: 0),
+    // Narrower margins than Material's 40 at the sides, so dialogs on a
+    // small phone have room for large text.
+    dialogTheme: const DialogThemeData(
+      insetPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 24),
+    ),
     navigationBarTheme: NavigationBarThemeData(
       height: 80,
       labelTextStyle: WidgetStateProperty.all(
