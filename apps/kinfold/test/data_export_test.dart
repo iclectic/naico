@@ -365,6 +365,110 @@ void main() {
     );
   });
 
+  test('on phones the zip is streamed to its file, one photo at a time, '
+      'and reads back exactly', () {
+    final root = Directory.systemTemp.createTempSync('kinfold_export_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    // Many photo files on disk: 300 of 40 KB (12 MB).
+    const count = 300;
+    const photoSize = 40 * 1024;
+    final memories = [
+      for (var i = 0; i < count; i++)
+        _memory('m$i', 'Person $i', '${root.path}/photo_$i.jpg'),
+    ];
+    for (var i = 0; i < count; i++) {
+      File('${root.path}/photo_$i.jpg').writeAsBytesSync(_photo(i, photoSize));
+    }
+    // One family photo is missing; it must still be named in the README.
+    File('${root.path}/photo_7.jpg').deleteSync();
+    final json = jsonEncode({'name': 'Ada', 'note': 'x' * 5000});
+    final photos = exportPhotos(memories, []);
+    final zipPath = '${root.path}/kinfold-my-data-2026-12-25.zip';
+
+    // Each read checks how much of what was read before is already in the
+    // file: what is not is what the builder is holding.
+    var read = 0;
+    var mostHeld = 0;
+    Uint8List? readFile(String path) {
+      final file = File(path);
+      if (!file.existsSync()) return null;
+      final written = File(zipPath).existsSync()
+          ? File(zipPath).lengthSync()
+          : 0;
+      final held = read - written;
+      if (held > mostHeld) mostHeld = held;
+      final bytes = file.readAsBytesSync();
+      read += bytes.length;
+      return bytes;
+    }
+
+    final summary = writeDataExportFile(
+      json: json,
+      photos: photos,
+      readFile: readFile,
+      madeAt: _day,
+      path: zipPath,
+    );
+    expect(summary.fileName, 'kinfold-my-data-2026-12-25.zip');
+    expect(summary.photosIncluded, count - 1);
+    expect(summary.photosMissing.map((p) => p.label), ['Person 7']);
+    expect(read, (count - 1) * photoSize);
+    // Never more than the write buffer (256 KB) and one photo behind:
+    // the photos read so far (11.6 MB at the last) are never all held.
+    expect(mostHeld, lessThanOrEqualTo(256 * 1024 + photoSize));
+
+    final bytes = File(zipPath).readAsBytesSync();
+    // The same zip, byte for byte, as the one made in memory.
+    expect(
+      bytes,
+      buildDataExport(
+        json: json,
+        photos: photos,
+        readFile: (path) {
+          final file = File(path);
+          return file.existsSync() ? file.readAsBytesSync() : null;
+        },
+        madeAt: _day,
+      ).bytes,
+    );
+    final archive = ZipDecoder().decodeBytes(bytes);
+    final contents = _files(archive);
+    expect(contents, hasLength(count + 1));
+    expect(utf8.decode(contents[exportJsonName]!), json);
+    for (var i = 0; i < count; i++) {
+      if (i == 7) continue;
+      expect(
+        contents['photos/family/${i + 1} Person $i.jpg'],
+        _photo(i, photoSize),
+        reason: 'photo $i',
+      );
+      expect(
+        archive.findFile('photos/family/${i + 1} Person $i.jpg')!.compression,
+        CompressionType.none,
+      );
+    }
+    final readme = _readme(archive);
+    expect(readme, contains('There are ${count - 1} photos in this copy.'));
+    expect(readme, contains('  - Family photo 8: Person 7'));
+  });
+
+  test('a zip that cannot be written throws, for the caller to report', () {
+    final root = Directory.systemTemp.createTempSync('kinfold_export_');
+    addTearDown(() => root.deleteSync(recursive: true));
+    // A file stands where the folder should be.
+    File('${root.path}/kinfold-export').writeAsStringSync('');
+    expect(
+      () => writeDataExportFile(
+        json: '{}',
+        photos: const [],
+        readFile: (_) => null,
+        madeAt: _day,
+        path: '${root.path}/kinfold-export/kinfold-my-data-2026-12-25.zip',
+      ),
+      throwsA(isA<FileSystemException>()),
+    );
+  });
+
   test('the README describes every part of the JSON', () {
     final store = InMemoryStore();
     final scope = AppScope(
