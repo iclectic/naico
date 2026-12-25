@@ -169,6 +169,49 @@ void main() {
     }
   });
 
+  testWidgets('Remember the Letter\'s "Same" is readable the moment it '
+      'turns on', (tester) async {
+    for (final brightness in Brightness.values) {
+      final theme = kinfoldTheme(brightness);
+      await tester.pumpWidget(
+        MaterialApp(
+          key: ValueKey(brightness),
+          theme: theme,
+          home: Scaffold(body: NBackTask(onComplete: (_) {})),
+        ),
+      );
+      await tester.tap(find.text('Start'));
+      await tester.pump();
+      bool on() =>
+          tester
+              .widget<FilledButton>(find.widgetWithText(FilledButton, 'Same'))
+              .onPressed !=
+          null;
+      // Frame by frame until the second letter turns the button on.
+      var frames = 0;
+      while (!on() && frames++ < 400) {
+        await tester.pump(const Duration(milliseconds: 16));
+      }
+      expect(on(), isTrue);
+      final label = tester
+          .renderObject<RenderParagraph>(
+            find.descendant(
+              of: find.text('Same'),
+              matching: find.byType(RichText),
+            ),
+          )
+          .text
+          .style!
+          .color!;
+      expect(label, theme.colorScheme.onPrimary, reason: brightness.name);
+      expect(
+        contrast(label, theme.colorScheme.primary),
+        greaterThanOrEqualTo(7),
+        reason: brightness.name,
+      );
+    }
+  });
+
   group('in dark mode', () {
     testWidgets('the error page is dark too', (tester) async {
       useDarkMode(tester);

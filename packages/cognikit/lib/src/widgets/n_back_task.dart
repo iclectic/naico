@@ -213,6 +213,10 @@ class _NBackTaskState extends State<NBackTask>
             // disabled colour rather than a light-on-light one.
             style: FilledButton.styleFrom(
               minimumSize: const Size.fromHeight(80),
+              // Material changes the fill at once but fades the label's
+              // colour, so for a moment each time the button turns on its
+              // label was dark on dark green. No fade: both change together.
+              animationDuration: Duration.zero,
               textStyle: theme.textTheme.headlineSmall,
               backgroundColor: _response != null
                   ? theme.colorScheme.tertiary

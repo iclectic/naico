@@ -66,6 +66,10 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
       )
       .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
 
+  // Buttons change colour at once. Material otherwise changes a button's
+  // fill straight away but fades its label's colour over 200 ms, so a
+  // button turning on or off briefly shows dark words on a dark fill.
+  //
   // Disabled buttons keep readable labels (the Material default fades them
   // to 38%, far below 7:1); the background shows they cannot be pressed.
   final disabledText = scheme.onSurfaceVariant;
@@ -86,6 +90,7 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
         : null,
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
+        animationDuration: Duration.zero,
         shape: wrapSafeShape,
         padding: wrapSafePadding,
         minimumSize: bigTarget,
@@ -99,6 +104,7 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
+        animationDuration: Duration.zero,
         shape: wrapSafeShape,
         padding: wrapSafePadding,
         minimumSize: bigTarget,
@@ -109,6 +115,7 @@ ThemeData kinfoldTheme(Brightness brightness, {bool reduceMotion = false}) {
     ),
     textButtonTheme: TextButtonThemeData(
       style: TextButton.styleFrom(
+        animationDuration: Duration.zero,
         shape: wrapSafeShape,
         // Text buttons sit in tight places, such as the bar at the top.
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
