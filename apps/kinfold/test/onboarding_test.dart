@@ -238,8 +238,8 @@ void main() {
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await scrollTo('What to practise, days and time');
-    await tapVisible(tester, 'What to practise, days and time');
+    await scrollTo('Your name, goals, days and new words');
+    await tapVisible(tester, 'Your name, goals, days and new words');
     await tapVisible(tester, PractiseGoal.memory.label);
     await scrollTo('Sunday');
     await tapVisible(tester, 'Sunday');
@@ -267,11 +267,11 @@ void main() {
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
     await tester.scrollUntilVisible(
-      find.text('What to practise, days and time'),
+      find.text('Your name, goals, days and new words'),
       200,
       scrollable: find.byType(Scrollable).last,
     );
-    await tapVisible(tester, 'What to practise, days and time');
+    await tapVisible(tester, 'Your name, goals, days and new words');
     await tester.enterText(find.byType(TextField), '  ');
     await tapVisible(tester, 'Save name');
     expect(find.text('Please tell us your name'), findsOneWidget);

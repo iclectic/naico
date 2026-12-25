@@ -347,7 +347,10 @@ void main() {
         (tester) async {
           await tester.tap(find.widgetWithText(TextButton, 'Settings'));
           await tester.pumpAndSettle();
-          await tapInList(tester, find.text('What to practise, days and time'));
+          await tapInList(
+            tester,
+            find.text('Your name, goals, days and new words'),
+          );
         },
       ),
       (

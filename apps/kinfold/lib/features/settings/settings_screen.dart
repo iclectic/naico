@@ -107,7 +107,7 @@ class SettingsScreen extends StatelessWidget {
             ListTile(
               contentPadding: EdgeInsets.zero,
               minTileHeight: 56,
-              title: const Text('What to practise, days and time'),
+              title: const Text('Your name, goals, days and new words'),
               subtitle: const Text('The choices you made when you began.'),
               trailing: const Icon(Icons.chevron_right_rounded),
               onTap: () => Navigator.of(context).push(
