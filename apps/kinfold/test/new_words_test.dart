@@ -436,6 +436,26 @@ void main() {
   });
 
   group('Your plan', () {
+    testWidgets('asks about reading glasses, not hearing aids', (tester) async {
+      final profile = Profile(name: 'Ada');
+      await tester.pumpWidget(
+        AppScope(
+          memories: MemoryRepository(),
+          progress: ProgressStore(),
+          stories: StoryRepository(),
+          profile: profile,
+          child: const MaterialApp(home: YourPlanScreen()),
+        ),
+      );
+      await tester.scrollUntilVisible(
+        find.text('I use glasses for reading'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Glasses'), findsOneWidget);
+      expect(find.textContaining('hearing', skipOffstage: false), findsNothing);
+    });
+
     testWidgets('Learn a new word is off by default and can be turned on', (
       tester,
     ) async {
@@ -456,6 +476,9 @@ void main() {
         200,
         scrollable: find.byType(Scrollable).first,
       );
+      // The whole switch, not only its title, must be on screen to tap.
+      await tester.ensureVisible(toggle);
+      await tester.pumpAndSettle();
       expect(tester.widget<SwitchListTile>(toggle).value, isFalse);
 
       await tester.tap(toggle);

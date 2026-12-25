@@ -82,7 +82,7 @@ time in the app.
       (versioned data and migrations done; encryption waits for a
       [decision](docs/decisions/encrypted-storage.md))
 - [x] Onboarding in under three minutes: welcome, text size, goals, days and
-      time, glasses or hearing aids (optional), a two-minute practice
+      time, reading glasses (optional), a two-minute practice
 
 **Milestone 🎯** Someone aged 70 can finish onboarding without help.
 
@@ -180,7 +180,7 @@ more languages, a formal university study.
 | Source of the licensed new-learning images | Licensing must be clear before release |
 | Backups | Android and iOS back up app data by default; choose whether to allow it |
 | Human review of `claims.md` and the memory concerns page | Needed before release |
-| Reminders, data export format, session lengths, sight and hearing questions | Written up with options in [docs/decisions](docs/decisions/README.md) |
+| Reminders, data export format, session lengths | Written up with options in [docs/decisions](docs/decisions/README.md) |
 
 ---
 

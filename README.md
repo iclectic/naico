@@ -196,7 +196,7 @@ to try.
 <br>
 The first time you open Kinfold, a few short steps ask your name, the text
 size you like, what you want to practise, which days suit you, and whether
-you use reading glasses or a hearing aid. You can try a short practice of
+you use reading glasses. You can try a short practice of
 Quick Look. Every step can be changed later.<br><br>
 <b>Settings</b> (top right) changes the text size up to double, turns on
 <b>Reduce motion</b>, opens <b>Your plan</b>, and has <b>About Kinfold</b>

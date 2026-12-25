@@ -53,6 +53,24 @@ void main() {
       expect(back.timeOfDay, TimeOfDayChoice.evening);
       expect(back.readingGlasses, isTrue);
       expect(back.hearingAid, isNull);
+      // Not asked any more, so not saved unless an earlier version did.
+      expect(prefs.toJson(), isNot(contains('hearingAid')));
+    });
+
+    test('a hearing aid answer saved by an earlier version still loads', () {
+      final old = Preferences.fromJson({
+        'goals': ['memory'],
+        'readingGlasses': true,
+        'hearingAid': true,
+      });
+      expect(old.goals, {PractiseGoal.memory});
+      expect(old.hearingAid, isTrue);
+      // Kept as it was, so Copy my data still shows everything saved.
+      final again = Preferences.fromJson(
+        old.copyWith(readingGlasses: false).toJson(),
+      );
+      expect(again.hearingAid, isTrue);
+      expect(again.readingGlasses, isFalse);
     });
 
     test('damaged values fall back to defaults', () {
@@ -104,8 +122,11 @@ void main() {
     await tapVisible(tester, 'Evening');
     await tapVisible(tester, 'Next');
 
-    // Glasses first, then hearing.
-    await tester.tap(find.text('Yes').first);
+    // Reading glasses only: set-up no longer asks about hearing aids.
+    expect(find.text('Do you use glasses for reading?'), findsOneWidget);
+    expect(find.textContaining('hearing'), findsNothing);
+    expect(find.text('Yes'), findsOneWidget);
+    await tester.tap(find.text('Yes'));
     await tester.pumpAndSettle();
     expect(find.textContaining('Keep them nearby'), findsOneWidget);
     await tapVisible(tester, 'Next');

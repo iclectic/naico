@@ -8,7 +8,7 @@
 | Data | Where | Why |
 |---|---|---|
 | First name | On the phone (app settings storage) | To greet the person |
-| Set-up choices: goals, days, time of day, glasses, hearing aid | On the phone | To order suggestions and set the weekly goal |
+| Set-up choices: goals, days, time of day, reading glasses (and a hearing aid answer, only if given to an earlier version) | On the phone | To order suggestions, set the weekly goal and adjust advice |
 | Family photos the person adds, with names, places and years they type | Photos in the app's own folder; details in app storage | To make recall questions and cards |
 | Stories the person types | On the phone | Story questions and cards |
 | Photos of the day and their notes | On the phone | Recall cards a few days later |
@@ -70,9 +70,12 @@ page explains. *Decision needed:* whether to exclude the app from backups.
 
 ## Special category data
 
-The app does not ask about health conditions. Glasses and hearing aid
-answers are optional, stay on the phone and are only used to adjust advice.
-*Decision needed:* whether to keep asking them at all.
+The app does not ask about health conditions. The reading glasses answer
+is optional, stays on the phone and is only used to adjust advice.
+Set-up and Your plan no longer ask about hearing aids
+([decision](../decisions/sight-and-hearing.md)); an answer given to an
+earlier version is kept as it was, appears in Copy my data, and is removed
+by Delete everything.
 
 ## Store data declarations
 

@@ -9,8 +9,7 @@ import '../../widgets/form_text_field.dart';
 import '../../widgets/heading.dart';
 
 /// The choices from set-up, to change at any time: what to practise, which
-/// days, the time of day, glasses and hearing, and whether to learn new
-/// words.
+/// days, the time of day, reading glasses, and whether to learn new words.
 class YourPlanScreen extends StatelessWidget {
   const YourPlanScreen({super.key});
 
@@ -111,16 +110,11 @@ class YourPlanScreen extends StatelessWidget {
                     ],
                   ),
                 ),
-                section('Glasses and hearing'),
+                section('Glasses'),
                 tick(
                   'I use glasses for reading',
                   prefs.readingGlasses ?? false,
                   (on) => save(prefs.copyWith(readingGlasses: on)),
-                ),
-                tick(
-                  'I use a hearing aid',
-                  prefs.hearingAid ?? false,
-                  (on) => save(prefs.copyWith(hearingAid: on)),
                 ),
                 section('New words'),
                 SwitchListTile(
