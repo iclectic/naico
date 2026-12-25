@@ -700,6 +700,15 @@ void main() {
       );
       final settings = await pumpApp(tester);
       expect(settings.reduceMotion, isFalse);
+      // Settings says why motion is reduced although the switch is off.
+      await tester.tap(find.widgetWithText(TextButton, 'Settings'));
+      await tester.pumpAndSettle();
+      expect(
+        find.textContaining('Your phone already reduces motion'),
+        findsOneWidget,
+      );
+      await tester.pageBack();
+      await tester.pumpAndSettle();
       await openTab(tester, 'Exercises');
       await tapInList(tester, find.text('Colour Words'));
       await tester.pump();

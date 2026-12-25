@@ -99,9 +99,10 @@ class SettingsScreen extends StatelessWidget {
               value: settings.reduceMotion,
               onChanged: (v) => settings.reduceMotion = v,
               title: const Text('Reduce motion'),
-              subtitle: const Text(
+              subtitle: Text(
                 'Pages appear without sliding, and buttons do not ripple '
-                'when tapped.',
+                'when tapped.'
+                '${View.of(context).platformDispatcher.accessibilityFeatures.disableAnimations ? ' Your phone already reduces motion, so this is on for Kinfold too.' : ''}',
               ),
             ),
             const SizedBox(height: 24),
