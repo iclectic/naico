@@ -176,6 +176,17 @@ before it. This practises holding something in mind for a few seconds.
 
 ---
 
+### Photo of the day and the photography course
+
+**Photo of the day** is optional. Take a photo of something you notice and
+add a sentence: *what is it, and where?* Three days later it comes back as
+a recall card: *what did you photograph on Wednesday?* Past photos can be
+rested, used again or deleted.
+
+The **photography course** (under Exercises) has eight short ideas, one a
+week, such as *notice the light* and *fill the frame*, each with one thing
+to try.
+
 ### Set-up and settings
 
 <table>
@@ -225,7 +236,12 @@ simply says: *"Welcome back. Shall we start with a short one?"*
 | **Where is my information kept?** | On your own phone, tablet or browser. Kinfold has no servers and sends nothing to the internet. |
 | **Are there adverts or trackers?** | No. |
 | **What about phone backups?** | Your phone's own backup (Google or iCloud) may include Kinfold's data, as it does for most apps. A setting to control this is planned. |
-| **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves) and **Delete everything**. |
+| **Can I see or delete my data?** | Yes. **Today → Your data** has **Copy my data** (everything as text, except the photos themselves) and **Delete everything**. A single photo of the day can be deleted from its list. |
+| **Does Kinfold look at faces in my photos?** | No. It shows your photos back to you with the names and places you typed. Nothing analyses them. |
+| **Can I change what I told Kinfold at the start?** | Yes: **Settings → Your plan**. |
+
+For a full list of what is kept and why, see the
+[privacy checklist](docs/release/privacy-checklist.md).
 
 ---
 
@@ -449,9 +465,11 @@ flowchart TB
         UI["Screens<br/>(features/*)"] --> Scope["AppScope<br/>(InheritedWidget)"]
         Scope --> Repos["Profile · MemoryRepository<br/>StoryRepository · ProgressStore"]
         Repos --> KV["KeyValueStore<br/>(shared_preferences / in-memory)"]
+        Mig["migrate()<br/>schema version"] --> KV
     end
     subgraph Kit["packages/cognikit"]
-        Tasks["Exercise widgets<br/>Reaction · Stroop · N-back"]
+        Tasks["Exercise widgets<br/>Quick Look · challenges<br/>Reaction · Stroop · N-back"]
+        Spaced["ReviewSchedule<br/>spaced recall"]
         Score["Scoring<br/>median RT · inverse efficiency"]
     end
     UI --> Tasks
@@ -459,7 +477,13 @@ flowchart TB
 ```
 
 - **State:** plain `ChangeNotifier`s exposed through an `InheritedWidget`.
-- **Persistence:** `PersistedList<T>` saves itself as JSON on every change.
+- **Persistence:** `PersistedList<T>` saves itself as JSON on every change,
+  one save at a time; unreadable records are kept aside, not lost.
+- **Migrations:** `lib/data/migrations.dart` keeps a schema version. To
+  change how data is saved, add a migration at the end of
+  `kinfoldMigrations`; never edit one that has shipped.
+- **Sessions:** `exercise_builder.dart` builds any exercise, so single
+  exercises and Today's session share one code path.
 - **Material:** Flutter 3.47+ moved Material into `package:material_ui`.
 - **Testability:** random choices take an injected `Random`; storage is an
   interface with an in-memory implementation.
