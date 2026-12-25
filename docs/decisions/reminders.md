@@ -24,3 +24,15 @@ Your plan, using the days and time already chosen. Suggested wording:
 "Kinfold: a good day for a short session, if it suits you."
 
 **Needs:** approval for the dependency and the wording.
+
+## Update: the time-of-day question in set-up
+
+A usability walkthrough (a first-time user aged about 70) found it odd
+that set-up asks "What time of day suits you?" and then says "Kinfold
+does not send reminders yet." The answer is saved but nothing uses it.
+
+- If option 2 is approved, keep the question: it sets the reminder time.
+- If reminders are declined or postponed, remove the question from
+  set-up and keep it only in Your plan (or remove it there too), so set-up
+  is one question shorter. The saved value can stay, unused, so nothing
+  breaks if it returns.
