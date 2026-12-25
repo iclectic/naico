@@ -4,7 +4,8 @@ import '../../app_scope.dart';
 import '../../data/profile.dart';
 
 /// The choices from set-up, to change at any time: what to practise, which
-/// days, the time of day, glasses and hearing.
+/// days, the time of day, glasses and hearing, and whether to learn new
+/// words.
 class YourPlanScreen extends StatelessWidget {
   const YourPlanScreen({super.key});
 
@@ -100,6 +101,19 @@ class YourPlanScreen extends StatelessWidget {
                   'I use a hearing aid',
                   prefs.hearingAid ?? false,
                   (on) => save(prefs.copyWith(hearingAid: on)),
+                ),
+                section('New words'),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  minTileHeight: 56,
+                  value: prefs.learnWords,
+                  onChanged: (on) => save(prefs.copyWith(learnWords: on)),
+                  title: const Text('Learn a new word'),
+                  subtitle: const Text(
+                    'Adds one new word a day, at most, to your recall cards. '
+                    'If you turn this off, no new words are added, and words '
+                    'you have started still come back until you rest them.',
+                  ),
                 ),
               ],
             );

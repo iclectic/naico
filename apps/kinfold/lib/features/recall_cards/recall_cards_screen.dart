@@ -5,6 +5,7 @@ import 'package:flutter/semantics.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
+import '../../content/new_words.dart';
 import '../../data/daily_photo.dart';
 import '../../data/family_memory.dart';
 import '../../data/progress_store.dart';
@@ -34,16 +35,24 @@ class RecallCardsScreen extends StatefulWidget {
   State<RecallCardsScreen> createState() => _RecallCardsScreenState();
 }
 
-/// A card ready to show: its id, and the memory, story or photo of the day
-/// it is about.
+/// A card ready to show: its id, and the memory, story, photo of the day
+/// or word it is about.
 class _Card {
-  const _Card(this.cardId, this.kind, {this.memory, this.story, this.daily});
+  const _Card(
+    this.cardId,
+    this.kind, {
+    this.memory,
+    this.story,
+    this.daily,
+    this.word,
+  });
 
   final String cardId;
   final RecallCardKind kind;
   final FamilyMemory? memory;
   final Story? story;
   final DailyPhoto? daily;
+  final NewWord? word;
 }
 
 class _RecallCardsScreenState extends State<RecallCardsScreen> {
@@ -76,8 +85,16 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     final memories = scope.memories.memories;
     final stories = scope.stories.stories;
     final dailies = scope.dailyPhotos.photos;
+    final prefs = scope.profile.preferences;
     _startedAt = _now();
-    scope.recall.sync(memories, stories, dailyPhotos: dailies, now: _startedAt);
+    scope.recall.sync(
+      memories,
+      stories,
+      dailyPhotos: dailies,
+      learnWords: prefs.learnWords,
+      restedWords: prefs.restedWords,
+      now: _startedAt,
+    );
     final byMemory = {for (final m in memories) m.id: m};
     final byStory = {for (final s in stories) s.id: s};
     final byDaily = {for (final p in dailies) p.id: p};
@@ -107,6 +124,9 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
       case RecallCardSource.memory:
         final memory = memories[ref.sourceId];
         return memory == null ? null : _Card(cardId, ref.kind, memory: memory);
+      case RecallCardSource.word:
+        final word = newWordNamed(ref.sourceId);
+        return word == null ? null : _Card(cardId, ref.kind, word: word);
     }
   }
 
@@ -179,6 +199,20 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
     scope.recall.removeSource(RecallCardSource.daily, photo.id);
     _dropCurrent((c) => c.daily?.id == photo.id);
     _tell('This photo is resting. It will not come up again.');
+  }
+
+  /// Removes the word's card for good. Words already started stay
+  /// otherwise, even with "Learn a new word" turned off.
+  void _restWord(NewWord word) {
+    final scope = AppScope.of(context);
+    final profile = scope.profile;
+    final prefs = profile.preferences;
+    profile.preferences = prefs.copyWith(
+      restedWords: {...prefs.restedWords, word.word},
+    );
+    scope.recall.removeSource(RecallCardSource.word, word.word);
+    _dropCurrent((c) => c.word?.word == word.word);
+    _tell('This word is resting. It will not come up again.');
   }
 
   void _skipStory(Story story) {
@@ -280,18 +314,41 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
               ),
             ),
           ),
+        if (card.word case final word?)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
+                children: [
+                  const Icon(Icons.menu_book_rounded, size: 32),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      word.word,
+                      style: theme.textTheme.headlineSmall,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
         const SizedBox(height: 16),
         Text(switch (card) {
+          _Card(word: final word?) => "What does '${word.word}' mean?",
           _Card(daily: final daily?) =>
             'What did you photograph on ${dayLabel(daily.takenOn, now: _now())}?',
           _Card(kind: RecallCardKind.who) => 'Who is this?',
           _Card(kind: RecallCardKind.where) => 'Where was this taken?',
           _Card(kind: RecallCardKind.what) => 'What happened?',
+          // Only word cards ask for a meaning.
+          _Card(kind: RecallCardKind.meaning) => 'What does it mean?',
         }, style: theme.textTheme.headlineMedium),
         const SizedBox(height: 16),
         if (!_revealed) ...[
           Text(
-            'Take a moment to remember. Then tap Show me.',
+            card.word == null
+                ? 'Take a moment to remember. Then tap Show me.'
+                : 'Take a moment to think about it. Then tap Show me.',
             style: theme.textTheme.titleLarge,
           ),
           const SizedBox(height: 20),
@@ -344,6 +401,15 @@ class _RecallCardsScreenState extends State<RecallCardsScreen> {
             label: const Text('Rest this photo'),
           ),
         ],
+        if (card.word case final word?) ...[
+          const SizedBox(height: 28),
+          TextButton.icon(
+            style: _bigButton,
+            onPressed: () => _restWord(word),
+            icon: const Icon(Icons.bedtime_outlined),
+            label: const Text('Rest this word'),
+          ),
+        ],
         if (card.story case final story?) ...[
           const SizedBox(height: 28),
           TextButton.icon(
@@ -369,6 +435,7 @@ String _answerText(_Card card) {
   final memory = card.memory;
   final story = card.story;
   if (card.daily case final daily?) return (daily.note, '', null);
+  if (card.word case final word?) return (word.meaning, word.example, null);
   return switch (card.kind) {
     RecallCardKind.who => (
       '${memory!.personName}, ${memory.relationship}',
@@ -380,6 +447,7 @@ String _answerText(_Card card) {
       memory.caption,
       'Shared by ${memory.addedBy}',
     ),
+    RecallCardKind.meaning => ('', '', null),
     RecallCardKind.what => (
       story!.text,
       [
