@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kinfold/app.dart';
+import 'package:kinfold/data/persistence.dart';
 import 'package:kinfold/data/demo_data.dart';
 import 'package:kinfold/data/memory_repository.dart';
 import 'package:kinfold/data/profile.dart';
@@ -16,6 +17,7 @@ Future<void> pumpApp(
   StoryRepository? stories,
   ProgressStore? progress,
   AppSettings? settings,
+  KeyValueStore? store,
 }) async {
   tester.view.physicalSize = const Size(1080, 2340);
   tester.view.devicePixelRatio = 2.75;
@@ -27,6 +29,7 @@ Future<void> pumpApp(
       stories: stories ?? StoryRepository(initial: demoStories()),
       progress: progress ?? ProgressStore(),
       settings: settings ?? AppSettings(),
+      store: store,
     ),
   );
 }

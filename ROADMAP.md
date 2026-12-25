@@ -116,7 +116,7 @@ simulator.
 - [x] Flow: try to recall, tap **Show me**, then **Got it**, **Partly** or
       **Not this time**
 - [x] Review after 1, 3, 7, 14, 30, then 60 days; up to five new cards a day
-- [ ] Optional Photo of the day, asked about a few days later
+- [x] Optional Photo of the day, asked about a few days later
 - [x] **Rest this photo** on every card, removing it at once
 - [x] Photos stay on the device; no face analysis, no uploads
 
@@ -136,7 +136,7 @@ Story Recall stay as quizzes for now.
 
 ## ⏳ Phase 5: Depth
 
-- [ ] Eight-week beginner photography course linked to Photo of the day
+- [x] Eight-week beginner photography course linked to Photo of the day
 - [ ] Booster schedule after the foundation programme
 - [x] Export (copy as text) and **Delete everything**
 

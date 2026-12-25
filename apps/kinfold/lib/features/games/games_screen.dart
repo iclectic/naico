@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app_scope.dart';
 import '../family/family_screen.dart';
+import '../course/photo_course_screen.dart';
 import 'game_catalog.dart';
 import 'game_runner_screen.dart';
 
@@ -35,6 +36,27 @@ class GamesScreen extends StatelessWidget {
                     appBar: AppBar(title: const Text('Family')),
                     body: const SafeArea(child: FamilyScreen()),
                   ),
+                ),
+              ),
+            ),
+          ),
+          Card(
+            margin: const EdgeInsets.only(bottom: 12),
+            clipBehavior: Clip.antiAlias,
+            child: ListTile(
+              minTileHeight: 72,
+              leading: const Icon(Icons.photo_camera_rounded, size: 32),
+              title: Text(
+                'Photography course',
+                style: Theme.of(context).textTheme.titleMedium,
+              ),
+              subtitle: const Text(
+                'Eight short ideas to try with Photo of the day.',
+              ),
+              trailing: const Icon(Icons.chevron_right_rounded),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => const PhotoCourseScreen(),
                 ),
               ),
             ),
