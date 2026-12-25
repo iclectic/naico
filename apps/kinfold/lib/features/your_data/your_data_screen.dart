@@ -6,6 +6,7 @@ import 'package:cognikit/cognikit.dart' show ChallengeKind;
 
 import '../../app_scope.dart';
 import '../challenges/todays_challenge.dart';
+import '../../data/persistence.dart';
 import '../../data/photo_store.dart';
 import '../../widgets/copy_text.dart';
 import '../../widgets/heading.dart';
@@ -52,6 +53,12 @@ class YourDataScreen extends StatelessWidget {
       'settings': {
         'textSize': scope.store.read('settings.textScale'),
         'reduceMotion': scope.store.read('settings.reduceMotion'),
+      },
+      // Copies of saved data Kinfold could not read, kept as they were.
+      'unreadable': {
+        for (final key in scope.store.keys.toList()..sort())
+          if (key.contains(PersistedList.unreadableSuffix))
+            key: scope.store.read(key),
       },
     });
   }

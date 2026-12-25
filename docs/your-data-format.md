@@ -21,6 +21,7 @@ the phone (or "photo (web)" in the web version).
 | `challengeLevels` | The level reached in each of Today's challenges (1 to 5) |
 | `photographyCourseWeeksTried` | Weeks of the photography course ticked "I tried week N", as text such as `"1,3"` |
 | `settings` | `textSize` and `reduceMotion` |
+| `unreadable` | Usually empty. If saved data was ever damaged (for example by the phone switching off part-way through saving), the part Kinfold could not read is kept exactly as it was, so nothing is lost without a word. Each entry is named after where it was saved, such as `stories.v1.unreadable`, and holds the original text |
 
 ## Not included
 
