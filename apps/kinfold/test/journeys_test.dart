@@ -797,13 +797,16 @@ void main() {
     await tester.pumpAndSettle();
     await _tap(tester, find.widgetWithText(FilledButton, 'Delete everything'));
     await _tapInDialog(tester, 'Delete everything');
-    for (var i = 0; i < 5; i++) {
+    // Real file work again: wait until it has finished and said so.
+    final deleted = find.text(YourDataScreen.deletedMessage);
+    for (var i = 0; i < 300 && deleted.evaluate().isEmpty; i++) {
       await tester.runAsync(
         () => Future<void>.delayed(const Duration(milliseconds: 20)),
       );
-      await tester.pumpAndSettle();
+      await tester.pump();
     }
-    expect(find.text(YourDataScreen.deletedMessage), findsOneWidget);
+    await tester.pumpAndSettle();
+    expect(deleted, findsOneWidget);
     expect(find.text('Welcome to Kinfold'), findsOneWidget);
     expect(kinfold.store.keys, isEmpty);
     expect(docs.listSync().whereType<File>(), isEmpty);

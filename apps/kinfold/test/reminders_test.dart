@@ -363,10 +363,15 @@ void main() {
         () async {
           final reminders = make();
           await reminders.turnOn();
+          final checks = phone.allowedChecks;
           await reminders.resumed();
           expect(phone.zoneChecks, 1);
           expect(phone.replaceCalls, 1);
-          expect(phone.allowedChecks, 1, reason: 'still checks the settings');
+          expect(
+            phone.allowedChecks,
+            checks + 1,
+            reason: 'still checks the settings',
+          );
         },
       );
 
@@ -474,11 +479,12 @@ void main() {
         await make().turnOn();
         phone.notificationsOn = false;
         final requestsBefore = phone.permissionRequests;
+        final checksBefore = phone.allowedChecks;
         now = DateTime(2026, 12, 3, 9);
         final again = make();
         expect(again.isBlocked, isFalse);
         await again.start();
-        expect(phone.allowedChecks, 1);
+        expect(phone.allowedChecks, checksBefore + 1);
         expect(phone.permissionRequests, requestsBefore);
         expect(again.isOn, isTrue, reason: 'the person chose it; kept');
         expect(again.isBlocked, isTrue);
@@ -597,11 +603,35 @@ void main() {
         expect(reminders.blockedSince, isNull);
       });
 
+      test('turned on again while still blocked: still noticed', () async {
+        // On Android the phone can allow notifications yet have Kinfold's
+        // "Reminders" category turned off, so the permission question says
+        // yes while none can arrive.
+        final reminders = make();
+        await reminders.turnOn();
+        phone.notificationsOn = false;
+        await reminders.checkAllowed();
+        await reminders.turnOff();
+        final categoryOff = _CategoryOffScheduler();
+        final again = Reminders(
+          profile: profile,
+          store: store,
+          scheduler: categoryOff,
+          clock: () => now,
+        );
+        expect(await again.turnOn(), isTrue);
+        expect(again.isBlocked, isTrue);
+        expect(again.blockedSince, now);
+        now = DateTime(2026, 12, 15, 8);
+        expect(again.shouldSuggestQuieter(never), isFalse);
+      });
+
       test('checks at the same moment ask the phone once', () async {
         final reminders = make();
         await reminders.turnOn();
+        final checks = phone.allowedChecks;
         await Future.wait([reminders.checkAllowed(), reminders.checkAllowed()]);
-        expect(phone.allowedChecks, 1);
+        expect(phone.allowedChecks, checks + 1);
       });
     });
   });
@@ -667,4 +697,21 @@ class _BrokenScheduler implements ReminderScheduler {
 
   @override
   Future<void> cancelAll() => throw StateError('no');
+}
+
+/// A phone that allows notifications but has Kinfold's "Reminders"
+/// category turned off (Android): the permission question says yes, the
+/// check says no.
+class _CategoryOffScheduler extends FakeReminderScheduler {
+  @override
+  Future<bool> requestPermission() async {
+    permissionRequests++;
+    return true;
+  }
+
+  @override
+  Future<bool?> notificationsAllowed() async {
+    allowedChecks++;
+    return false;
+  }
 }

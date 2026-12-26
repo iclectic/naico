@@ -131,13 +131,16 @@ Future<void> _share(WidgetTester tester, _FakeShareSheet sheet) async {
     await tester.pump();
   }
   expect(sheet.closed, isTrue, reason: 'The share sheet was not opened');
-  // Lets the deleting of the temporary copy finish.
-  for (var i = 0; i < 10; i++) {
+  // Waits for the temporary copy to be deleted: the button says "Making
+  // your copy…" until sharing has finished, clean-up included.
+  final making = find.text(ShareCopySection.makingLabel);
+  for (var i = 0; i < 300 && making.evaluate().isNotEmpty; i++) {
     await tester.runAsync(
       () => Future<void>.delayed(const Duration(milliseconds: 20)),
     );
     await tester.pump();
   }
+  expect(making, findsNothing, reason: 'Sharing did not finish');
   await tester.pump();
 }
 
@@ -378,6 +381,27 @@ void main() {
       await deleting;
       expect(sheet.params, isNull, reason: 'The share sheet was opened');
       expect(ShareCopySection.message(report), isNull);
+      expect(folders.temp.listSync(recursive: true), isEmpty);
+    });
+
+    test('a copy that cannot be written fails calmly and leaves nothing '
+        'behind', () async {
+      final folders = await _folders();
+      File('${folders.docs.path}/photo_1.jpg').writeAsBytesSync([1, 2, 3]);
+      final scope = _scope(
+        store: InMemoryStore(),
+        memories: [_memory('m1', 'Amara', 'photo_1.jpg')],
+      );
+      final now = DateTime(2026, 12, 25, 9);
+      // A folder where the zip should go, so it cannot be written.
+      Directory(
+        '${folders.temp.path}/${ExportFiles.folderName}/'
+        'kinfold-my-data-2026-12-25.zip',
+      ).createSync(recursive: true);
+      final sheet = _FakeShareSheet(ShareResultStatus.success);
+      final report = await shareMyData(scope, shareSheet: sheet.call, now: now);
+      expect(report.outcome, ShareOutcome.failed);
+      expect(sheet.params, isNull, reason: 'The share sheet was opened');
       expect(folders.temp.listSync(recursive: true), isEmpty);
     });
 

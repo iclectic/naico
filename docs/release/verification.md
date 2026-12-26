@@ -68,6 +68,8 @@ as the roadmap says · 🔧 was missing a test or had a bug, now fixed ·
 | Rotating challenge: maths, reasoning (patterns), words, switching | `packages/cognikit/lib/src/challenges/rotation.dart`, `todays_challenge.dart` | `session_test.dart`, cognikit `challenges_test.dart` | ✅ |
 | Weekly plan of 3–5 actions: Move, Learn, Connect, Eat, Check | `content/habit_suggestions.dart`, `data/habit_store.dart`, `my_week_screen.dart` | `my_week_test.dart`; **journey d** | 🔧 bug fixed (see below) |
 | At most one reminder a day; fewer days after three ignored; off by default; local only; not on the web | `data/reminders.dart`, `local_notification_scheduler.dart`, `your_plan_screen.dart`, `home_screen.dart` (`QuieterRemindersCard`) | `reminders_test.dart`, `reminders_screens_test.dart`, `privacy_test.dart`; **journey f** | ✅ with a fake phone; real phones ⛔ |
+| Reminders blocked in the phone's settings: noticed without asking (at start, back in front, just after turning on), a calm note read out, nothing counted as ignored and fewer days not offered while blocked, counting afresh once allowed, kept between starts (`blockedSince`) | `data/reminders.dart` (`checkAllowed`, `isBlocked`), `local_notification_scheduler.dart` (`notificationsAllowed`, the "Reminders" category on Android), `app.dart` (`HomeShell` on resume), `your_plan_screen.dart` (`ReminderSetting.blocked`) | `reminders_test.dart` ("when the phone's settings block notifications"), `reminders_screens_test.dart` (the note, read out; noticed on coming back to the front) | 🔧 bug fixed (see below); real phones ⛔ |
+| Reminders keep their clock time across time zones: the zone read at start, on every schedule and back in front, all scheduled again if it changed; the clock's UTC offset if the zone cannot be found; set-up tried again after a failure | `local_notification_scheduler.dart` (`timeZoneChanged`, `fixedOffsetZone`, `_init`), `data/reminders.dart` (`resumed`) | `local_notification_scheduler_test.dart` ("the time zone", "getting the plugin ready"), `reminders_test.dart` ("after a change of time zone", summer time) | ✅ with a fake phone; real phones ⛔, including whether Android and iOS accept the fallback's zone name (such as `UTC+01:00`) |
 | Habits at least as prominent as exercise results | `trends_screen.dart` (`_HabitsCard` first), `home_screen.dart` (`_MyWeekSummary`) | **None before.** Journey a now checks the My week card is above the first result, with a heading at least as large | 🔧 |
 
 ## Phase 5: Depth
@@ -77,6 +79,9 @@ as the roadmap says · 🔧 was missing a test or had a bug, now fixed ·
 | Eight-week photography course | `content/photo_course.dart`, `photo_course_screen.dart` | `photo_course_test.dart` | ✅ |
 | Booster schedule | — | — | ⛔ owner must set the numbers |
 | Share a copy (zip with photos), Copy as text, Delete everything | `data_export.dart`, `share_data.dart`, `your_data_screen.dart` | `data_export_test.dart`, `share_data_test.dart`, `delete_everything_test.dart`; **journey g** | 🔧 bug fixed (see below) |
+| On phones the zip is written straight to its file in another isolate, one photo at a time, never held whole | `data_export.dart` (`writeDataExportFile`), `share_data.dart` (`compute(_write, …)`) | `data_export_test.dart` ("on phones the zip is streamed to its file…", "a zip that cannot be written throws…"); journey g (real files) | ✅; memory on real phones ⛔ |
+| The temporary copy is deleted on every path: shared, dismissed, the share sheet failing, the zip failing to write; older copies (and share_plus's) at the next share, at start-up after an hour and in Delete everything | `share_data.dart` (`finally`, `ExportFiles`), `main.dart` | `share_data_test.dart` (each outcome; **added**: "a copy that cannot be written fails calmly and leaves nothing behind"; "copies left on the phone"); journey g | 🔧 test added |
+| Delete everything while a copy is being made: it is never shared, nothing is said, nothing is left | `share_data.dart` (`ExportFiles.deleteAll`, `ShareOutcome.cancelled`), `your_data_screen.dart` (copies deleted first) | `share_data_test.dart` ("a copy still being made when Delete everything starts…") | ✅ |
 
 ## Phase 6 and decisions
 
@@ -86,6 +91,7 @@ as the roadmap says · 🔧 was missing a test or had a bug, now fixed ·
 | Store listing follows the claims rules | `docs/release/store-listing.md` | `claims_test.dart` | ✅ |
 | Privacy checklist, policy, data declarations | `docs/release/` | `claims_test.dart` checks their words | 🟡 legal review ⛔ |
 | Sight-only exercises hidden with a screen reader (decision) | `game_catalog.dart` (`visualOnly`), `home_screen.dart`, `session_plan.dart` | `session_test.dart`, `screen_reader_test.dart`; **journey h** | ✅ |
+| Sessions with a screen reader: only exercises that can be followed without sight; a session planned without one is not carried on with one; a place saved with an exercise still to do is never read as finished | `session_plan.dart` (`taskIdsFor(screenReader:)`, `SessionProgress`), `home_screen.dart` | `session_test.dart` ("With a screen reader", "a session left with an exercise to do is never read as done…"); **journey h** | ✅; TalkBack and VoiceOver users ⛔ |
 | Glasses asked, hearing aids not (decision) | `welcome_screen.dart`, `data/profile.dart` | `onboarding_test.dart` | ✅ |
 | Phone backups stay allowed, and Your data says so (decision) | Android manifest (no `allowBackup="false"`), `your_data_screen.dart` | **None before.** Added to `privacy_test.dart` | 🔧 |
 | Android and iOS release builds | `android/`, `ios/` | CI run 51852335501 (recorded in DEVELOPMENT_PROGRESS) | Not re-checked: no Android or iOS SDK here |
@@ -112,6 +118,15 @@ Each has a test that failed before the fix.
    but the screen kept the old size, so set-up showed (say) 200% and the
    next start opened at 100%. They now go back to the standard size with
    the rest. Test: `delete_everything_test.dart`.
+4. **Turning the reminder off and on again hid a block in the phone's
+   settings.** (Found in a later review, from commit `2c9c4fa`.) On
+   Android the permission question says yes even when Kinfold's
+   "Reminders" category is turned off, and turning the reminder on
+   cleared what Kinfold knew, so the calm note went, ignored days were
+   counted and fewer reminders could be offered for reminders that never
+   arrived. Kinfold now checks the phone's settings again just after the
+   reminder is turned on. Test: `reminders_test.dart` ("turned on again
+   while still blocked: still noticed").
 
 Also changed, to make the journeys possible:
 
@@ -123,6 +138,11 @@ Also changed, to make the journeys possible:
 - **`defaultShareSheet`** in `share_data.dart`, so a test can share a
   copy through the real Your data page, as `PhotoStore.shared` is used
   for photos.
+
+The journeys were run three times in a row, and three more times while
+the whole suite ran beside them, with no failures. Every wait for real
+file work (journey g, the share tests) waits for what it needs to see,
+up to six seconds, not for a fixed time.
 
 ## Journeys
 

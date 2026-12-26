@@ -205,8 +205,8 @@ String dayList(Set<int> days) {
 /// clock time after travelling.
 ///
 /// The person can turn notifications off in the phone's own settings.
-/// [checkAllowed] notices (when Kinfold starts and comes back to the
-/// front): while [isBlocked], nothing is counted as ignored and fewer days
+/// [checkAllowed] notices (when Kinfold starts, comes back to the front
+/// and the reminder is turned on): while [isBlocked], nothing is counted as ignored and fewer days
 /// are not offered; when allowed again, counting starts afresh.
 class Reminders extends ChangeNotifier {
   Reminders({
@@ -404,6 +404,9 @@ class Reminders extends ChangeNotifier {
     _scheduledFor = slots;
     notifyListeners();
     await _then(() => scheduler.replaceAll(slots, title: title, body: body));
+    // Permission can be given while the phone still shows nothing, such as
+    // with Kinfold's "Reminders" category turned off on Android.
+    await checkAllowed();
     return true;
   }
 
