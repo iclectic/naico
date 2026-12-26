@@ -141,6 +141,22 @@ photo has no picture yet, which is intended.
 
 _(newest first)_
 
+- **Final independent review and hardening (round 3):**
+  - **Export:** streamed to its file in a background isolate. With 300
+    photos of 500 KB, peak memory fell from 450 MB to about 40 MB, and
+    the zip is byte-for-byte identical.
+  - **Reminders:**
+    - rescheduled after a time-zone change;
+    - a failed plugin set-up is tried again;
+    - an unknown zone falls back to the phone clock's offset, not UTC;
+    - a block in the phone's settings is still noticed after turning the
+      reminder off and on.
+  - **Flaky waits:** three journey and share-test waits now wait for the
+    real condition. The journeys passed nine runs in a row, three of
+    them on a loaded machine.
+  - **Reviewer's verdict:** within what can be checked without real
+    devices or people, no material deficiency remains.
+
 - **Independent verification (round 3, three agents that did not build
   the features):**
   - Every requirement marked done was traced to its code and a proving
@@ -316,6 +332,7 @@ _(newest first)_
 |---|---|---|
 | Independent verification | `agent/verify` (from `7db4203`) | `tool/check.sh`: format ok, analysis ok, cognikit 207, app 689 (676 before, plus 8 journeys and 5 tests for untested requirements), all passed. See [docs/release/verification.md](docs/release/verification.md) |
 | Start | `0a5f1b3` | CI on `main` passed: format, analyze, both suites, release web build |
+| Round 3, final | `249b814` | Local `tool/check.sh`: format ok, analysis ok, cognikit 207, app 723 (8 journeys), all passed. CI on `e88e9ed` (all code but the last review's fixes): test, Android and iOS passed (iOS re-run after a runner was not assigned). CI on the final commit: see the merge to `main` |
 | Round 3, after independent verification and review | `ebafb6b` | Local `tool/check.sh`: cognikit 207, app 708 (including 8 journeys), all passed. GitHub Actions run 51861941568: test job and Android passed; iOS running |
 | Round 3, all three features merged | `7db4203` | Local `tool/check.sh`: cognikit 207, app 676, all passed. GitHub Actions: test job, Android release APK (permissions: RECEIVE_BOOT_COMPLETED, VIBRATE, POST_NOTIFICATIONS, Android's own dynamic receiver; no INTERNET, no exact alarm) and iOS unsigned build: all passed |
 | Round 3, CI with mobile builds | `658962a` | GitHub Actions run 51852335501: test job (format, analyze, both suites, web build with CSP), Android release APK, iOS unsigned release: all passed |
